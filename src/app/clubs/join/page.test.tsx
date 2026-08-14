@@ -1,0 +1,56 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import JoinClubPage from "./page";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
+
+beforeEach(() => {
+  push.mockClear();
+  vi.stubGlobal("fetch", vi.fn());
+});
+
+describe("JoinClubPage", () => {
+  it("joins a club and redirects to onboarding for the new pending membership", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        membership: { id: "mem-1", clubId: "club-1", status: "PENDING" },
+      }),
+    });
+
+    render(<JoinClubPage />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/invite code/i), "ABC123");
+    await user.click(screen.getByRole("button", { name: /join club/i }));
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/onboarding/mem-1"),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/clubs/join",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("shows an error message for an invalid invite code", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: "No club found for invite code: XXXXXX" }),
+    });
+
+    render(<JoinClubPage />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/invite code/i), "XXXXXX");
+    await user.click(screen.getByRole("button", { name: /join club/i }));
+
+    expect(
+      await screen.findByText(/no club found for invite code/i),
+    ).toBeInTheDocument();
+  });
+});

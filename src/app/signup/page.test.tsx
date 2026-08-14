@@ -1,0 +1,55 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import SignupPage from "./page";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
+
+beforeEach(() => {
+  push.mockClear();
+  vi.stubGlobal("fetch", vi.fn());
+});
+
+describe("SignupPage", () => {
+  it("submits the form and redirects home on success", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ user: { id: "1", name: "Ana" } }),
+    });
+
+    render(<SignupPage />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/name/i), "Ana");
+    await user.type(screen.getByLabelText(/email/i), "ana@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/auth/signup",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("shows an error message when signup fails", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: "Email already in use" }),
+    });
+
+    render(<SignupPage />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/name/i), "Ana");
+    await user.type(screen.getByLabelText(/email/i), "ana@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
+
+    expect(await screen.findByText(/email already in use/i)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+});

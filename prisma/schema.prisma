@@ -1,0 +1,133 @@
+// Prisma schema for hit-a-smash
+// Datasource is SQLite for local dev/test; swap to postgresql before prod.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+
+  activeClubId String?
+  activeClub   Club?    @relation(fields: [activeClubId], references: [id])
+
+  memberships Membership[]
+  sessions    Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Club {
+  id         String   @id @default(cuid())
+  name       String
+  inviteCode String   @unique
+  createdAt  DateTime @default(now())
+
+  memberships   Membership[]
+  tournaments   Tournament[]
+  activeForUsers User[]
+}
+
+enum MembershipRole {
+  ADMIN
+  MEMBER
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+}
+
+model Membership {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id])
+  clubId     String
+  club       Club             @relation(fields: [clubId], references: [id])
+  role       MembershipRole   @default(MEMBER)
+  status     MembershipStatus @default(PENDING)
+  skillLevel Int?
+  createdAt  DateTime         @default(now())
+
+  entrantMembers EntrantMember[]
+
+  @@unique([userId, clubId])
+}
+
+enum TournamentFormat {
+  SINGLES
+  DOUBLES
+  TEAM
+}
+
+enum TournamentStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+}
+
+model Tournament {
+  id        String           @id @default(cuid())
+  clubId    String
+  club      Club             @relation(fields: [clubId], references: [id])
+  format    TournamentFormat
+  teamSize  Int?
+  status    TournamentStatus @default(DRAFT)
+  createdAt DateTime         @default(now())
+
+  entrants Entrant[]
+  matches  Match[]
+}
+
+model Entrant {
+  id           String @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  avgSkill     Float
+
+  members    EntrantMember[]
+  matchesAsA Match[] @relation("EntrantA")
+  matchesAsB Match[] @relation("EntrantB")
+  wins       Match[] @relation("Winner")
+}
+
+model EntrantMember {
+  id           String     @id @default(cuid())
+  entrantId    String
+  entrant      Entrant    @relation(fields: [entrantId], references: [id])
+  membershipId String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+
+  @@unique([entrantId, membershipId])
+}
+
+model Match {
+  id           String  @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  round        Int
+  entrantAId   String
+  entrantA     Entrant @relation("EntrantA", fields: [entrantAId], references: [id])
+  entrantBId   String?
+  entrantB     Entrant? @relation("EntrantB", fields: [entrantBId], references: [id])
+  winnerId     String?
+  winner       Entrant? @relation("Winner", fields: [winnerId], references: [id])
+  scoreA       Int?
+  scoreB       Int?
+}
