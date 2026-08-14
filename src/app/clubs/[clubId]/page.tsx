@@ -5,6 +5,7 @@ import { getClubDetail } from "@/server/clubs/clubService";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import ClubSwitcher from "./ClubSwitcher";
+import LogoutButton from "@/app/LogoutButton";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -49,9 +50,12 @@ export default async function ClubDashboardPage({
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <h1>{club.name}</h1>
-          {otherClubs.length > 1 && (
-            <ClubSwitcher clubs={otherClubs} currentClubId={club.id} />
-          )}
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            {otherClubs.length > 1 && (
+              <ClubSwitcher clubs={otherClubs} currentClubId={club.id} />
+            )}
+            <LogoutButton />
+          </div>
         </div>
         {myMembership.role === "ADMIN" && (
           <p className="muted">

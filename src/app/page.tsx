@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
+import LogoutButton from "./LogoutButton";
 
 export default async function Home() {
   const user = await getCurrentUserFromCookies();
@@ -32,7 +33,10 @@ export default async function Home() {
   return (
     <div className="page-shell">
       <div className="card">
-        <h1>Welcome, {user.name}</h1>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <h1>Welcome, {user.name}</h1>
+          <LogoutButton />
+        </div>
         <div className="card-grid">
           <Link href="/clubs/new" className="button">
             Create a club
