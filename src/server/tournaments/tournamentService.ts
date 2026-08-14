@@ -50,44 +50,49 @@ export async function createTournament(input: {
     input.teamSize,
   );
 
-  const tournamentId = await prisma.$transaction(async (tx) => {
-    const tournament = await tx.tournament.create({
-      data: {
-        clubId: input.clubId,
-        format: input.format,
-        teamSize: input.teamSize,
-      },
-    });
+  const tournamentId = await prisma.$transaction(
+    async (tx) => {
+      const tournament = await tx.tournament.create({
+        data: {
+          clubId: input.clubId,
+          format: input.format,
+          teamSize: input.teamSize,
+        },
+      });
 
-    const entrants = await Promise.all(
-      entrantDrafts.map((draft) =>
-        tx.entrant.create({
-          data: {
-            tournamentId: tournament.id,
-            avgSkill: draft.avgSkill,
-            members: {
-              create: draft.memberIds.map((membershipId) => ({
-                membershipId,
-              })),
+      const entrants = await Promise.all(
+        entrantDrafts.map((draft) =>
+          tx.entrant.create({
+            data: {
+              tournamentId: tournament.id,
+              avgSkill: draft.avgSkill,
+              members: {
+                create: draft.memberIds.map((membershipId) => ({
+                  membershipId,
+                })),
+              },
             },
-          },
-        }),
-      ),
-    );
+          }),
+        ),
+      );
 
-    const pairs = seedBracket(
-      entrants.map((e) => ({ id: e.id, avgSkill: e.avgSkill })),
-    );
-    await Promise.all(
-      pairs.map(([entrantAId, entrantBId]) =>
-        tx.match.create({
-          data: { tournamentId: tournament.id, round: 1, entrantAId, entrantBId },
-        }),
-      ),
-    );
+      const pairs = seedBracket(
+        entrants.map((e) => ({ id: e.id, avgSkill: e.avgSkill })),
+      );
+      await Promise.all(
+        pairs.map(([entrantAId, entrantBId]) =>
+          tx.match.create({
+            data: { tournamentId: tournament.id, round: 1, entrantAId, entrantBId },
+          }),
+        ),
+      );
 
-    return tournament.id;
-  });
+      return tournament.id;
+    },
+    // Default interactive-transaction timeout (5s) is too tight once this
+    // runs against a real network Postgres instead of local SQLite.
+    { timeout: 20000 },
+  );
 
   return prisma.tournament.findUniqueOrThrow({
     where: { id: tournamentId },
