@@ -1,0 +1,88 @@
+import { describe, it, expect } from "vitest";
+import { POST } from "./route";
+import { jsonRequest, signUpAndLogin } from "@/test/requestHelpers";
+import { prisma } from "@/lib/prisma";
+import { createTournament } from "@/server/tournaments/tournamentService";
+
+function matchResultRequest(
+  matchId: string,
+  opts: { body: unknown; token?: string },
+) {
+  return {
+    request: jsonRequest(`http://localhost/api/matches/${matchId}/result`, opts),
+    context: { params: Promise.resolve({ matchId }) },
+  };
+}
+
+async function buildActiveClubWithTournament() {
+  const club = await prisma.club.create({
+    data: { name: "Test Club", inviteCode: `CODE${Math.random()}` },
+  });
+  const memberships = [];
+  for (let i = 0; i < 4; i++) {
+    const { user, token } = await signUpAndLogin();
+    const membership = await prisma.membership.create({
+      data: {
+        userId: user.id,
+        clubId: club.id,
+        role: i === 0 ? "ADMIN" : "MEMBER",
+        status: "ACTIVE",
+        skillLevel: 3,
+      },
+    });
+    memberships.push({ ...membership, token });
+  }
+  const tournament = await createTournament({
+    clubId: club.id,
+    format: "SINGLES",
+    requestedByUserId: memberships[0].userId,
+  });
+  return { tournament, memberships };
+}
+
+describe("POST /api/matches/:matchId/result", () => {
+  it("records the result when the requester is a player in the match", async () => {
+    const { tournament, memberships } = await buildActiveClubWithTournament();
+    const match = tournament.matches[0];
+    const playerMembershipId = tournament.entrants.find(
+      (e) => e.id === match.entrantAId,
+    )!.members[0].membershipId;
+    const player = memberships.find((m) => m.id === playerMembershipId)!;
+
+    const { request, context } = matchResultRequest(match.id, {
+      body: { scoreA: 21, scoreB: 15 },
+      token: player.token,
+    });
+    const response = await POST(request, context);
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.match.winnerId).toBe(match.entrantAId);
+  });
+
+  it("returns 403 when the requester is not a player or club admin", async () => {
+    const { tournament } = await buildActiveClubWithTournament();
+    const match = tournament.matches[0];
+    const { token: outsiderToken } = await signUpAndLogin();
+
+    const { request, context } = matchResultRequest(match.id, {
+      body: { scoreA: 21, scoreB: 15 },
+      token: outsiderToken,
+    });
+    const response = await POST(request, context);
+
+    expect(response.status).toBe(403);
+  });
+
+  it("returns 401 when there is no session", async () => {
+    const { tournament } = await buildActiveClubWithTournament();
+    const match = tournament.matches[0];
+
+    const { request, context } = matchResultRequest(match.id, {
+      body: { scoreA: 21, scoreB: 15 },
+    });
+    const response = await POST(request, context);
+
+    expect(response.status).toBe(401);
+  });
+});

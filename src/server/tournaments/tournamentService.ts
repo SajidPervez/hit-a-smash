@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import {
   MembershipStatus,
   TournamentFormat,
+  TournamentStatus,
 } from "@/generated/prisma/enums";
 import { buildEntrants, seedBracket } from "./pairingEngine";
 
@@ -20,6 +21,29 @@ export class ForbiddenError extends Error {
   constructor() {
     super("You must be an active member of this club to organize a tournament");
     this.name = "ForbiddenError";
+  }
+}
+
+/**
+ * Creates matches for a round, sequentially so their `id` order matches
+ * bracket order. A pair with no opponent (bye) is auto-decided immediately.
+ */
+export async function createRoundMatches(
+  db: Pick<typeof prisma, "match">,
+  tournamentId: string,
+  round: number,
+  pairs: Array<[string, string | null]>,
+) {
+  for (const [entrantAId, entrantBId] of pairs) {
+    await db.match.create({
+      data: {
+        tournamentId,
+        round,
+        entrantAId,
+        entrantBId,
+        winnerId: entrantBId === null ? entrantAId : null,
+      },
+    });
   }
 }
 
@@ -57,6 +81,7 @@ export async function createTournament(input: {
           clubId: input.clubId,
           format: input.format,
           teamSize: input.teamSize,
+          status: TournamentStatus.ACTIVE,
         },
       });
 
@@ -79,13 +104,7 @@ export async function createTournament(input: {
       const pairs = seedBracket(
         entrants.map((e) => ({ id: e.id, avgSkill: e.avgSkill })),
       );
-      await Promise.all(
-        pairs.map(([entrantAId, entrantBId]) =>
-          tx.match.create({
-            data: { tournamentId: tournament.id, round: 1, entrantAId, entrantBId },
-          }),
-        ),
-      );
+      await createRoundMatches(tx, tournament.id, 1, pairs);
 
       return tournament.id;
     },
@@ -98,7 +117,7 @@ export async function createTournament(input: {
     where: { id: tournamentId },
     include: {
       entrants: { include: { members: true } },
-      matches: true,
+      matches: { orderBy: [{ round: "asc" }, { id: "asc" }] },
     },
   });
 }
@@ -117,7 +136,7 @@ export async function getTournamentById(tournamentId: string) {
       entrants: {
         include: { members: { include: { membership: { include: { user: true } } } } },
       },
-      matches: true,
+      matches: { orderBy: [{ round: "asc" }, { id: "asc" }] },
     },
   });
   if (!tournament) return null;
@@ -129,6 +148,7 @@ export async function getTournamentById(tournamentId: string) {
       members: e.members.map((m) => ({
         membershipId: m.membershipId,
         name: m.membership.user.name,
+        userId: m.membership.userId,
       })),
     })),
   };

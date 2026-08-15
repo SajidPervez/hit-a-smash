@@ -175,6 +175,30 @@ describe("createTournament", () => {
       }),
     ).rejects.toThrow(InvalidTeamSizeError);
   });
+
+  it("auto-decides a bye match at creation when the entrant count is odd", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 4, 3, 2, 1,
+    ]);
+
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+
+    expect(tournament.entrants).toHaveLength(5);
+    expect(tournament.matches).toHaveLength(3);
+    const byeMatches = tournament.matches.filter((m) => m.entrantBId === null);
+    expect(byeMatches).toHaveLength(1);
+    expect(byeMatches[0].winnerId).toBe(byeMatches[0].entrantAId);
+
+    const realMatches = tournament.matches.filter((m) => m.entrantBId !== null);
+    expect(realMatches).toHaveLength(2);
+    realMatches.forEach((m) => expect(m.winnerId).toBeNull());
+
+    expect(tournament.status).toBe("ACTIVE");
+  });
 });
 
 describe("listTournamentsForClub", () => {

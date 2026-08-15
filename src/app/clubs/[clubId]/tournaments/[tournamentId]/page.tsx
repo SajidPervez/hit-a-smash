@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
+import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
+import ScoreEntryForm from "./ScoreEntryForm";
 
 export default async function TournamentPage({
   params,
@@ -12,14 +14,32 @@ export default async function TournamentPage({
   const user = await getCurrentUserFromCookies();
   if (!user) redirect("/login");
 
-  const tournament = await getTournamentById(tournamentId);
-  if (!tournament || tournament.clubId !== clubId) notFound();
+  const [tournament, club] = await Promise.all([
+    getTournamentById(tournamentId),
+    getClubDetail(clubId),
+  ]);
+  if (!tournament || tournament.clubId !== clubId || !club) notFound();
+
+  const isAdmin = club.memberships.some(
+    (m) => m.userId === user.id && m.role === "ADMIN",
+  );
 
   const entrantName = (entrantId: string | null) => {
     if (!entrantId) return "Bye";
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
     return entrant?.members.map((m) => m.name).join(" & ") ?? "Unknown";
   };
+
+  const isParticipant = (entrantId: string | null) => {
+    if (!entrantId) return false;
+    const entrant = tournament.entrants.find((e) => e.id === entrantId);
+    return entrant?.members.some((m) => m.userId === user.id) ?? false;
+  };
+
+  const rounds = [...new Set(tournament.matches.map((m) => m.round))].sort(
+    (a, b) => a - b,
+  );
+  const finalMatch = tournament.matches[tournament.matches.length - 1];
 
   return (
     <div className="page-shell">
@@ -32,6 +52,11 @@ export default async function TournamentPage({
           {tournament.teamSize ? ` (teams of ${tournament.teamSize})` : ""}
         </h1>
         <span className="badge">{tournament.status}</span>
+        {tournament.status === "COMPLETED" && finalMatch?.winnerId && (
+          <p>
+            🏆 Champion: <strong>{entrantName(finalMatch.winnerId)}</strong>
+          </p>
+        )}
       </div>
 
       <div className="card">
@@ -46,19 +71,47 @@ export default async function TournamentPage({
         </ul>
       </div>
 
-      <div className="card">
-        <h2>Round 1</h2>
-        <ul className="member-list">
-          {tournament.matches.map((m) => (
-            <li key={m.id} className="member-row">
-              <span>
-                {entrantName(m.entrantAId)} vs {entrantName(m.entrantBId)}
-              </span>
-              {m.winnerId && <span className="badge">winner recorded</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {rounds.map((round) => (
+        <div className="card" key={round}>
+          <h2>Round {round}</h2>
+          <ul className="member-list">
+            {tournament.matches
+              .filter((m) => m.round === round)
+              .map((m) => {
+                const canRecord =
+                  !m.winnerId &&
+                  m.entrantBId !== null &&
+                  (isAdmin ||
+                    isParticipant(m.entrantAId) ||
+                    isParticipant(m.entrantBId));
+                return (
+                  <li key={m.id} className="member-row" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span>
+                        {entrantName(m.entrantAId)}
+                        {m.scoreA !== null ? ` (${m.scoreA})` : ""} vs{" "}
+                        {entrantName(m.entrantBId)}
+                        {m.scoreB !== null ? ` (${m.scoreB})` : ""}
+                      </span>
+                      {m.winnerId && (
+                        <span className="badge">
+                          winner: {entrantName(m.winnerId)}
+                        </span>
+                      )}
+                    </div>
+                    {canRecord && (
+                      <ScoreEntryForm
+                        matchId={m.id}
+                        entrantAName={entrantName(m.entrantAId)}
+                        entrantBName={entrantName(m.entrantBId)}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }
