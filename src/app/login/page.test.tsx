@@ -4,12 +4,15 @@ import userEvent from "@testing-library/user-event";
 import LoginPage from "./page";
 
 const push = vi.fn();
+let searchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
+  useSearchParams: () => searchParams,
 }));
 
 beforeEach(() => {
   push.mockClear();
+  searchParams = new URLSearchParams();
   vi.stubGlobal("fetch", vi.fn());
 });
 
@@ -51,5 +54,33 @@ describe("LoginPage", () => {
       await screen.findByText(/invalid email or password/i),
     ).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("redirects to the next param on success when one is provided", async () => {
+    searchParams = new URLSearchParams({ next: "/clubs/join" });
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ user: { id: "1" } }),
+    });
+
+    render(<LoginPage />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/email/i), "ana@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/clubs/join"));
+  });
+
+  it("carries the next param through to the sign up link", () => {
+    searchParams = new URLSearchParams({ next: "/clubs/join" });
+
+    render(<LoginPage />);
+
+    expect(screen.getByRole("link", { name: /sign up/i })).toHaveAttribute(
+      "href",
+      "/signup?next=%2Fclubs%2Fjoin",
+    );
   });
 });

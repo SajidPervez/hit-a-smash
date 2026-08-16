@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import JoinClubPage from "./page";
+import JoinClubForm from "./JoinClubForm";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
 });
 
-describe("JoinClubPage", () => {
+describe("JoinClubForm", () => {
   it("joins a club and redirects to onboarding for the new pending membership", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
@@ -22,7 +22,7 @@ describe("JoinClubPage", () => {
       }),
     });
 
-    render(<JoinClubPage />);
+    render(<JoinClubForm />);
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText(/invite code/i), "ABC123");
@@ -43,7 +43,7 @@ describe("JoinClubPage", () => {
       json: async () => ({ error: "No club found for invite code: XXXXXX" }),
     });
 
-    render(<JoinClubPage />);
+    render(<JoinClubForm />);
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText(/invite code/i), "XXXXXX");
