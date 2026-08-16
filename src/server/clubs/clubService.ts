@@ -8,6 +8,13 @@ export class ClubNotFoundError extends Error {
   }
 }
 
+export class ForbiddenError extends Error {
+  constructor() {
+    super("Only a club admin can do this");
+    this.name = "ForbiddenError";
+  }
+}
+
 function generateInviteCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no ambiguous chars
   let code = "";
@@ -43,7 +50,7 @@ export async function joinClub(input: { userId: string; inviteCode: string }) {
   const club = await prisma.club.findUnique({
     where: { inviteCode: input.inviteCode },
   });
-  if (!club) {
+  if (!club || club.deletedAt) {
     throw new ClubNotFoundError(input.inviteCode);
   }
 
@@ -55,6 +62,62 @@ export async function joinClub(input: { userId: string; inviteCode: string }) {
       status: MembershipStatus.PENDING,
     },
   });
+}
+
+export async function regenerateInviteCode(input: {
+  clubId: string;
+  requestedByUserId: string;
+}) {
+  const requesterMembership = await prisma.membership.findUnique({
+    where: {
+      userId_clubId: { userId: input.requestedByUserId, clubId: input.clubId },
+    },
+  });
+  if (requesterMembership?.role !== MembershipRole.ADMIN) {
+    throw new ForbiddenError();
+  }
+
+  let inviteCode = generateInviteCode();
+  while (await prisma.club.findUnique({ where: { inviteCode } })) {
+    inviteCode = generateInviteCode();
+  }
+
+  return prisma.club.update({
+    where: { id: input.clubId },
+    data: { inviteCode },
+  });
+}
+
+export async function deleteClub(input: {
+  clubId: string;
+  requestedByUserId: string;
+}) {
+  const requesterMembership = await prisma.membership.findUnique({
+    where: {
+      userId_clubId: { userId: input.requestedByUserId, clubId: input.clubId },
+    },
+  });
+  if (requesterMembership?.role !== MembershipRole.ADMIN) {
+    throw new ForbiddenError();
+  }
+
+  const tournamentCount = await prisma.tournament.count({
+    where: { clubId: input.clubId },
+  });
+
+  if (tournamentCount === 0) {
+    await prisma.$transaction([
+      prisma.membership.deleteMany({ where: { clubId: input.clubId } }),
+      prisma.club.delete({ where: { id: input.clubId } }),
+    ]);
+    return { hard: true as const };
+  }
+
+  const club = await prisma.club.update({
+    where: { id: input.clubId },
+    data: { deletedAt: new Date() },
+  });
+  return { hard: false as const, club };
 }
 
 export async function getClubDetail(clubId: string) {

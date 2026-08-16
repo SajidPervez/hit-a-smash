@@ -3,8 +3,11 @@ import {
   createTournament,
   listTournamentsForClub,
   getTournamentById,
+  cancelTournament,
   NotEnoughActiveMembersError,
   ForbiddenError,
+  NotAdminError,
+  AlreadyFinishedError,
 } from "./tournamentService";
 import { InvalidTeamSizeError } from "./pairingEngine";
 import { prisma } from "@/lib/prisma";
@@ -29,7 +32,7 @@ async function createClubWithActiveMembers(skillLevels: number[]) {
       data: {
         userId: user.id,
         clubId: club.id,
-        role: "MEMBER",
+        role: i === 0 ? "ADMIN" : "MEMBER",
         status: "ACTIVE",
         skillLevel,
       },
@@ -250,5 +253,65 @@ describe("getTournamentById", () => {
 
   it("returns null for an unknown tournament id", async () => {
     expect(await getTournamentById("nope")).toBeNull();
+  });
+});
+
+describe("cancelTournament", () => {
+  it("cancels an active tournament when requested by an admin", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+
+    const cancelled = await cancelTournament({
+      tournamentId: tournament.id,
+      requestedByUserId: memberships[0].userId,
+    });
+
+    expect(cancelled.status).toBe("CANCELLED");
+  });
+
+  it("rejects cancellation when the requester is not an admin", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+
+    await expect(
+      cancelTournament({
+        tournamentId: tournament.id,
+        requestedByUserId: memberships[1].userId,
+      }),
+    ).rejects.toThrow(NotAdminError);
+  });
+
+  it("rejects cancelling a tournament that's already finished", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+    await cancelTournament({
+      tournamentId: tournament.id,
+      requestedByUserId: memberships[0].userId,
+    });
+
+    await expect(
+      cancelTournament({
+        tournamentId: tournament.id,
+        requestedByUserId: memberships[0].userId,
+      }),
+    ).rejects.toThrow(AlreadyFinishedError);
   });
 });

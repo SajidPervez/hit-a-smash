@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import {
+  MembershipRole,
   MembershipStatus,
   TournamentFormat,
   TournamentStatus,
@@ -21,6 +22,27 @@ export class ForbiddenError extends Error {
   constructor() {
     super("You must be an active member of this club to organize a tournament");
     this.name = "ForbiddenError";
+  }
+}
+
+export class TournamentNotFoundError extends Error {
+  constructor(tournamentId: string) {
+    super(`No tournament found with id: ${tournamentId}`);
+    this.name = "TournamentNotFoundError";
+  }
+}
+
+export class NotAdminError extends Error {
+  constructor() {
+    super("Only a club admin can cancel a tournament");
+    this.name = "NotAdminError";
+  }
+}
+
+export class AlreadyFinishedError extends Error {
+  constructor(tournamentId: string) {
+    super(`Tournament ${tournamentId} is already finished and can't be cancelled`);
+    this.name = "AlreadyFinishedError";
   }
 }
 
@@ -152,4 +174,37 @@ export async function getTournamentById(tournamentId: string) {
       })),
     })),
   };
+}
+
+export async function cancelTournament(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+}) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+  });
+  if (!tournament) {
+    throw new TournamentNotFoundError(input.tournamentId);
+  }
+
+  const requesterMembership = await prisma.membership.findUnique({
+    where: {
+      userId_clubId: {
+        userId: input.requestedByUserId,
+        clubId: tournament.clubId,
+      },
+    },
+  });
+  if (requesterMembership?.role !== MembershipRole.ADMIN) {
+    throw new NotAdminError();
+  }
+
+  if (tournament.status !== TournamentStatus.ACTIVE) {
+    throw new AlreadyFinishedError(input.tournamentId);
+  }
+
+  return prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: { status: TournamentStatus.CANCELLED },
+  });
 }

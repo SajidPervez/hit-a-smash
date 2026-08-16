@@ -33,10 +33,11 @@ model Session {
 }
 
 model Club {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   name       String
-  inviteCode String   @unique
-  createdAt  DateTime @default(now())
+  inviteCode String    @unique
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
 
   memberships   Membership[]
   tournaments   Tournament[]
@@ -51,6 +52,7 @@ enum MembershipRole {
 enum MembershipStatus {
   PENDING
   ACTIVE
+  REMOVED
 }
 
 model Membership {
@@ -76,9 +78,9 @@ enum TournamentFormat {
 }
 
 enum TournamentStatus {
-  DRAFT
   ACTIVE
   COMPLETED
+  CANCELLED
 }
 
 model Tournament {
@@ -87,7 +89,7 @@ model Tournament {
   club      Club             @relation(fields: [clubId], references: [id])
   format    TournamentFormat
   teamSize  Int?
-  status    TournamentStatus @default(DRAFT)
+  status    TournamentStatus @default(ACTIVE)
   createdAt DateTime         @default(now())
 
   entrants Entrant[]

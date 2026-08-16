@@ -3,10 +3,16 @@ import {
   createClub,
   joinClub,
   getClubDetail,
+  regenerateInviteCode,
+  deleteClub,
   ClubNotFoundError,
+  ForbiddenError,
 } from "./clubService";
+import { listClubsForUser } from "@/server/membership/membershipService";
 import { signUp } from "@/server/auth/authService";
 import { submitSkillLevel } from "@/server/onboarding/onboardingService";
+import { createTournament } from "@/server/tournaments/tournamentService";
+import { prisma } from "@/lib/prisma";
 
 describe("createClub", () => {
   it("makes the creator an admin and generates a unique invite code", async () => {
@@ -113,5 +119,196 @@ describe("getClubDetail", () => {
 
   it("returns null for an unknown club id", async () => {
     expect(await getClubDetail("nope")).toBeNull();
+  });
+});
+
+describe("regenerateInviteCode", () => {
+  it("issues a new invite code that stops the old one from working", async () => {
+    const owner = await signUp({
+      email: "regen-owner@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+    const { club } = await createClub({ userId: owner.id, name: "Club A" });
+    const oldCode = club.inviteCode;
+
+    const updated = await regenerateInviteCode({
+      clubId: club.id,
+      requestedByUserId: owner.id,
+    });
+
+    expect(updated.inviteCode).toBeTruthy();
+    expect(updated.inviteCode).not.toBe(oldCode);
+
+    const joiner = await signUp({
+      email: "regen-joiner@example.com",
+      password: "password123",
+      name: "Joiner",
+    });
+    await expect(
+      joinClub({ userId: joiner.id, inviteCode: oldCode }),
+    ).rejects.toThrow(ClubNotFoundError);
+
+    await expect(
+      joinClub({ userId: joiner.id, inviteCode: updated.inviteCode }),
+    ).resolves.toBeTruthy();
+  });
+
+  it("rejects regeneration when the requester is not an admin", async () => {
+    const owner = await signUp({
+      email: "regen-owner2@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+    const { club } = await createClub({ userId: owner.id, name: "Club A" });
+    const member = await signUp({
+      email: "regen-member@example.com",
+      password: "password123",
+      name: "Member",
+    });
+    await joinClub({ userId: member.id, inviteCode: club.inviteCode });
+
+    await expect(
+      regenerateInviteCode({
+        clubId: club.id,
+        requestedByUserId: member.id,
+      }),
+    ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe("deleteClub", () => {
+  it("hard-deletes a club with no tournament history", async () => {
+    const owner = await signUp({
+      email: "del-owner@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+    const { club } = await createClub({ userId: owner.id, name: "Club A" });
+
+    const result = await deleteClub({
+      clubId: club.id,
+      requestedByUserId: owner.id,
+    });
+
+    expect(result.hard).toBe(true);
+    expect(await prisma.club.findUnique({ where: { id: club.id } })).toBeNull();
+  });
+
+  it("soft-deletes a club that has tournament history", async () => {
+    const owner = await signUp({
+      email: "del-owner2@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+    const { club, membership: ownerMembership } = await createClub({
+      userId: owner.id,
+      name: "Club A",
+    });
+    await submitSkillLevel({
+      membershipId: ownerMembership.id,
+      userId: owner.id,
+      skillLevel: 3,
+    });
+    for (let i = 0; i < 3; i++) {
+      const m = await signUp({
+        email: `del-member${i}@example.com`,
+        password: "password123",
+        name: `Member ${i}`,
+      });
+      const membership = await joinClub({
+        userId: m.id,
+        inviteCode: club.inviteCode,
+      });
+      await submitSkillLevel({
+        membershipId: membership.id,
+        userId: m.id,
+        skillLevel: 3,
+      });
+    }
+    await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: owner.id,
+    });
+
+    const result = await deleteClub({
+      clubId: club.id,
+      requestedByUserId: owner.id,
+    });
+
+    expect(result.hard).toBe(false);
+    const stored = await prisma.club.findUnique({ where: { id: club.id } });
+    expect(stored).not.toBeNull();
+    expect(stored!.deletedAt).not.toBeNull();
+  });
+
+  it("rejects deletion when the requester is not an admin", async () => {
+    const owner = await signUp({
+      email: "del-owner3@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+    const { club } = await createClub({ userId: owner.id, name: "Club A" });
+    const member = await signUp({
+      email: "del-member2@example.com",
+      password: "password123",
+      name: "Member",
+    });
+    await joinClub({ userId: member.id, inviteCode: club.inviteCode });
+
+    await expect(
+      deleteClub({ clubId: club.id, requestedByUserId: member.id }),
+    ).rejects.toThrow(ForbiddenError);
+  });
+
+  it("excludes a deleted club from the owner's club list and blocks new joins", async () => {
+    const owner = await signUp({
+      email: "del-owner4@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+    const { club } = await createClub({ userId: owner.id, name: "Club A" });
+    await submitSkillLevel({
+      membershipId: (await prisma.membership.findFirstOrThrow({
+        where: { clubId: club.id, userId: owner.id },
+      })).id,
+      userId: owner.id,
+      skillLevel: 3,
+    });
+    for (let i = 0; i < 3; i++) {
+      const m = await signUp({
+        email: `del-member${i}b@example.com`,
+        password: "password123",
+        name: `Member ${i}`,
+      });
+      const membership = await joinClub({
+        userId: m.id,
+        inviteCode: club.inviteCode,
+      });
+      await submitSkillLevel({
+        membershipId: membership.id,
+        userId: m.id,
+        skillLevel: 3,
+      });
+    }
+    await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: owner.id,
+    });
+    await deleteClub({ clubId: club.id, requestedByUserId: owner.id });
+
+    const clubs = await listClubsForUser(owner.id);
+    expect(clubs.map((c) => c.id)).not.toContain(club.id);
+
+    const newJoiner = await signUp({
+      email: "del-newjoiner@example.com",
+      password: "password123",
+      name: "New Joiner",
+    });
+    await expect(
+      joinClub({ userId: newJoiner.id, inviteCode: club.inviteCode }),
+    ).rejects.toThrow(ClubNotFoundError);
   });
 });

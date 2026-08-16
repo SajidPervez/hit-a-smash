@@ -7,14 +7,20 @@ export default function ScoreEntryForm({
   matchId,
   entrantAName,
   entrantBName,
+  mode = "record",
+  initialScoreA,
+  initialScoreB,
 }: {
   matchId: string;
   entrantAName: string;
   entrantBName: string;
+  mode?: "record" | "correct";
+  initialScoreA?: number;
+  initialScoreB?: number;
 }) {
   const router = useRouter();
-  const [scoreA, setScoreA] = useState("");
-  const [scoreB, setScoreB] = useState("");
+  const [scoreA, setScoreA] = useState(initialScoreA?.toString() ?? "");
+  const [scoreB, setScoreB] = useState(initialScoreB?.toString() ?? "");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -24,7 +30,7 @@ export default function ScoreEntryForm({
     setSubmitting(true);
 
     const response = await fetch(`/api/matches/${matchId}/result`, {
-      method: "POST",
+      method: mode === "correct" ? "PATCH" : "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ scoreA: Number(scoreA), scoreB: Number(scoreB) }),
     });
@@ -48,9 +54,9 @@ export default function ScoreEntryForm({
       style={{ display: "flex", gap: "0.5rem", alignItems: "flex-end" }}
     >
       <div className="field">
-        <label htmlFor={`scoreA-${matchId}`}>{entrantAName}</label>
+        <label htmlFor={`scoreA-${matchId}-${mode}`}>{entrantAName}</label>
         <input
-          id={`scoreA-${matchId}`}
+          id={`scoreA-${matchId}-${mode}`}
           type="number"
           min={0}
           value={scoreA}
@@ -60,9 +66,9 @@ export default function ScoreEntryForm({
         />
       </div>
       <div className="field">
-        <label htmlFor={`scoreB-${matchId}`}>{entrantBName}</label>
+        <label htmlFor={`scoreB-${matchId}-${mode}`}>{entrantBName}</label>
         <input
-          id={`scoreB-${matchId}`}
+          id={`scoreB-${matchId}-${mode}`}
           type="number"
           min={0}
           value={scoreB}
@@ -72,7 +78,7 @@ export default function ScoreEntryForm({
         />
       </div>
       <button type="submit" disabled={submitting}>
-        Save result
+        {mode === "correct" ? "Save correction" : "Save result"}
       </button>
       {error && <p className="error-text">{error}</p>}
     </form>

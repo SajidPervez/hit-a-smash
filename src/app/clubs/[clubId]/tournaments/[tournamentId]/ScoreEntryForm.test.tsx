@@ -62,4 +62,34 @@ describe("ScoreEntryForm", () => {
     ).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it("in correct mode, prefills the current score and PATCHes instead of POSTing", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ match: { id: "m1", winnerId: "e2" } }),
+    });
+
+    render(
+      <ScoreEntryForm
+        matchId="m1"
+        entrantAName="Ana"
+        entrantBName="Ben"
+        mode="correct"
+        initialScoreA={21}
+        initialScoreB={15}
+      />,
+    );
+
+    expect(screen.getByLabelText(/ana/i)).toHaveValue(21);
+    expect(screen.getByLabelText(/ben/i)).toHaveValue(15);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /save correction/i }));
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/matches/m1/result",
+      expect.objectContaining({ method: "PATCH" }),
+    );
+  });
 });

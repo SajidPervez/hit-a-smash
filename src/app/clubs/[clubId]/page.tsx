@@ -6,6 +6,12 @@ import { listClubsForUser } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import ClubSwitcher from "./ClubSwitcher";
 import LogoutButton from "@/app/LogoutButton";
+import PromoteButton from "./PromoteButton";
+import RemoveMemberButton from "./RemoveMemberButton";
+import LeaveClubButton from "./LeaveClubButton";
+import EditSkillLevelForm from "./EditSkillLevelForm";
+import RegenerateInviteCodeButton from "./RegenerateInviteCodeButton";
+import DeleteClubButton from "./DeleteClubButton";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -21,7 +27,9 @@ export default async function ClubDashboardPage({
   const club = await getClubDetail(clubId);
   if (!club) notFound();
 
-  const myMembership = club.memberships.find((m) => m.userId === user.id);
+  const myMembership = club.memberships.find(
+    (m) => m.userId === user.id && m.status !== "REMOVED",
+  );
   if (!myMembership) {
     return (
       <div className="page-shell">
@@ -41,9 +49,8 @@ export default async function ClubDashboardPage({
     listTournamentsForClub(club.id),
   ]);
 
-  const activeCount = club.memberships.filter(
-    (m) => m.status === "ACTIVE",
-  ).length;
+  const visibleMembers = club.memberships.filter((m) => m.status !== "REMOVED");
+  const activeCount = visibleMembers.filter((m) => m.status === "ACTIVE").length;
 
   return (
     <div className="page-shell">
@@ -58,28 +65,63 @@ export default async function ClubDashboardPage({
           </div>
         </div>
         {myMembership.role === "ADMIN" && (
-          <p className="muted">
+          <p className="muted" style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
             Invite code: <strong>{club.inviteCode}</strong>
+            <RegenerateInviteCodeButton clubId={club.id} />
           </p>
         )}
         <Link href="/" className="muted">
           ← All your clubs
         </Link>
+        {myMembership.role === "ADMIN" && (
+          <div style={{ marginTop: "0.5rem" }}>
+            <DeleteClubButton clubId={club.id} />
+          </div>
+        )}
       </div>
 
       <div className="card">
-        <h2>Members ({club.memberships.length})</h2>
+        <h2>Members ({visibleMembers.length})</h2>
         <ul className="member-list">
-          {club.memberships.map((m) => (
-            <li key={m.id} className="member-row">
-              <span>{m.name}</span>
-              <span className="badge">
-                {m.role} · {m.status}
-                {m.skillLevel ? ` · skill ${m.skillLevel}` : ""}
-              </span>
-            </li>
-          ))}
+          {visibleMembers.map((m) => {
+            const canEditSkill =
+              m.status === "ACTIVE" &&
+              (m.userId === user.id || myMembership.role === "ADMIN");
+            return (
+              <li key={m.id} className="member-row" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.4rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>{m.name}</span>
+                  <span style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                    <span className="badge">
+                      {m.role} · {m.status}
+                      {m.skillLevel ? ` · skill ${m.skillLevel}` : ""}
+                    </span>
+                    {myMembership.role === "ADMIN" &&
+                      m.role !== "ADMIN" &&
+                      m.status === "ACTIVE" && (
+                        <PromoteButton clubId={club.id} membershipId={m.id} />
+                      )}
+                    {myMembership.role === "ADMIN" && m.role !== "ADMIN" && (
+                      <RemoveMemberButton clubId={club.id} membershipId={m.id} />
+                    )}
+                  </span>
+                </div>
+                {canEditSkill && (
+                  <details>
+                    <summary className="muted">Edit skill level</summary>
+                    <EditSkillLevelForm
+                      membershipId={m.id}
+                      currentSkillLevel={m.skillLevel ?? 3}
+                    />
+                  </details>
+                )}
+              </li>
+            );
+          })}
         </ul>
+        {myMembership.role !== "ADMIN" && (
+          <LeaveClubButton clubId={club.id} />
+        )}
       </div>
 
       <div className="card">

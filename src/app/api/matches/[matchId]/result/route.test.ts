@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { POST } from "./route";
+import { POST, PATCH } from "./route";
 import { jsonRequest, signUpAndLogin } from "@/test/requestHelpers";
 import { prisma } from "@/lib/prisma";
 import { createTournament } from "@/server/tournaments/tournamentService";
@@ -82,6 +82,58 @@ describe("POST /api/matches/:matchId/result", () => {
       body: { scoreA: 21, scoreB: 15 },
     });
     const response = await POST(request, context);
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("PATCH /api/matches/:matchId/result", () => {
+  it("corrects an already-decided match when the requester is a player in it", async () => {
+    const { tournament, memberships } = await buildActiveClubWithTournament();
+    const match = tournament.matches[0];
+    const playerMembershipId = tournament.entrants.find(
+      (e) => e.id === match.entrantAId,
+    )!.members[0].membershipId;
+    const player = memberships.find((m) => m.id === playerMembershipId)!;
+
+    const initial = matchResultRequest(match.id, {
+      body: { scoreA: 21, scoreB: 15 },
+      token: player.token,
+    });
+    await POST(initial.request, initial.context);
+
+    const { request, context } = matchResultRequest(match.id, {
+      body: { scoreA: 15, scoreB: 21 },
+      token: player.token,
+    });
+    const response = await PATCH(request, context);
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.match.winnerId).toBe(match.entrantBId);
+  });
+
+  it("returns 409 when the match hasn't been decided yet", async () => {
+    const { tournament, memberships } = await buildActiveClubWithTournament();
+    const match = tournament.matches[0];
+
+    const { request, context } = matchResultRequest(match.id, {
+      body: { scoreA: 21, scoreB: 15 },
+      token: memberships[0].token,
+    });
+    const response = await PATCH(request, context);
+
+    expect(response.status).toBe(409);
+  });
+
+  it("returns 401 when there is no session", async () => {
+    const { tournament } = await buildActiveClubWithTournament();
+    const match = tournament.matches[0];
+
+    const { request, context } = matchResultRequest(match.id, {
+      body: { scoreA: 21, scoreB: 15 },
+    });
+    const response = await PATCH(request, context);
 
     expect(response.status).toBe(401);
   });

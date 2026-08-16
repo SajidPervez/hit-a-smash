@@ -4,6 +4,7 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
 import ScoreEntryForm from "./ScoreEntryForm";
+import CancelTournamentButton from "./CancelTournamentButton";
 
 export default async function TournamentPage({
   params,
@@ -57,6 +58,11 @@ export default async function TournamentPage({
             🏆 Champion: <strong>{entrantName(finalMatch.winnerId)}</strong>
           </p>
         )}
+        {isAdmin && tournament.status === "ACTIVE" && (
+          <div>
+            <CancelTournamentButton tournamentId={tournament.id} />
+          </div>
+        )}
       </div>
 
       <div className="card">
@@ -78,12 +84,14 @@ export default async function TournamentPage({
             {tournament.matches
               .filter((m) => m.round === round)
               .map((m) => {
-                const canRecord =
-                  !m.winnerId &&
+                const isEligible =
                   m.entrantBId !== null &&
                   (isAdmin ||
                     isParticipant(m.entrantAId) ||
                     isParticipant(m.entrantBId));
+                const isActive = tournament.status === "ACTIVE";
+                const canRecord = isEligible && isActive && !m.winnerId;
+                const canCorrect = isEligible && isActive && !!m.winnerId;
                 return (
                   <li key={m.id} className="member-row" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -105,6 +113,19 @@ export default async function TournamentPage({
                         entrantAName={entrantName(m.entrantAId)}
                         entrantBName={entrantName(m.entrantBId)}
                       />
+                    )}
+                    {canCorrect && (
+                      <details>
+                        <summary className="muted">Edit result</summary>
+                        <ScoreEntryForm
+                          matchId={m.id}
+                          entrantAName={entrantName(m.entrantAId)}
+                          entrantBName={entrantName(m.entrantBId)}
+                          mode="correct"
+                          initialScoreA={m.scoreA ?? undefined}
+                          initialScoreB={m.scoreB ?? undefined}
+                        />
+                      </details>
                     )}
                   </li>
                 );
