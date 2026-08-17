@@ -52,6 +52,78 @@ export class InvalidTeamSizeError extends Error {
   }
 }
 
+export class InvalidGroupingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidGroupingError";
+  }
+}
+
+function expectedGroupSize(format: TournamentFormat, teamSize?: number): number {
+  if (format === "SINGLES") return 1;
+  if (format === "DOUBLES") return 2;
+  if (!teamSize || teamSize < 2) {
+    throw new InvalidTeamSizeError(
+      "teamSize (>=2) is required for TEAM format",
+    );
+  }
+  return teamSize;
+}
+
+/**
+ * Builds entrants from an admin-submitted grouping (the finalize reshuffle)
+ * instead of the auto snake draft. `groups` must exactly partition
+ * `members` — every member accounted for exactly once — with each group
+ * sized correctly for the format. avgSkill is computed from the real
+ * skill levels of each group's members, same formula as snakeDraftTeams.
+ */
+export function buildEntrantsFromGroups(
+  groups: string[][],
+  members: MemberForPairing[],
+  format: TournamentFormat,
+  teamSize?: number,
+): EntrantDraft[] {
+  const size = expectedGroupSize(format, teamSize);
+  const skillByMembershipId = new Map(
+    members.map((m) => [m.membershipId, m.skillLevel]),
+  );
+
+  const seen = new Set<string>();
+  for (const group of groups) {
+    if (group.length !== size) {
+      throw new InvalidGroupingError(
+        `Each entrant must have exactly ${size} member(s) for ${format}, got a group of ${group.length}`,
+      );
+    }
+    for (const membershipId of group) {
+      if (!skillByMembershipId.has(membershipId)) {
+        throw new InvalidGroupingError(
+          `Membership ${membershipId} is not part of the enrolled roster`,
+        );
+      }
+      if (seen.has(membershipId)) {
+        throw new InvalidGroupingError(
+          `Membership ${membershipId} appears in more than one group`,
+        );
+      }
+      seen.add(membershipId);
+    }
+  }
+  if (seen.size !== members.length) {
+    throw new InvalidGroupingError(
+      `Grouping covers ${seen.size} of ${members.length} enrolled members — every enrolled member must be in exactly one group`,
+    );
+  }
+
+  return groups.map((group) => {
+    const skills = group.map((id) => skillByMembershipId.get(id)!);
+    return {
+      memberIds: group,
+      avgSkill: skills.reduce((sum, s) => sum + s, 0) / skills.length,
+    };
+  });
+}
+
 export function buildEntrants(
   members: MemberForPairing[],
   format: TournamentFormat,

@@ -55,7 +55,7 @@ function tournamentsRequest(
 }
 
 describe("POST /api/clubs/:clubId/tournaments", () => {
-  it("creates a tournament once the club has 4+ active members", async () => {
+  it("creates an ENROLLING tournament shell once the club has 4+ active members", async () => {
     const { club, ownerToken } = await buildClubWithActiveMembers(4);
 
     const { request, context } = tournamentsRequest(club.id, {
@@ -67,7 +67,7 @@ describe("POST /api/clubs/:clubId/tournaments", () => {
     expect(response.status).toBe(201);
     const body = await response.json();
     expect(body.tournament.format).toBe("SINGLES");
-    expect(body.tournament.entrants).toHaveLength(4);
+    expect(body.tournament.status).toBe("ENROLLING");
   });
 
   it("returns 400 when the club has fewer than 4 active members", async () => {
@@ -93,17 +93,32 @@ describe("POST /api/clubs/:clubId/tournaments", () => {
     expect(response.status).toBe(401);
   });
 
-  it("returns 400 (not 500) when TEAM teamSize doesn't divide the member count evenly", async () => {
-    const { club, ownerToken } = await buildClubWithActiveMembers(4);
+  it("returns 403 when the requester is an active member but not an admin", async () => {
+    const { club } = await buildClubWithActiveMembers(4);
+    const { token: memberToken } = await signUpAndLogin();
+    const joinResponse = await joinClubRoute(
+      jsonRequest("http://localhost/api/clubs/join", {
+        body: { inviteCode: club.inviteCode },
+        token: memberToken,
+      }),
+    );
+    const { membership } = await joinResponse.json();
+    await onboard(
+      jsonRequest("http://localhost/api/onboarding", {
+        body: { membershipId: membership.id, skillLevel: 3 },
+        token: memberToken,
+      }),
+    );
 
     const { request, context } = tournamentsRequest(club.id, {
-      body: { format: "TEAM", teamSize: 3 },
-      token: ownerToken,
+      body: { format: "SINGLES" },
+      token: memberToken,
     });
     const response = await createTournamentRoute(request, context);
 
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.error).toMatch(/divisible/i);
+    expect(response.status).toBe(403);
   });
 });
+
+// TEAM teamSize divisibility is now checked at finalize time (against the
+// enrolled roster), not at creation — see finalize/route.test.ts.

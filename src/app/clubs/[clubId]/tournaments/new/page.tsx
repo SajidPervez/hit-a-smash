@@ -85,8 +85,9 @@ export default function NewTournamentPage() {
         )}
 
         <p className="muted" style={{ lineHeight: 1.5 }}>
-          Active members will be seeded into entrants by skill level. Round 1
-          is generated immediately — no draft phase.
+          Active members will enroll themselves once the tournament is
+          created. You finalize it when the roster&apos;s ready — Round 1 is
+          generated at that point, not before.
         </p>
 
         {error && <p className="error-text">{error}</p>}

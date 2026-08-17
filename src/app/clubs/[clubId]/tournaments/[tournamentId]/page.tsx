@@ -4,15 +4,21 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
+import { listEnrollments } from "@/server/tournaments/enrollmentService";
 import ScoreEntryForm from "./ScoreEntryForm";
 import CancelTournamentButton from "./CancelTournamentButton";
+import EnrollmentPanel from "./EnrollmentPanel";
+import FinalizePanel from "./FinalizePanel";
 
 export default async function TournamentPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ clubId: string; tournamentId: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
   const { clubId, tournamentId } = await params;
+  const { view } = await searchParams;
   const user = await getCurrentUserFromCookies();
   if (!user) redirect("/login");
 
@@ -25,6 +31,15 @@ export default async function TournamentPage({
   const isAdmin = club.memberships.some(
     (m) => m.userId === user.id && m.role === "ADMIN",
   );
+  const currentMembershipId =
+    club.memberships.find((m) => m.userId === user.id)?.id ?? null;
+
+  const enrolledMembers =
+    tournament.status === "ENROLLING" ? await listEnrollments(tournamentId) : [];
+  const enrolledIds = new Set(enrolledMembers.map((e) => e.membershipId));
+  const notEnrolledActiveMembers = club.memberships
+    .filter((m) => m.status === "ACTIVE" && !enrolledIds.has(m.id))
+    .map((m) => ({ membershipId: m.id, name: m.name }));
 
   const entrantName = (entrantId: string | null) => {
     if (!entrantId) return "Bye";
@@ -37,6 +52,11 @@ export default async function TournamentPage({
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
     return entrant?.members.some((m) => m.userId === user.id) ?? false;
   };
+
+  const userIsEntrant = tournament.entrants.some((e) =>
+    e.members.some((m) => m.userId === user.id),
+  );
+  const mode = userIsEntrant && view !== "all" ? "mine" : "all";
 
   const rounds = [...new Set(tournament.matches.map((m) => m.round))].sort(
     (a, b) => a - b,
@@ -63,31 +83,70 @@ export default async function TournamentPage({
             🏆 Champion: <strong>{entrantName(finalMatch.winnerId)}</strong>
           </p>
         )}
-        {isAdmin && tournament.status === "ACTIVE" && (
-          <div>
-            <CancelTournamentButton tournamentId={tournament.id} />
+        {isAdmin &&
+          (tournament.status === "ACTIVE" || tournament.status === "ENROLLING") && (
+            <div>
+              <CancelTournamentButton tournamentId={tournament.id} />
+            </div>
+          )}
+        {userIsEntrant && (
+          <div className="tab-row">
+            <Link
+              href={`/clubs/${clubId}/tournaments/${tournamentId}?view=mine`}
+              className={`tab-link${mode === "mine" ? " active" : ""}`}
+            >
+              MY MATCHES
+            </Link>
+            <Link
+              href={`/clubs/${clubId}/tournaments/${tournamentId}?view=all`}
+              className={`tab-link${mode === "all" ? " active" : ""}`}
+            >
+              ALL MATCHES
+            </Link>
           </div>
         )}
       </div>
 
-      <div className="card">
-        <span className="section-label">§01 · ENTRANTS</span>
-        <div className="entrant-grid">
-          {tournament.entrants.map((e) => (
-            <React.Fragment key={e.id}>
-              <span>{e.members.map((m) => m.name).join(" & ")}</span>
-              <span>avg skill {e.avgSkill.toFixed(1)}</span>
-            </React.Fragment>
-          ))}
+      {tournament.status === "ENROLLING" ? (
+        <>
+          <EnrollmentPanel
+            tournamentId={tournament.id}
+            enrolled={enrolledMembers}
+            notEnrolled={notEnrolledActiveMembers}
+            isAdmin={isAdmin}
+            currentMembershipId={currentMembershipId}
+          />
+          {isAdmin && <FinalizePanel tournamentId={tournament.id} />}
+        </>
+      ) : (
+        <div className="card">
+          <span className="section-label">§01 · ENTRANTS</span>
+          <div className="entrant-grid">
+            {tournament.entrants.map((e) => (
+              <React.Fragment key={e.id}>
+                <span>{e.members.map((m) => m.name).join(" & ")}</span>
+                <span>avg skill {e.avgSkill.toFixed(1)}</span>
+              </React.Fragment>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {rounds.map((round, roundIdx) => (
+      {rounds.map((round, roundIdx) => {
+        const roundMatches = tournament.matches.filter(
+          (m) =>
+            m.round === round &&
+            (mode === "all" ||
+              isParticipant(m.entrantAId) ||
+              isParticipant(m.entrantBId)),
+        );
+        if (roundMatches.length === 0) return null;
+
+        return (
         <div className="card" key={round}>
           <span className="section-label">§{String(roundIdx + 2).padStart(2, "0")} · ROUND {round}</span>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-            {tournament.matches
-              .filter((m) => m.round === round)
+            {roundMatches
               .map((m) => {
                 const isEligible =
                   m.entrantBId !== null &&
@@ -162,7 +221,8 @@ export default async function TournamentPage({
               })}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

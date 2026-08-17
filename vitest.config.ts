@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
 import dotenv from "dotenv";
@@ -18,6 +18,11 @@ export default defineConfig({
     // test's cleanup.
     testTimeout: 30000,
     hookTimeout: 30000,
+    // Nested git worktrees (e.g. .claude/worktrees/*) carry their own copy
+    // of every test file and share this same Neon dev database — running
+    // them here too causes cross-tree schema/cleanup races unrelated to
+    // whatever's actually being tested in this tree.
+    exclude: [...configDefaults.exclude, "**/.claude/worktrees/**"],
     setupFiles: ["./vitest.setup.ts"],
     env: {
       DATABASE_URL: process.env.DATABASE_URL!,

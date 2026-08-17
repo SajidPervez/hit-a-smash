@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { prisma } from "@/lib/prisma";
-import { createTournament, getTournamentById } from "./tournamentService";
+import { getTournamentById, cancelTournament } from "./tournamentService";
+import { createAndFinalizeTournament } from "./testHelpers";
 import {
   recordMatchResult,
   correctMatchResult,
@@ -11,7 +12,6 @@ import {
   CorrectionBlockedError,
   TournamentNotActiveError,
 } from "./matchService";
-import { cancelTournament } from "./tournamentService";
 
 async function createClubWithActiveMembers(skillLevels: number[]) {
   const club = await prisma.club.create({
@@ -45,10 +45,11 @@ describe("recordMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     const playerA = memberships.find(
@@ -71,10 +72,11 @@ describe("recordMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     const inMatchMembershipIds = [match.entrantAId, match.entrantBId]
@@ -97,10 +99,11 @@ describe("recordMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
 
@@ -118,10 +121,11 @@ describe("recordMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
 
@@ -139,10 +143,11 @@ describe("recordMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     await recordMatchResult({
@@ -168,10 +173,11 @@ describe("round advancement", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const [m0] = tournament.matches;
 
@@ -191,10 +197,11 @@ describe("round advancement", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const [m0, m1] = tournament.matches;
 
@@ -225,10 +232,11 @@ describe("round advancement", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const [m0, m1] = tournament.matches;
 
@@ -256,10 +264,11 @@ describe("correctMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     await recordMatchResult({
@@ -285,10 +294,11 @@ describe("correctMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
 
@@ -306,10 +316,11 @@ describe("correctMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const [m0, m1] = tournament.matches;
     await recordMatchResult({ matchId: m0.id, userId: memberships[0].userId, scoreA: 21, scoreB: 10 });
@@ -342,10 +353,11 @@ describe("correctMatchResult", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const [m0, m1] = tournament.matches;
     await recordMatchResult({ matchId: m0.id, userId: memberships[0].userId, scoreA: 21, scoreB: 10 });
@@ -375,10 +387,11 @@ describe("cancelled tournaments freeze their matches", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     await cancelTournament({
       tournamentId: tournament.id,
@@ -399,10 +412,11 @@ describe("cancelled tournaments freeze their matches", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     await recordMatchResult({

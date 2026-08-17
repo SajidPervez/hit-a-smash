@@ -5,22 +5,35 @@ import {
   TournamentFormat,
   TournamentStatus,
 } from "@/generated/prisma/enums";
-import { buildEntrants, seedBracket } from "./pairingEngine";
+import {
+  buildEntrants,
+  buildEntrantsFromGroups,
+  seedBracket,
+} from "./pairingEngine";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
 export class NotEnoughActiveMembersError extends Error {
   constructor(clubId: string, activeCount: number) {
     super(
-      `Club ${clubId} has ${activeCount} active member(s); at least ${MIN_ACTIVE_MEMBERS} are required to start a tournament`,
+      `Club ${clubId} has ${activeCount} active member(s); at least ${MIN_ACTIVE_MEMBERS} are required to open a tournament for enrollment`,
     );
     this.name = "NotEnoughActiveMembersError";
   }
 }
 
+export class NotEnoughEnrolledError extends Error {
+  constructor(tournamentId: string, enrolledCount: number) {
+    super(
+      `Tournament ${tournamentId} has ${enrolledCount} enrolled member(s); at least ${MIN_ACTIVE_MEMBERS} are required to finalize`,
+    );
+    this.name = "NotEnoughEnrolledError";
+  }
+}
+
 export class ForbiddenError extends Error {
   constructor() {
-    super("You must be an active member of this club to organize a tournament");
+    super("Only a club admin can do this");
     this.name = "ForbiddenError";
   }
 }
@@ -29,6 +42,13 @@ export class TournamentNotFoundError extends Error {
   constructor(tournamentId: string) {
     super(`No tournament found with id: ${tournamentId}`);
     this.name = "TournamentNotFoundError";
+  }
+}
+
+export class NotEnrollingError extends Error {
+  constructor(tournamentId: string) {
+    super(`Tournament ${tournamentId} isn't open for enrollment`);
+    this.name = "NotEnrollingError";
   }
 }
 
@@ -44,6 +64,16 @@ export class AlreadyFinishedError extends Error {
     super(`Tournament ${tournamentId} is already finished and can't be cancelled`);
     this.name = "AlreadyFinishedError";
   }
+}
+
+async function requireAdminMembership(clubId: string, userId: string) {
+  const membership = await prisma.membership.findUnique({
+    where: { userId_clubId: { userId, clubId } },
+  });
+  if (membership?.role !== MembershipRole.ADMIN) {
+    throw new ForbiddenError();
+  }
+  return membership;
 }
 
 /**
@@ -69,49 +99,129 @@ export async function createRoundMatches(
   }
 }
 
+/**
+ * Creates an ENROLLING tournament shell — no entrants or matches yet.
+ * Active members self-enroll (or an admin enrolls them) afterward, and an
+ * admin finalizes when ready via finalizeTournament.
+ */
 export async function createTournament(input: {
   clubId: string;
   requestedByUserId: string;
   format: TournamentFormat;
   teamSize?: number;
 }) {
-  const activeMembers = await prisma.membership.findMany({
+  await requireAdminMembership(input.clubId, input.requestedByUserId);
+
+  const activeCount = await prisma.membership.count({
     where: { clubId: input.clubId, status: MembershipStatus.ACTIVE },
   });
-  if (
-    !activeMembers.some((m) => m.userId === input.requestedByUserId)
-  ) {
-    throw new ForbiddenError();
-  }
-  if (activeMembers.length < MIN_ACTIVE_MEMBERS) {
-    throw new NotEnoughActiveMembersError(input.clubId, activeMembers.length);
+  if (activeCount < MIN_ACTIVE_MEMBERS) {
+    throw new NotEnoughActiveMembersError(input.clubId, activeCount);
   }
 
-  const entrantDrafts = buildEntrants(
-    activeMembers.map((m) => ({
-      membershipId: m.id,
-      skillLevel: m.skillLevel!,
+  return prisma.tournament.create({
+    data: {
+      clubId: input.clubId,
+      format: input.format,
+      teamSize: input.teamSize,
+      status: TournamentStatus.ENROLLING,
+    },
+  });
+}
+
+async function loadEnrolledMembers(tournamentId: string) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: tournamentId },
+  });
+  if (!tournament) {
+    throw new TournamentNotFoundError(tournamentId);
+  }
+
+  const enrollments = await prisma.enrollment.findMany({
+    where: { tournamentId },
+    include: { membership: { include: { user: true } } },
+  });
+
+  return {
+    tournament,
+    enrollments,
+    members: enrollments.map((e) => ({
+      membershipId: e.membershipId,
+      skillLevel: e.membership.skillLevel!,
     })),
-    input.format,
-    input.teamSize,
+  };
+}
+
+/**
+ * Read-only preview of how the currently enrolled roster would be paired
+ * into entrants if finalized right now (auto snake draft by skill), for
+ * the admin's finalize/reshuffle screen.
+ */
+export async function previewFinalizePairing(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+}) {
+  const { tournament, enrollments, members } = await loadEnrolledMembers(
+    input.tournamentId,
   );
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.status !== TournamentStatus.ENROLLING) {
+    throw new NotEnrollingError(input.tournamentId);
+  }
+  if (members.length < MIN_ACTIVE_MEMBERS) {
+    throw new NotEnoughEnrolledError(input.tournamentId, members.length);
+  }
+
+  const nameByMembershipId = new Map(
+    enrollments.map((e) => [e.membershipId, e.membership.user.name]),
+  );
+  const groups = buildEntrants(members, tournament.format, tournament.teamSize ?? undefined);
+
+  return groups.map((g) => ({
+    avgSkill: g.avgSkill,
+    members: g.memberIds.map((id) => ({
+      membershipId: id,
+      name: nameByMembershipId.get(id)!,
+    })),
+  }));
+}
+
+/**
+ * Finalizes an ENROLLING tournament: pairs the enrolled roster into
+ * entrants (auto snake draft, or the admin's reshuffled `groups`) and
+ * generates round 1, moving the tournament to ACTIVE.
+ */
+export async function finalizeTournament(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  groups?: string[][];
+}) {
+  const { tournament, members } = await loadEnrolledMembers(input.tournamentId);
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.status !== TournamentStatus.ENROLLING) {
+    throw new NotEnrollingError(input.tournamentId);
+  }
+  if (members.length < MIN_ACTIVE_MEMBERS) {
+    throw new NotEnoughEnrolledError(input.tournamentId, members.length);
+  }
+
+  const teamSize = tournament.teamSize ?? undefined;
+  const entrantDrafts = input.groups
+    ? buildEntrantsFromGroups(input.groups, members, tournament.format, teamSize)
+    : buildEntrants(members, tournament.format, teamSize);
 
   const tournamentId = await prisma.$transaction(
     async (tx) => {
-      const tournament = await tx.tournament.create({
-        data: {
-          clubId: input.clubId,
-          format: input.format,
-          teamSize: input.teamSize,
-          status: TournamentStatus.ACTIVE,
-        },
+      await tx.tournament.update({
+        where: { id: input.tournamentId },
+        data: { status: TournamentStatus.ACTIVE },
       });
 
       const entrants = await Promise.all(
         entrantDrafts.map((draft) =>
           tx.entrant.create({
             data: {
-              tournamentId: tournament.id,
+              tournamentId: input.tournamentId,
               avgSkill: draft.avgSkill,
               members: {
                 create: draft.memberIds.map((membershipId) => ({
@@ -126,9 +236,9 @@ export async function createTournament(input: {
       const pairs = seedBracket(
         entrants.map((e) => ({ id: e.id, avgSkill: e.avgSkill })),
       );
-      await createRoundMatches(tx, tournament.id, 1, pairs);
+      await createRoundMatches(tx, input.tournamentId, 1, pairs);
 
-      return tournament.id;
+      return input.tournamentId;
     },
     // Default interactive-transaction timeout (5s) is too tight once this
     // runs against a real network Postgres instead of local SQLite.
@@ -148,6 +258,7 @@ export async function listTournamentsForClub(clubId: string) {
   return prisma.tournament.findMany({
     where: { clubId },
     orderBy: { createdAt: "desc" },
+    include: { _count: { select: { entrants: true } } },
   });
 }
 
@@ -199,7 +310,10 @@ export async function cancelTournament(input: {
     throw new NotAdminError();
   }
 
-  if (tournament.status !== TournamentStatus.ACTIVE) {
+  if (
+    tournament.status !== TournamentStatus.ENROLLING &&
+    tournament.status !== TournamentStatus.ACTIVE
+  ) {
     throw new AlreadyFinishedError(input.tournamentId);
   }
 

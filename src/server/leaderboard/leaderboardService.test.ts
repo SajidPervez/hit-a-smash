@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { prisma } from "@/lib/prisma";
-import { createTournament } from "../tournaments/tournamentService";
+import { createAndFinalizeTournament } from "../tournaments/testHelpers";
 import { recordMatchResult } from "../tournaments/matchService";
 import { getClubLeaderboard } from "./leaderboardService";
 
@@ -36,10 +36,11 @@ describe("getClubLeaderboard", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     const playerA = memberships.find(
@@ -85,10 +86,11 @@ describe("getClubLeaderboard", () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 4, 3, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
 
     for (const match of tournament.matches) {

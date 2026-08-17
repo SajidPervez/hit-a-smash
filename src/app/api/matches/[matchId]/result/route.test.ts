@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { POST, PATCH } from "./route";
 import { jsonRequest, signUpAndLogin } from "@/test/requestHelpers";
 import { prisma } from "@/lib/prisma";
-import { createTournament } from "@/server/tournaments/tournamentService";
+import { createAndFinalizeTournament } from "@/server/tournaments/testHelpers";
 
 function matchResultRequest(
   matchId: string,
@@ -32,10 +32,11 @@ async function buildActiveClubWithTournament() {
     });
     memberships.push({ ...membership, token });
   }
-  const tournament = await createTournament({
+  const tournament = await createAndFinalizeTournament({
     clubId: club.id,
     format: "SINGLES",
     requestedByUserId: memberships[0].userId,
+    memberIds: memberships.map((m) => m.id),
   });
   return { tournament, memberships };
 }

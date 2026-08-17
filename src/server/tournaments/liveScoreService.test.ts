@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { prisma } from "@/lib/prisma";
-import { createTournament } from "./tournamentService";
+import { createAndFinalizeTournament } from "./testHelpers";
 import {
   awardPoint,
   getLiveMatch,
@@ -37,14 +37,17 @@ async function createClubWithActiveMembers(skillLevels: number[]) {
 }
 
 describe("awardPoint", () => {
+  // 21 sequential real-network awardPoint round-trips below — needs more
+  // headroom than the default 30s test timeout.
   it("accumulates points and finalizes the match once a side reaches a valid final score", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     const playerA = memberships.find(
@@ -67,16 +70,17 @@ describe("awardPoint", () => {
     expect(updated.winnerId).toBe(match.entrantAId);
     expect(updated.scoreA).toBe(21);
     expect(updated.scoreB).toBe(0);
-  });
+  }, 120000);
 
   it("rejects a point from someone not in the match and not a club admin", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     const inMatchMembershipIds = [match.entrantAId, match.entrantBId].map(
@@ -93,12 +97,13 @@ describe("awardPoint", () => {
 
   it("rejects awarding a point on a bye match", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
-      5, 3, 4,
+      5, 4, 3, 2, 1,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const bye = tournament.matches.find((m) => m.entrantBId === null)!;
     const admin = memberships[0];
@@ -108,14 +113,17 @@ describe("awardPoint", () => {
     ).rejects.toThrow(NoOpponentError);
   });
 
+  // 21 sequential real-network awardPoint round-trips below — needs more
+  // headroom than the default 30s test timeout.
   it("rejects awarding a point once the match is already decided", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
     const match = tournament.matches[0];
     const playerA = memberships.find(
@@ -132,5 +140,5 @@ describe("awardPoint", () => {
     await expect(
       awardPoint({ matchId: match.id, userId: playerA.userId, side: "A" }),
     ).rejects.toThrow(AlreadyDecidedError);
-  });
+  }, 120000);
 });

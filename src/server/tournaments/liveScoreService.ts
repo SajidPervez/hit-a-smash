@@ -107,11 +107,11 @@ export async function awardPoint(input: {
   if (match.tournament.status === TournamentStatus.CANCELLED) {
     throw new TournamentNotActiveError(match.tournamentId);
   }
-  if (match.winnerId) {
-    throw new AlreadyDecidedError(input.matchId);
-  }
   if (!match.entrantBId) {
     throw new NoOpponentError(input.matchId);
+  }
+  if (match.winnerId) {
+    throw new AlreadyDecidedError(input.matchId);
   }
   if (!(await canRecordResult(input.userId, match))) {
     throw new ForbiddenError();

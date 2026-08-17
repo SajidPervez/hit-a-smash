@@ -67,6 +67,7 @@ model Membership {
   createdAt  DateTime         @default(now())
 
   entrantMembers EntrantMember[]
+  enrollments    Enrollment[]
 
   @@unique([userId, clubId])
 }
@@ -78,6 +79,7 @@ enum TournamentFormat {
 }
 
 enum TournamentStatus {
+  ENROLLING
   ACTIVE
   COMPLETED
   CANCELLED
@@ -89,11 +91,24 @@ model Tournament {
   club      Club             @relation(fields: [clubId], references: [id])
   format    TournamentFormat
   teamSize  Int?
-  status    TournamentStatus @default(ACTIVE)
+  status    TournamentStatus @default(ENROLLING)
   createdAt DateTime         @default(now())
 
-  entrants Entrant[]
-  matches  Match[]
+  entrants    Entrant[]
+  matches     Match[]
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id           String   @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  membershipId String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+  enrolledByAdmin Boolean @default(false)
+  createdAt    DateTime @default(now())
+
+  @@unique([tournamentId, membershipId])
 }
 
 model Entrant {

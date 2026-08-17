@@ -1,15 +1,20 @@
 import { describe, it, expect } from "vitest";
 import {
   createTournament,
+  finalizeTournament,
+  previewFinalizePairing,
   listTournamentsForClub,
   getTournamentById,
   cancelTournament,
   NotEnoughActiveMembersError,
+  NotEnoughEnrolledError,
+  NotEnrollingError,
   ForbiddenError,
   NotAdminError,
   AlreadyFinishedError,
 } from "./tournamentService";
-import { InvalidTeamSizeError } from "./pairingEngine";
+import { InvalidTeamSizeError, InvalidGroupingError } from "./pairingEngine";
+import { createAndFinalizeTournament } from "./testHelpers";
 import { prisma } from "@/lib/prisma";
 
 async function createClubWithActiveMembers(skillLevels: number[]) {
@@ -57,7 +62,7 @@ describe("createTournament", () => {
     ).rejects.toThrow(NotEnoughActiveMembersError);
   });
 
-  it("rejects when the requester is not an active member of the club", async () => {
+  it("rejects when the requester isn't a member of the club at all", async () => {
     const { club } = await createClubWithActiveMembers([5, 3, 4, 2]);
     const outsider = await prisma.user.create({
       data: {
@@ -76,11 +81,24 @@ describe("createTournament", () => {
     ).rejects.toThrow(ForbiddenError);
   });
 
-  it("builds a skill-balanced singles bracket (strongest vs weakest)", async () => {
+  it("rejects when the requester is an active member but not an admin", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
-    const [skill5, skill3, skill4, skill2] = memberships;
+
+    await expect(
+      createTournament({
+        clubId: club.id,
+        format: "SINGLES",
+        requestedByUserId: memberships[1].userId,
+      }),
+    ).rejects.toThrow(ForbiddenError);
+  });
+
+  it("creates an ENROLLING shell with no entrants or matches yet", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
 
     const tournament = await createTournament({
       clubId: club.id,
@@ -88,7 +106,27 @@ describe("createTournament", () => {
       requestedByUserId: memberships[0].userId,
     });
 
-    expect(tournament.format).toBe("SINGLES");
+    expect(tournament.status).toBe("ENROLLING");
+    expect(await prisma.entrant.count({ where: { tournamentId: tournament.id } })).toBe(0);
+    expect(await prisma.match.count({ where: { tournamentId: tournament.id } })).toBe(0);
+  });
+});
+
+describe("finalizeTournament", () => {
+  it("builds a skill-balanced singles bracket (strongest vs weakest)", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const [skill5, skill3, skill4, skill2] = memberships;
+
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
+    });
+
+    expect(tournament.status).toBe("ACTIVE");
     expect(tournament.entrants).toHaveLength(4);
     tournament.entrants.forEach((e) => expect(e.members).toHaveLength(1));
 
@@ -113,10 +151,11 @@ describe("createTournament", () => {
     ]);
     const [skill8, skill7, skill6, skill5] = memberships;
 
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "DOUBLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
 
     expect(tournament.entrants).toHaveLength(2);
@@ -139,11 +178,12 @@ describe("createTournament", () => {
     ]);
     const [m9, m8, m7, m3, m2, m1] = memberships;
 
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "TEAM",
       teamSize: 3,
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
 
     expect(tournament.teamSize).toBe(3);
@@ -164,30 +204,32 @@ describe("createTournament", () => {
     expect(tournament.matches).toHaveLength(1);
   });
 
-  it("rejects a TEAM tournament when member count doesn't divide evenly by teamSize", async () => {
+  it("rejects a TEAM tournament when enrolled count doesn't divide evenly by teamSize", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
 
     await expect(
-      createTournament({
+      createAndFinalizeTournament({
         clubId: club.id,
         format: "TEAM",
         teamSize: 3,
         requestedByUserId: memberships[0].userId,
+        memberIds: memberships.map((m) => m.id),
       }),
     ).rejects.toThrow(InvalidTeamSizeError);
   });
 
-  it("auto-decides a bye match at creation when the entrant count is odd", async () => {
+  it("auto-decides a bye match at finalize when the entrant count is odd", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 4, 3, 2, 1,
     ]);
 
-    const tournament = await createTournament({
+    const tournament = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
 
     expect(tournament.entrants).toHaveLength(5);
@@ -201,6 +243,145 @@ describe("createTournament", () => {
     realMatches.forEach((m) => expect(m.winnerId).toBeNull());
 
     expect(tournament.status).toBe("ACTIVE");
+  });
+
+  it("honors an admin-submitted custom grouping instead of the auto snake draft", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      8, 7, 6, 5,
+    ]);
+    const [m8, m7, m6, m5] = memberships;
+
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "DOUBLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
+      // Auto-pairing would put m8 with m5 and m7 with m6 (strongest with
+      // weakest); force the opposite grouping instead.
+      groups: [
+        [m8.id, m7.id],
+        [m6.id, m5.id],
+      ],
+    });
+
+    const memberIdsOf = (entrant: { members: { membershipId: string }[] }) =>
+      entrant.members.map((m) => m.membershipId).sort();
+    const teams = tournament.entrants.map(memberIdsOf);
+    expect(teams).toContainEqual([m8.id, m7.id].sort());
+    expect(teams).toContainEqual([m6.id, m5.id].sort());
+  });
+
+  it("rejects a custom grouping that doesn't cover every enrolled member", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      8, 7, 6, 5,
+    ]);
+    const [m8, m7, m6] = memberships;
+
+    await expect(
+      createAndFinalizeTournament({
+        clubId: club.id,
+        format: "DOUBLES",
+        requestedByUserId: memberships[0].userId,
+        memberIds: memberships.map((m) => m.id),
+        groups: [[m8.id, m7.id], [m6.id]],
+      }),
+    ).rejects.toThrow(InvalidGroupingError);
+  });
+
+  it("rejects finalizing with fewer than 4 enrolled members", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2, 1,
+    ]);
+
+    await expect(
+      createAndFinalizeTournament({
+        clubId: club.id,
+        format: "SINGLES",
+        requestedByUserId: memberships[0].userId,
+        memberIds: memberships.slice(0, 3).map((m) => m.id),
+      }),
+    ).rejects.toThrow(NotEnoughEnrolledError);
+  });
+
+  it("rejects finalizing a tournament that's already ACTIVE", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
+    });
+
+    await expect(
+      finalizeTournament({
+        tournamentId: tournament.id,
+        requestedByUserId: memberships[0].userId,
+      }),
+    ).rejects.toThrow(NotEnrollingError);
+  });
+
+  it("rejects finalizing when the requester isn't an admin", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+
+    await expect(
+      finalizeTournament({
+        tournamentId: tournament.id,
+        requestedByUserId: memberships[1].userId,
+      }),
+    ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe("previewFinalizePairing", () => {
+  it("previews the auto-paired groups without persisting anything", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+    for (const m of memberships) {
+      await prisma.enrollment.create({
+        data: { tournamentId: tournament.id, membershipId: m.id },
+      });
+    }
+
+    const groups = await previewFinalizePairing({
+      tournamentId: tournament.id,
+      requestedByUserId: memberships[0].userId,
+    });
+
+    expect(groups).toHaveLength(4);
+    expect(await prisma.entrant.count({ where: { tournamentId: tournament.id } })).toBe(0);
+  });
+
+  it("surfaces NotEnoughEnrolledError when too few have enrolled", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+
+    await expect(
+      previewFinalizePairing({
+        tournamentId: tournament.id,
+        requestedByUserId: memberships[0].userId,
+      }),
+    ).rejects.toThrow(NotEnoughEnrolledError);
   });
 });
 
@@ -235,10 +416,11 @@ describe("getTournamentById", () => {
       5, 3, 4, 2,
     ]);
 
-    const created = await createTournament({
+    const created = await createAndFinalizeTournament({
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
 
     const tournament = await getTournamentById(created.id);
@@ -257,7 +439,7 @@ describe("getTournamentById", () => {
 });
 
 describe("cancelTournament", () => {
-  it("cancels an active tournament when requested by an admin", async () => {
+  it("cancels an ENROLLING tournament when requested by an admin", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
       5, 3, 4, 2,
     ]);
@@ -265,6 +447,25 @@ describe("cancelTournament", () => {
       clubId: club.id,
       format: "SINGLES",
       requestedByUserId: memberships[0].userId,
+    });
+
+    const cancelled = await cancelTournament({
+      tournamentId: tournament.id,
+      requestedByUserId: memberships[0].userId,
+    });
+
+    expect(cancelled.status).toBe("CANCELLED");
+  });
+
+  it("cancels an ACTIVE tournament when requested by an admin", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
     });
 
     const cancelled = await cancelTournament({
