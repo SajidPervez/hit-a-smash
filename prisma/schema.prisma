@@ -131,4 +131,30 @@ model Match {
   winner       Entrant? @relation("Winner", fields: [winnerId], references: [id])
   scoreA       Int?
   scoreB       Int?
+
+  points MatchPoint[]
+}
+
+enum MatchSide {
+  A
+  B
+}
+
+/**
+ * A single point-by-point event during live scoring of a Match. scoreA/scoreB
+ * are the running totals immediately after this point, so the latest row by
+ * `sequence` is the live score; once it satisfies isValidBadmintonScore the
+ * match is finalized (Match.winnerId set) and no further points are added.
+ */
+model MatchPoint {
+  id        String    @id @default(cuid())
+  matchId   String
+  match     Match     @relation(fields: [matchId], references: [id])
+  sequence  Int
+  scoredBy  MatchSide
+  scoreA    Int
+  scoreB    Int
+  createdAt DateTime  @default(now())
+
+  @@unique([matchId, sequence])
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 
 type Format = "SINGLES" | "DOUBLES" | "TEAM";
 
@@ -45,19 +46,29 @@ export default function NewTournamentPage() {
   return (
     <div className="page-shell">
       <form className="card" onSubmit={handleSubmit}>
-        <h1>Create a tournament</h1>
+        <div>
+          <Link href={`/clubs/${clubId}`} className="back-link">
+            ← Back to club
+          </Link>
+          <h1 style={{ marginTop: "0.5rem" }}>Create tournament</h1>
+        </div>
 
         <div className="field">
-          <label htmlFor="format">Format</label>
-          <select
-            id="format"
-            value={format}
-            onChange={(e) => setFormat(e.target.value as Format)}
-          >
-            <option value="SINGLES">Singles</option>
-            <option value="DOUBLES">Doubles</option>
-            <option value="TEAM">Team</option>
-          </select>
+          <label id="format-label">Format</label>
+          <div className="format-picker" role="radiogroup" aria-labelledby="format-label">
+            {(["SINGLES", "DOUBLES", "TEAM"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="radio"
+                aria-checked={format === f}
+                className={`format-option${format === f ? " selected" : ""}`}
+                onClick={() => setFormat(f)}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
         </div>
 
         {format === "TEAM" && (
@@ -72,6 +83,11 @@ export default function NewTournamentPage() {
             />
           </div>
         )}
+
+        <p className="muted" style={{ lineHeight: 1.5 }}>
+          Active members will be seeded into entrants by skill level. Round 1
+          is generated immediately — no draft phase.
+        </p>
 
         {error && <p className="error-text">{error}</p>}
 

@@ -37,7 +37,7 @@ export default function RegenerateInviteCodeButton({
     <span>
       <button
         type="button"
-        className="button-secondary"
+        className="button-pill"
         onClick={handleClick}
         disabled={submitting}
       >

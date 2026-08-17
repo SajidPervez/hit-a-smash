@@ -49,37 +49,34 @@ export default function ScoreEntryForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: "flex", gap: "0.5rem", alignItems: "flex-end" }}
-    >
-      <div className="field">
-        <label htmlFor={`scoreA-${matchId}-${mode}`}>{entrantAName}</label>
+    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+      <div className="score-entry-row">
         <input
           id={`scoreA-${matchId}-${mode}`}
+          aria-label={entrantAName}
           type="number"
           min={0}
+          placeholder="Score A"
           value={scoreA}
           onChange={(e) => setScoreA(e.target.value)}
           required
-          style={{ width: "4rem" }}
+          className="mono"
         />
-      </div>
-      <div className="field">
-        <label htmlFor={`scoreB-${matchId}-${mode}`}>{entrantBName}</label>
         <input
           id={`scoreB-${matchId}-${mode}`}
+          aria-label={entrantBName}
           type="number"
           min={0}
+          placeholder="Score B"
           value={scoreB}
           onChange={(e) => setScoreB(e.target.value)}
           required
-          style={{ width: "4rem" }}
+          className="mono"
         />
+        <button type="submit" disabled={submitting} style={{ whiteSpace: "nowrap" }}>
+          {mode === "correct" ? "Save correction" : "Save result"}
+        </button>
       </div>
-      <button type="submit" disabled={submitting}>
-        {mode === "correct" ? "Save correction" : "Save result"}
-      </button>
       {error && <p className="error-text">{error}</p>}
     </form>
   );

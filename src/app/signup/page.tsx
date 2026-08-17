@@ -51,7 +51,10 @@ function SignupForm() {
   return (
     <div className="page-shell">
       <form className="card" onSubmit={handleSubmit}>
-        <h1>Sign up</h1>
+        <div>
+          <span className="micro-label">HIT-A-SMASH</span>
+          <h1 style={{ marginTop: "0.375rem" }}>Sign up</h1>
+        </div>
 
         <div className="field">
           <label htmlFor="name">Name</label>
@@ -91,7 +94,7 @@ function SignupForm() {
         <button type="submit" disabled={submitting}>
           Sign up
         </button>
-        <p className="muted">
+        <p className="muted" style={{ textAlign: "center" }}>
           Already have an account? <Link href={loginHref}>Log in</Link>
         </p>
       </form>

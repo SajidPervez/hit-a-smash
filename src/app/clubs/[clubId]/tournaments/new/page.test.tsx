@@ -43,7 +43,7 @@ describe("NewTournamentPage", () => {
     render(<NewTournamentPage />);
     const user = userEvent.setup();
 
-    await user.selectOptions(screen.getByLabelText(/format/i), "TEAM");
+    await user.click(screen.getByRole("radio", { name: "TEAM" }));
     await user.clear(screen.getByLabelText(/team size/i));
     await user.type(screen.getByLabelText(/team size/i), "3");
     await user.click(screen.getByRole("button", { name: /create tournament/i }));

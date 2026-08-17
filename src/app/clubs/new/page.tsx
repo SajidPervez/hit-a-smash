@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function NewClubPage() {
   const router = useRouter();
@@ -37,7 +38,12 @@ export default function NewClubPage() {
   return (
     <div className="page-shell">
       <form className="card" onSubmit={handleSubmit}>
-        <h1>Create a club</h1>
+        <div>
+          <Link href="/" className="back-link">
+            ← All your clubs
+          </Link>
+          <h1 style={{ marginTop: "0.5rem" }}>Create a club</h1>
+        </div>
 
         <div className="field">
           <label htmlFor="name">Club name</label>

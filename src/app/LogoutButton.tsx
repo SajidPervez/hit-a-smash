@@ -17,7 +17,8 @@ export default function LogoutButton() {
   return (
     <button
       type="button"
-      className="button-secondary"
+      className="button-secondary mono"
+      style={{ fontSize: "0.6875rem", padding: "0.45rem 0.75rem", whiteSpace: "nowrap" }}
       onClick={handleLogout}
       disabled={loggingOut}
     >

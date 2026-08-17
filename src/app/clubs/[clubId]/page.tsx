@@ -55,7 +55,7 @@ export default async function ClubDashboardPage({
   return (
     <div className="page-shell">
       <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <div className="header-row">
           <h1>{club.name}</h1>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
             {otherClubs.length > 1 && (
@@ -65,23 +65,28 @@ export default async function ClubDashboardPage({
           </div>
         </div>
         {myMembership.role === "ADMIN" && (
-          <p className="muted" style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <div className="invite-code">
             Invite code: <strong>{club.inviteCode}</strong>
             <RegenerateInviteCodeButton clubId={club.id} />
-          </p>
+          </div>
         )}
-        <Link href="/" className="muted">
-          ← All your clubs
-        </Link>
+        <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+          <Link href="/" className="back-link">
+            ← All your clubs
+          </Link>
+          <Link href={`/clubs/${club.id}/leaderboard`} className="back-link">
+            Leaderboard →
+          </Link>
+        </div>
         {myMembership.role === "ADMIN" && (
-          <div style={{ marginTop: "0.5rem" }}>
+          <div style={{ marginTop: "0.25rem" }}>
             <DeleteClubButton clubId={club.id} />
           </div>
         )}
       </div>
 
       <div className="card">
-        <h2>Members ({visibleMembers.length})</h2>
+        <span className="section-label">§01 · MEMBERS ({visibleMembers.length})</span>
         <ul className="member-list">
           {visibleMembers.map((m) => {
             const canEditSkill =
@@ -89,9 +94,9 @@ export default async function ClubDashboardPage({
               (m.userId === user.id || myMembership.role === "ADMIN");
             return (
               <li key={m.id} className="member-row" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.4rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>{m.name}</span>
-                  <span style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ color: "#fff", fontSize: "0.875rem" }}>{m.name}</span>
+                  <span style={{ display: "flex", gap: "0.4rem", alignItems: "center" }}>
                     <span className="badge">
                       {m.role} · {m.status}
                       {m.skillLevel ? ` · skill ${m.skillLevel}` : ""}
@@ -125,10 +130,10 @@ export default async function ClubDashboardPage({
       </div>
 
       <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <h2>Tournaments</h2>
+        <div className="header-row" style={{ alignItems: "center" }}>
+          <span className="section-label">§02 · TOURNAMENTS</span>
           {activeCount >= MIN_ACTIVE_MEMBERS ? (
-            <Link href={`/clubs/${club.id}/tournaments/new`} className="button">
+            <Link href={`/clubs/${club.id}/tournaments/new`} className="button" style={{ padding: "0.45rem 0.75rem" }}>
               Create tournament
             </Link>
           ) : (
@@ -143,11 +148,13 @@ export default async function ClubDashboardPage({
           <ul className="member-list">
             {tournaments.map((t) => (
               <li key={t.id} className="member-row">
-                <Link href={`/clubs/${club.id}/tournaments/${t.id}`}>
+                <Link href={`/clubs/${club.id}/tournaments/${t.id}`} className="mono" style={{ color: "#fff", fontSize: "0.8125rem", letterSpacing: "0.03em" }}>
                   {t.format}
                   {t.teamSize ? ` (teams of ${t.teamSize})` : ""}
                 </Link>
-                <span className="badge">{t.status}</span>
+                <span className={t.status === "ACTIVE" ? "badge badge-success" : "badge"}>
+                  {t.status}
+                </span>
               </li>
             ))}
           </ul>

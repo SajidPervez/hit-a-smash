@@ -40,11 +40,11 @@ export default function PromoteButton({
     <span>
       <button
         type="button"
-        className="button-secondary"
+        className="button-pill"
         onClick={handleClick}
         disabled={submitting}
       >
-        Promote to admin
+        Promote
       </button>
       {error && <p className="error-text">{error}</p>}
     </span>

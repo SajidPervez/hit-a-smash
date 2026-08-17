@@ -40,7 +40,8 @@ export default function RemoveMemberButton({
     <span>
       <button
         type="button"
-        className="button-secondary"
+        className="button-pill"
+        style={{ borderColor: "var(--danger-border)", color: "var(--danger)" }}
         onClick={handleClick}
         disabled={submitting}
       >

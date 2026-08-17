@@ -1,3 +1,4 @@
+import React from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
@@ -45,14 +46,18 @@ export default async function TournamentPage({
   return (
     <div className="page-shell">
       <div className="card">
-        <Link href={`/clubs/${clubId}`} className="muted">
+        <Link href={`/clubs/${clubId}`} className="back-link">
           ← Back to club
         </Link>
-        <h1>
-          {tournament.format}
-          {tournament.teamSize ? ` (teams of ${tournament.teamSize})` : ""}
-        </h1>
-        <span className="badge">{tournament.status}</span>
+        <div className="header-row" style={{ alignItems: "baseline" }}>
+          <h1>
+            {tournament.format}
+            {tournament.teamSize ? ` (teams of ${tournament.teamSize})` : ""}
+          </h1>
+          <span className={tournament.status === "ACTIVE" ? "badge badge-success" : "badge"}>
+            {tournament.status}
+          </span>
+        </div>
         {tournament.status === "COMPLETED" && finalMatch?.winnerId && (
           <p>
             🏆 Champion: <strong>{entrantName(finalMatch.winnerId)}</strong>
@@ -66,21 +71,21 @@ export default async function TournamentPage({
       </div>
 
       <div className="card">
-        <h2>Entrants</h2>
-        <ul className="member-list">
+        <span className="section-label">§01 · ENTRANTS</span>
+        <div className="entrant-grid">
           {tournament.entrants.map((e) => (
-            <li key={e.id} className="member-row">
+            <React.Fragment key={e.id}>
               <span>{e.members.map((m) => m.name).join(" & ")}</span>
-              <span className="badge">avg skill {e.avgSkill.toFixed(1)}</span>
-            </li>
+              <span>avg skill {e.avgSkill.toFixed(1)}</span>
+            </React.Fragment>
           ))}
-        </ul>
+        </div>
       </div>
 
-      {rounds.map((round) => (
+      {rounds.map((round, roundIdx) => (
         <div className="card" key={round}>
-          <h2>Round {round}</h2>
-          <ul className="member-list">
+          <span className="section-label">§{String(roundIdx + 2).padStart(2, "0")} · ROUND {round}</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
             {tournament.matches
               .filter((m) => m.round === round)
               .map((m) => {
@@ -92,27 +97,52 @@ export default async function TournamentPage({
                 const isActive = tournament.status === "ACTIVE";
                 const canRecord = isEligible && isActive && !m.winnerId;
                 const canCorrect = isEligible && isActive && !!m.winnerId;
+                const isBye = m.entrantBId === null;
+
+                if (isBye) {
+                  return (
+                    <div key={m.id} className="match-box">
+                      <div className="match-line">
+                        <span>{entrantName(m.entrantAId)}</span>
+                      </div>
+                      <div className="match-line bye">vs Bye</div>
+                    </div>
+                  );
+                }
+
                 return (
-                  <li key={m.id} className="member-row" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <div key={m.id} className={`match-box${canRecord ? " eligible" : ""}`}>
+                    <div className="match-line">
                       <span>
                         {entrantName(m.entrantAId)}
-                        {m.scoreA !== null ? ` (${m.scoreA})` : ""} vs{" "}
-                        {entrantName(m.entrantBId)}
+                        {m.scoreA !== null ? ` (${m.scoreA})` : ""}
+                      </span>
+                    </div>
+                    <div className="match-line secondary">
+                      <span>
+                        vs {entrantName(m.entrantBId)}
                         {m.scoreB !== null ? ` (${m.scoreB})` : ""}
                       </span>
                       {m.winnerId && (
-                        <span className="badge">
-                          winner: {entrantName(m.winnerId)}
+                        <span className="badge badge-accent">
+                          WINNER: {entrantName(m.winnerId).toUpperCase()}
                         </span>
                       )}
                     </div>
                     {canRecord && (
-                      <ScoreEntryForm
-                        matchId={m.id}
-                        entrantAName={entrantName(m.entrantAId)}
-                        entrantBName={entrantName(m.entrantBId)}
-                      />
+                      <>
+                        <ScoreEntryForm
+                          matchId={m.id}
+                          entrantAName={entrantName(m.entrantAId)}
+                          entrantBName={entrantName(m.entrantBId)}
+                        />
+                        <Link
+                          href={`/clubs/${clubId}/tournaments/${tournament.id}/matches/${m.id}/live`}
+                          className="back-link"
+                        >
+                          Live score →
+                        </Link>
+                      </>
                     )}
                     {canCorrect && (
                       <details>
@@ -127,10 +157,10 @@ export default async function TournamentPage({
                         />
                       </details>
                     )}
-                  </li>
+                  </div>
                 );
               })}
-          </ul>
+          </div>
         </div>
       ))}
     </div>

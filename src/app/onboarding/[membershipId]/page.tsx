@@ -52,17 +52,31 @@ export default function OnboardingPage() {
           We use this to build balanced pairings and teams for tournaments.
         </p>
 
-        <div className="field">
+        <div className="field" style={{ gap: "0.625rem" }}>
           {SKILL_LEVELS.map((level) => (
-            <label key={level.value} style={{ flexDirection: "row", gap: "0.5rem" }}>
+            <label
+              key={level.value}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: "0.625rem",
+                textTransform: "none",
+                fontFamily: "var(--font-sans)",
+                fontSize: "0.875rem",
+                color: "#fff",
+                fontWeight: 400,
+              }}
+            >
               <input
                 type="radio"
                 name="skillLevel"
                 value={level.value}
                 checked={skillLevel === level.value}
                 onChange={() => setSkillLevel(level.value)}
+                style={{ width: "auto" }}
               />
               {level.label}
+              <span className="mono muted">skill {level.value}</span>
             </label>
           ))}
         </div>

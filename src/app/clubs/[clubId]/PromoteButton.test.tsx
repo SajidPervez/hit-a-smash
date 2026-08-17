@@ -23,7 +23,7 @@ describe("PromoteButton", () => {
     render(<PromoteButton clubId="club1" membershipId="mem1" />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: /promote to admin/i }));
+    await user.click(screen.getByRole("button", { name: /^promote$/i }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(fetch).toHaveBeenCalledWith(
@@ -41,7 +41,7 @@ describe("PromoteButton", () => {
     render(<PromoteButton clubId="club1" membershipId="mem1" />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: /promote to admin/i }));
+    await user.click(screen.getByRole("button", { name: /^promote$/i }));
 
     expect(
       await screen.findByText(/only a club admin can do this/i),

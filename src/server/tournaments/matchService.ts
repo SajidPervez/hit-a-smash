@@ -58,13 +58,13 @@ export class TournamentNotActiveError extends Error {
   }
 }
 
-const matchWithParticipantsInclude = {
+export const matchWithParticipantsInclude = {
   entrantA: { include: { members: { include: { membership: true } } } },
   entrantB: { include: { members: { include: { membership: true } } } },
   tournament: true,
 } as const;
 
-async function canRecordResult(
+export async function canRecordResult(
   userId: string,
   match: {
     entrantA: { members: { membership: { userId: string } }[] };

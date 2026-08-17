@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 
 beforeEach(async () => {
   await prisma.session.deleteMany();
+  await prisma.matchPoint.deleteMany();
   await prisma.match.deleteMany();
   await prisma.entrantMember.deleteMany();
   await prisma.entrant.deleteMany();

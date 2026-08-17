@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function JoinClubForm() {
   const router = useRouter();
@@ -41,7 +42,12 @@ export default function JoinClubForm() {
   return (
     <div className="page-shell">
       <form className="card" onSubmit={handleSubmit}>
-        <h1>Join a club</h1>
+        <div>
+          <Link href="/" className="back-link">
+            ← All your clubs
+          </Link>
+          <h1 style={{ marginTop: "0.5rem" }}>Join a club</h1>
+        </div>
 
         <div className="field">
           <label htmlFor="inviteCode">Invite code</label>
@@ -49,6 +55,8 @@ export default function JoinClubForm() {
             id="inviteCode"
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+            className="mono"
+            style={{ fontSize: "0.9375rem", letterSpacing: "0.1em" }}
             required
           />
         </div>

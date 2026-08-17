@@ -52,7 +52,10 @@ function LoginForm() {
   return (
     <div className="page-shell">
       <form className="card" onSubmit={handleSubmit}>
-        <h1>Log in</h1>
+        <div>
+          <span className="micro-label">HIT-A-SMASH</span>
+          <h1 style={{ marginTop: "0.375rem" }}>Log in</h1>
+        </div>
 
         <div className="field">
           <label htmlFor="email">Email</label>
@@ -81,8 +84,8 @@ function LoginForm() {
         <button type="submit" disabled={submitting}>
           Log in
         </button>
-        <p className="muted">
-          Need an account? <Link href={signupHref}>Sign up</Link>
+        <p className="muted" style={{ textAlign: "center" }}>
+          No account? <Link href={signupHref}>Sign up</Link>
         </p>
       </form>
     </div>
