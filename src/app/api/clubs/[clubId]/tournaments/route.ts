@@ -5,12 +5,15 @@ import {
   createTournament,
   NotEnoughActiveMembersError,
   ForbiddenError,
+  InvalidKnockoutCutoffError,
 } from "@/server/tournaments/tournamentService";
 import { InvalidTeamSizeError } from "@/server/tournaments/pairingEngine";
 
 const createTournamentSchema = z.object({
   format: z.enum(["SINGLES", "DOUBLES", "TEAM"]),
   teamSize: z.number().int().min(2).optional(),
+  structure: z.enum(["SINGLE_ELIMINATION", "GROUP_KNOCKOUT"]).optional(),
+  knockoutCutoff: z.number().int().positive().optional(),
 });
 
 export async function POST(
@@ -34,6 +37,8 @@ export async function POST(
       requestedByUserId: user.id,
       format: parsed.data.format,
       teamSize: parsed.data.teamSize,
+      structure: parsed.data.structure,
+      knockoutCutoff: parsed.data.knockoutCutoff,
     });
     return NextResponse.json({ tournament }, { status: 201 });
   } catch (err) {
@@ -47,6 +52,9 @@ export async function POST(
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     if (err instanceof InvalidTeamSizeError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    if (err instanceof InvalidKnockoutCutoffError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     throw err;

@@ -12,6 +12,7 @@ import {
   ForbiddenError,
   NotAdminError,
   AlreadyFinishedError,
+  InvalidKnockoutCutoffError,
 } from "./tournamentService";
 import { InvalidTeamSizeError, InvalidGroupingError } from "./pairingEngine";
 import { createAndFinalizeTournament } from "./testHelpers";
@@ -109,6 +110,136 @@ describe("createTournament", () => {
     expect(tournament.status).toBe("ENROLLING");
     expect(await prisma.entrant.count({ where: { tournamentId: tournament.id } })).toBe(0);
     expect(await prisma.match.count({ where: { tournamentId: tournament.id } })).toBe(0);
+  });
+
+  it("creates a GROUP_KNOCKOUT shell with a valid power-of-2 knockoutCutoff", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 4,
+    });
+
+    expect(tournament.structure).toBe("GROUP_KNOCKOUT");
+    expect(tournament.knockoutCutoff).toBe(4);
+  });
+
+  it("rejects a GROUP_KNOCKOUT tournament with a non-power-of-2 knockoutCutoff", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+
+    await expect(
+      createTournament({
+        clubId: club.id,
+        format: "SINGLES",
+        requestedByUserId: memberships[0].userId,
+        structure: "GROUP_KNOCKOUT",
+        knockoutCutoff: 6,
+      }),
+    ).rejects.toThrow(InvalidKnockoutCutoffError);
+  });
+
+  it("rejects a GROUP_KNOCKOUT tournament missing a knockoutCutoff", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+
+    await expect(
+      createTournament({
+        clubId: club.id,
+        format: "SINGLES",
+        requestedByUserId: memberships[0].userId,
+        structure: "GROUP_KNOCKOUT",
+      }),
+    ).rejects.toThrow(InvalidKnockoutCutoffError);
+  });
+
+  it("rejects a knockoutCutoff on a SINGLE_ELIMINATION tournament", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+
+    await expect(
+      createTournament({
+        clubId: club.id,
+        format: "SINGLES",
+        requestedByUserId: memberships[0].userId,
+        structure: "SINGLE_ELIMINATION",
+        knockoutCutoff: 4,
+      }),
+    ).rejects.toThrow(InvalidKnockoutCutoffError);
+  });
+});
+
+describe("finalizeTournament (GROUP_KNOCKOUT)", () => {
+  it("generates a full round-robin schedule for an even entrant count", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 4, 3, 2,
+    ]);
+
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 4,
+    });
+
+    expect(tournament.status).toBe("ACTIVE");
+    expect(tournament.entrants).toHaveLength(4);
+    // 4 entrants -> 3 rounds x 2 matches = 6 total (n(n-1)/2), matching
+    // roundRobinSchedule.test.ts's already-proven shape.
+    expect(tournament.matches).toHaveLength(6);
+    const rounds = new Set(tournament.matches.map((m) => m.round));
+    expect(rounds.size).toBe(3);
+    // No byes: group-stage matches never get an auto-decided entrantBId null.
+    tournament.matches.forEach((m) => {
+      expect(m.entrantBId).not.toBeNull();
+      expect(m.winnerId).toBeNull();
+    });
+  });
+
+  it("generates a round-robin schedule with Rest rounds for an odd entrant count, creating no Match for them", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 4, 3, 2, 1,
+    ]);
+
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 4,
+    });
+
+    expect(tournament.entrants).toHaveLength(5);
+    // 5 entrants -> 5 rounds x 2 real matches/round = 10 total.
+    expect(tournament.matches).toHaveLength(10);
+  });
+
+  it("rejects finalizing when knockoutCutoff exceeds the resulting entrant count", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 4, 3, 2,
+    ]);
+
+    await expect(
+      createAndFinalizeTournament({
+        clubId: club.id,
+        format: "SINGLES",
+        requestedByUserId: memberships[0].userId,
+        memberIds: memberships.map((m) => m.id),
+        structure: "GROUP_KNOCKOUT",
+        knockoutCutoff: 8,
+      }),
+    ).rejects.toThrow(/knockout cutoff/i);
   });
 });
 

@@ -85,14 +85,21 @@ enum TournamentStatus {
   CANCELLED
 }
 
+enum TournamentStructure {
+  SINGLE_ELIMINATION
+  GROUP_KNOCKOUT
+}
+
 model Tournament {
-  id        String           @id @default(cuid())
-  clubId    String
-  club      Club             @relation(fields: [clubId], references: [id])
-  format    TournamentFormat
-  teamSize  Int?
-  status    TournamentStatus @default(ENROLLING)
-  createdAt DateTime         @default(now())
+  id             String              @id @default(cuid())
+  clubId         String
+  club           Club                @relation(fields: [clubId], references: [id])
+  format         TournamentFormat
+  teamSize       Int?
+  status         TournamentStatus    @default(ENROLLING)
+  structure      TournamentStructure @default(SINGLE_ELIMINATION)
+  knockoutCutoff Int?
+  createdAt      DateTime            @default(now())
 
   entrants    Entrant[]
   matches     Match[]
@@ -148,11 +155,29 @@ model Match {
   scoreB       Int?
 
   points MatchPoint[]
+  games  Game[]
 }
 
 enum MatchSide {
   A
   B
+}
+
+/**
+ * One game within a group-stage or knockout Match (best of 3). Purely
+ * additive — single-elimination Matches never get Game rows and keep
+ * using Match.scoreA/scoreB directly. See docs/adr/0001.
+ */
+model Game {
+  id         String    @id @default(cuid())
+  matchId    String
+  match      Match     @relation(fields: [matchId], references: [id])
+  gameNumber Int
+  scoreA     Int
+  scoreB     Int
+  winnerSide MatchSide
+
+  @@unique([matchId, gameNumber])
 }
 
 /**

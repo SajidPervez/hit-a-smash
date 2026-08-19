@@ -4,12 +4,14 @@ import {
   MembershipStatus,
   TournamentFormat,
   TournamentStatus,
+  TournamentStructure,
 } from "@/generated/prisma/enums";
 import {
   buildEntrants,
   buildEntrantsFromGroups,
   seedBracket,
 } from "./pairingEngine";
+import { generateRoundRobinSchedule } from "./roundRobinSchedule";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -28,6 +30,22 @@ export class NotEnoughEnrolledError extends Error {
       `Tournament ${tournamentId} has ${enrolledCount} enrolled member(s); at least ${MIN_ACTIVE_MEMBERS} are required to finalize`,
     );
     this.name = "NotEnoughEnrolledError";
+  }
+}
+
+export class InvalidKnockoutCutoffError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidKnockoutCutoffError";
+  }
+}
+
+export class KnockoutCutoffTooLargeError extends Error {
+  constructor(tournamentId: string, cutoff: number, entrantCount: number) {
+    super(
+      `Tournament ${tournamentId}'s knockout cutoff (${cutoff}) exceeds the ${entrantCount} entrant(s) finalizing would produce`,
+    );
+    this.name = "KnockoutCutoffTooLargeError";
   }
 }
 
@@ -99,6 +117,10 @@ export async function createRoundMatches(
   }
 }
 
+function isPowerOfTwo(n: number): boolean {
+  return n > 0 && (n & (n - 1)) === 0;
+}
+
 /**
  * Creates an ENROLLING tournament shell — no entrants or matches yet.
  * Active members self-enroll (or an admin enrolls them) afterward, and an
@@ -109,8 +131,23 @@ export async function createTournament(input: {
   requestedByUserId: string;
   format: TournamentFormat;
   teamSize?: number;
+  structure?: TournamentStructure;
+  knockoutCutoff?: number;
 }) {
   await requireAdminMembership(input.clubId, input.requestedByUserId);
+
+  const structure = input.structure ?? TournamentStructure.SINGLE_ELIMINATION;
+  if (structure === TournamentStructure.GROUP_KNOCKOUT) {
+    if (!input.knockoutCutoff || !isPowerOfTwo(input.knockoutCutoff)) {
+      throw new InvalidKnockoutCutoffError(
+        "knockoutCutoff is required for GROUP_KNOCKOUT and must be a power of 2",
+      );
+    }
+  } else if (input.knockoutCutoff !== undefined) {
+    throw new InvalidKnockoutCutoffError(
+      "knockoutCutoff is only valid for GROUP_KNOCKOUT tournaments",
+    );
+  }
 
   const activeCount = await prisma.membership.count({
     where: { clubId: input.clubId, status: MembershipStatus.ACTIVE },
@@ -125,6 +162,8 @@ export async function createTournament(input: {
       format: input.format,
       teamSize: input.teamSize,
       status: TournamentStatus.ENROLLING,
+      structure,
+      knockoutCutoff: input.knockoutCutoff,
     },
   });
 }
@@ -210,6 +249,17 @@ export async function finalizeTournament(input: {
     ? buildEntrantsFromGroups(input.groups, members, tournament.format, teamSize)
     : buildEntrants(members, tournament.format, teamSize);
 
+  if (
+    tournament.structure === TournamentStructure.GROUP_KNOCKOUT &&
+    tournament.knockoutCutoff! > entrantDrafts.length
+  ) {
+    throw new KnockoutCutoffTooLargeError(
+      input.tournamentId,
+      tournament.knockoutCutoff!,
+      entrantDrafts.length,
+    );
+  }
+
   const tournamentId = await prisma.$transaction(
     async (tx) => {
       await tx.tournament.update({
@@ -233,16 +283,32 @@ export async function finalizeTournament(input: {
         ),
       );
 
-      const pairs = seedBracket(
-        entrants.map((e) => ({ id: e.id, avgSkill: e.avgSkill })),
-      );
-      await createRoundMatches(tx, input.tournamentId, 1, pairs);
+      if (tournament.structure === TournamentStructure.GROUP_KNOCKOUT) {
+        const schedule = generateRoundRobinSchedule(entrants.map((e) => e.id));
+        for (const round of schedule) {
+          const realPairs: Array<[string, string | null]> = round.pairings
+            .filter((p) => p.entrantBId !== null)
+            .map((p) => [p.entrantAId, p.entrantBId]);
+          if (realPairs.length > 0) {
+            await createRoundMatches(tx, input.tournamentId, round.round, realPairs);
+          }
+        }
+      } else {
+        const pairs = seedBracket(
+          entrants.map((e) => ({ id: e.id, avgSkill: e.avgSkill })),
+        );
+        await createRoundMatches(tx, input.tournamentId, 1, pairs);
+      }
 
       return input.tournamentId;
     },
     // Default interactive-transaction timeout (5s) is too tight once this
-    // runs against a real network Postgres instead of local SQLite.
-    { timeout: 20000 },
+    // runs against a real network Postgres instead of local SQLite. A
+    // GROUP_KNOCKOUT finalize can create many more matches than a
+    // single-elimination round 1 (up to n(n-1)/2 across the whole
+    // round-robin schedule), so this needs more headroom than 20s gave
+    // single-elimination.
+    { timeout: 60000 },
   );
 
   return prisma.tournament.findUniqueOrThrow({
@@ -269,7 +335,10 @@ export async function getTournamentById(tournamentId: string) {
       entrants: {
         include: { members: { include: { membership: { include: { user: true } } } } },
       },
-      matches: { orderBy: [{ round: "asc" }, { id: "asc" }] },
+      matches: {
+        orderBy: [{ round: "asc" }, { id: "asc" }],
+        include: { games: { orderBy: { gameNumber: "asc" } } },
+      },
     },
   });
   if (!tournament) return null;

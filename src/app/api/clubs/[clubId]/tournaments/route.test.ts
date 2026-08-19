@@ -118,6 +118,33 @@ describe("POST /api/clubs/:clubId/tournaments", () => {
 
     expect(response.status).toBe(403);
   });
+
+  it("creates a GROUP_KNOCKOUT shell with a valid knockoutCutoff", async () => {
+    const { club, ownerToken } = await buildClubWithActiveMembers(4);
+
+    const { request, context } = tournamentsRequest(club.id, {
+      body: { format: "SINGLES", structure: "GROUP_KNOCKOUT", knockoutCutoff: 4 },
+      token: ownerToken,
+    });
+    const response = await createTournamentRoute(request, context);
+
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.tournament.structure).toBe("GROUP_KNOCKOUT");
+    expect(body.tournament.knockoutCutoff).toBe(4);
+  });
+
+  it("returns 400 for a non-power-of-2 knockoutCutoff", async () => {
+    const { club, ownerToken } = await buildClubWithActiveMembers(4);
+
+    const { request, context } = tournamentsRequest(club.id, {
+      body: { format: "SINGLES", structure: "GROUP_KNOCKOUT", knockoutCutoff: 6 },
+      token: ownerToken,
+    });
+    const response = await createTournamentRoute(request, context);
+
+    expect(response.status).toBe(400);
+  });
 });
 
 // TEAM teamSize divisibility is now checked at finalize time (against the

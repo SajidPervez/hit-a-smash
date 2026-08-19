@@ -1,4 +1,4 @@
-import type { TournamentFormat } from "@/generated/prisma/enums";
+import type { TournamentFormat, TournamentStructure } from "@/generated/prisma/enums";
 import { createTournament, finalizeTournament } from "./tournamentService";
 import { enrollMember } from "./enrollmentService";
 
@@ -16,12 +16,16 @@ export async function createAndFinalizeTournament(input: {
   teamSize?: number;
   memberIds: string[];
   groups?: string[][];
+  structure?: TournamentStructure;
+  knockoutCutoff?: number;
 }) {
   const shell = await createTournament({
     clubId: input.clubId,
     requestedByUserId: input.requestedByUserId,
     format: input.format,
     teamSize: input.teamSize,
+    structure: input.structure,
+    knockoutCutoff: input.knockoutCutoff,
   });
 
   await Promise.all(
