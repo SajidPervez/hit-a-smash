@@ -5,6 +5,7 @@ import { createAndFinalizeTournament } from "./testHelpers";
 import {
   recordGameResult,
   forfeitMatch,
+  correctGameResult,
   getGroupStandings,
   NotGroupKnockoutMatchError,
   ForbiddenError,
@@ -12,6 +13,8 @@ import {
   AlreadyDecidedError,
   InvalidForfeitError,
   TournamentNotActiveError,
+  GameNotFoundError,
+  CorrectionBlockedError,
 } from "./groupMatchService";
 
 async function createClubWithActiveMembers(skillLevels: number[]) {
@@ -437,4 +440,406 @@ describe("knockout bracket auto-generation", () => {
     const finished = await prisma.tournament.findUniqueOrThrow({ where: { id: tournament.id } });
     expect(finished.status).toBe("COMPLETED");
   }, 600000);
+});
+
+/** Forfeits every match in `matches` per the strict order in `entrantRank` (lower index wins). */
+async function forfeitAllByRank(
+  matches: { id: string; entrantAId: string; entrantBId: string | null }[],
+  entrantRank: Map<string, number>,
+  userId: string,
+) {
+  for (const match of matches) {
+    const forfeiting =
+      entrantRank.get(match.entrantAId)! < entrantRank.get(match.entrantBId!)!
+        ? match.entrantBId!
+        : match.entrantAId;
+    await forfeitMatch({ matchId: match.id, userId, forfeitingEntrantId: forfeiting });
+  }
+}
+
+describe("correctGameResult", () => {
+  it("corrects a game's score without changing the winner", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 10 });
+    const { match: decided } = await recordGameResult({
+      matchId: match.id,
+      userId: admin.userId,
+      scoreA: 21,
+      scoreB: 10,
+    });
+    expect(decided.winnerId).toBe(match.entrantAId);
+
+    const corrected = await correctGameResult({
+      matchId: match.id,
+      gameNumber: 1,
+      userId: admin.userId,
+      scoreA: 21,
+      scoreB: 5,
+    });
+
+    expect(corrected.winnerId).toBe(match.entrantAId);
+    const game1 = corrected.games.find((g) => g.gameNumber === 1)!;
+    expect(game1.scoreA).toBe(21);
+    expect(game1.scoreB).toBe(5);
+  }, 120000);
+
+  it("corrects a game's score in a way that flips a decided match's winner", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+
+    // A wins games 1 and 3, B wins game 2 -> 2-1 A.
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 15 });
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 10, scoreB: 21 });
+    const { match: decided } = await recordGameResult({
+      matchId: match.id,
+      userId: admin.userId,
+      scoreA: 21,
+      scoreB: 18,
+    });
+    expect(decided.winnerId).toBe(match.entrantAId);
+
+    // Flip game 3 to B -> now B has games 2 and 3, A only game 1: 2-1 B.
+    const corrected = await correctGameResult({
+      matchId: match.id,
+      gameNumber: 3,
+      userId: admin.userId,
+      scoreA: 18,
+      scoreB: 21,
+    });
+
+    expect(corrected.winnerId).toBe(match.entrantBId);
+  }, 120000);
+
+  it("reopens a 2-0 match to 1-1 when a game is corrected, and a subsequent recordGameResult lands as game 3", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 10 });
+    const { match: decided } = await recordGameResult({
+      matchId: match.id,
+      userId: admin.userId,
+      scoreA: 21,
+      scoreB: 10,
+    });
+    expect(decided.winnerId).toBe(match.entrantAId);
+
+    const reopened = await correctGameResult({
+      matchId: match.id,
+      gameNumber: 1,
+      userId: admin.userId,
+      scoreA: 10,
+      scoreB: 21,
+    });
+    expect(reopened.winnerId).toBeNull();
+    expect(reopened.games).toHaveLength(2);
+
+    const { game } = await recordGameResult({
+      matchId: match.id,
+      userId: admin.userId,
+      scoreA: 21,
+      scoreB: 12,
+    });
+    expect(game.gameNumber).toBe(3);
+  }, 120000);
+
+  it("corrects a GROUP-stage game before any knockout bracket exists, with no cascade", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 10 });
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 10 });
+
+    const corrected = await correctGameResult({
+      matchId: match.id,
+      gameNumber: 1,
+      userId: admin.userId,
+      scoreA: 21,
+      scoreB: 3,
+    });
+    expect(corrected.winnerId).toBe(match.entrantAId);
+
+    const knockoutCount = await prisma.match.count({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT" },
+    });
+    expect(knockoutCount).toBe(0);
+  }, 120000);
+
+  it("regenerates the knockout bracket when a GROUP-stage game is corrected after the bracket already exists", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 4, 3, 2],
+      2,
+    );
+    const admin = memberships[0];
+    const entrantRank = new Map(tournament.entrants.map((e, i) => [e.id, i]));
+    const [recordedMatch, ...restMatches] = tournament.matches;
+
+    const aWins =
+      entrantRank.get(recordedMatch.entrantAId)! < entrantRank.get(recordedMatch.entrantBId!)!;
+    const [scoreA, scoreB] = aWins ? [21, 10] : [10, 21];
+    await recordGameResult({ matchId: recordedMatch.id, userId: admin.userId, scoreA, scoreB });
+    await recordGameResult({ matchId: recordedMatch.id, userId: admin.userId, scoreA, scoreB });
+    await forfeitAllByRank(restMatches, entrantRank, admin.userId);
+
+    const originalBracket = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT" },
+    });
+    expect(originalBracket).toHaveLength(1);
+
+    // Score-only correction (same winner, loser's score changed 10 -> 2) --
+    // still must regenerate the bracket, since point ratio (which seeding
+    // depends on) can change without the winner changing.
+    const [correctedScoreA, correctedScoreB] = aWins ? [21, 2] : [2, 21];
+    await correctGameResult({
+      matchId: recordedMatch.id,
+      gameNumber: 1,
+      userId: admin.userId,
+      scoreA: correctedScoreA,
+      scoreB: correctedScoreB,
+    });
+
+    const newBracket = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT" },
+    });
+    expect(newBracket).toHaveLength(1);
+    expect(newBracket[0].id).not.toBe(originalBracket[0].id);
+
+    const { standings } = await getGroupStandings(tournament.id);
+    const [top1, top2] = standings;
+    expect([newBracket[0].entrantAId, newBracket[0].entrantBId].sort()).toEqual(
+      [top1.entrantId, top2.entrantId].sort(),
+    );
+  }, 300000);
+
+  it("blocks correcting a GROUP-stage game once a knockout match has already been decided", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 4, 3, 2],
+      2,
+    );
+    const admin = memberships[0];
+    const entrantRank = new Map(tournament.entrants.map((e, i) => [e.id, i]));
+    const [recordedMatch, ...restMatches] = tournament.matches;
+
+    const aWins =
+      entrantRank.get(recordedMatch.entrantAId)! < entrantRank.get(recordedMatch.entrantBId!)!;
+    const [scoreA, scoreB] = aWins ? [21, 10] : [10, 21];
+    await recordGameResult({ matchId: recordedMatch.id, userId: admin.userId, scoreA, scoreB });
+    await recordGameResult({ matchId: recordedMatch.id, userId: admin.userId, scoreA, scoreB });
+    await forfeitAllByRank(restMatches, entrantRank, admin.userId);
+
+    const bracket = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT" },
+    });
+    await forfeitMatch({
+      matchId: bracket[0].id,
+      userId: admin.userId,
+      forfeitingEntrantId: bracket[0].entrantAId,
+    });
+
+    const [correctedScoreA, correctedScoreB] = aWins ? [21, 2] : [2, 21];
+    await expect(
+      correctGameResult({
+        matchId: recordedMatch.id,
+        gameNumber: 1,
+        userId: admin.userId,
+        scoreA: correctedScoreA,
+        scoreB: correctedScoreB,
+      }),
+    ).rejects.toThrow(CorrectionBlockedError);
+  }, 300000);
+
+  it("regenerates the next knockout round once a round-1 game is corrected after both round-1 matches are decided", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 4, 3, 2],
+      4,
+    );
+    const admin = memberships[0];
+    const entrantRank = new Map(tournament.entrants.map((e, i) => [e.id, i]));
+    await forfeitAllByRank(tournament.matches, entrantRank, admin.userId);
+
+    const round1 = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT", round: 1 },
+      orderBy: { id: "asc" },
+    });
+    expect(round1).toHaveLength(2);
+    const [matchToCorrect, otherMatch] = round1;
+
+    // Decide matchToCorrect 2-1 (A,B,A) so a single game-3 correction can
+    // flip its winner later.
+    await recordGameResult({ matchId: matchToCorrect.id, userId: admin.userId, scoreA: 21, scoreB: 15 });
+    await recordGameResult({ matchId: matchToCorrect.id, userId: admin.userId, scoreA: 10, scoreB: 21 });
+    await recordGameResult({ matchId: matchToCorrect.id, userId: admin.userId, scoreA: 21, scoreB: 18 });
+
+    // Correcting a game before round 1 is fully complete: no round 2 yet,
+    // so no cascade -- a harmless score-only correction should succeed.
+    const stillOpen = await correctGameResult({
+      matchId: matchToCorrect.id,
+      gameNumber: 1,
+      userId: admin.userId,
+      scoreA: 21,
+      scoreB: 12,
+    });
+    expect(stillOpen.winnerId).toBe(matchToCorrect.entrantAId);
+
+    const otherAWins =
+      entrantRank.get(otherMatch.entrantAId)! < entrantRank.get(otherMatch.entrantBId!)!;
+    const [oA, oB] = otherAWins ? [21, 10] : [10, 21];
+    await recordGameResult({ matchId: otherMatch.id, userId: admin.userId, scoreA: oA, scoreB: oB });
+    await recordGameResult({ matchId: otherMatch.id, userId: admin.userId, scoreA: oA, scoreB: oB });
+
+    const originalFinal = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT", round: 2 },
+    });
+    expect(originalFinal).toHaveLength(1);
+
+    // Flip game 3 of matchToCorrect -> its winner changes.
+    const corrected = await correctGameResult({
+      matchId: matchToCorrect.id,
+      gameNumber: 3,
+      userId: admin.userId,
+      scoreA: 18,
+      scoreB: 21,
+    });
+    expect(corrected.winnerId).toBe(matchToCorrect.entrantBId);
+
+    const newFinal = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT", round: 2 },
+    });
+    expect(newFinal).toHaveLength(1);
+    expect(newFinal[0].id).not.toBe(originalFinal[0].id);
+    expect([newFinal[0].entrantAId, newFinal[0].entrantBId]).toContain(
+      matchToCorrect.entrantBId,
+    );
+  }, 600000);
+
+  it("blocks correcting a round-1 knockout game once round 2 has already been decided", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 4, 3, 2],
+      4,
+    );
+    const admin = memberships[0];
+    const entrantRank = new Map(tournament.entrants.map((e, i) => [e.id, i]));
+    await forfeitAllByRank(tournament.matches, entrantRank, admin.userId);
+
+    const round1 = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT", round: 1 },
+      orderBy: { id: "asc" },
+    });
+    const [matchToCorrect, ...otherRound1Matches] = round1;
+
+    // matchToCorrect is decided via recordGameResult so it actually has a
+    // Game to correct (a forfeited match, per forfeitMatch's own tests,
+    // never gets a Game row at all).
+    const aWins =
+      entrantRank.get(matchToCorrect.entrantAId)! < entrantRank.get(matchToCorrect.entrantBId!)!;
+    const [scoreA, scoreB] = aWins ? [21, 10] : [10, 21];
+    await recordGameResult({ matchId: matchToCorrect.id, userId: admin.userId, scoreA, scoreB });
+    await recordGameResult({ matchId: matchToCorrect.id, userId: admin.userId, scoreA, scoreB });
+    await forfeitAllByRank(otherRound1Matches, entrantRank, admin.userId);
+
+    const round2 = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT", round: 2 },
+    });
+    expect(round2).toHaveLength(1);
+    await forfeitMatch({
+      matchId: round2[0].id,
+      userId: admin.userId,
+      forfeitingEntrantId: round2[0].entrantAId,
+    });
+
+    const [correctedScoreA, correctedScoreB] = aWins ? [21, 2] : [2, 21];
+    await expect(
+      correctGameResult({
+        matchId: matchToCorrect.id,
+        gameNumber: 1,
+        userId: admin.userId,
+        scoreA: correctedScoreA,
+        scoreB: correctedScoreB,
+      }),
+    ).rejects.toThrow(CorrectionBlockedError);
+  }, 300000);
+
+  it("rejects correcting an unknown gameNumber", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 10 });
+
+    await expect(
+      correctGameResult({
+        matchId: match.id,
+        gameNumber: 5,
+        userId: admin.userId,
+        scoreA: 21,
+        scoreB: 10,
+      }),
+    ).rejects.toThrow(GameNotFoundError);
+  }, 120000);
+
+  it("rejects an invalid score", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 10 });
+
+    await expect(
+      correctGameResult({
+        matchId: match.id,
+        gameNumber: 1,
+        userId: admin.userId,
+        scoreA: 21,
+        scoreB: 20,
+      }),
+    ).rejects.toThrow(InvalidScoreError);
+  }, 120000);
+
+  it("rejects a requester who isn't a player in the match or a club admin", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 10 });
+
+    const inMatchMembershipIds = [match.entrantAId, match.entrantBId].map(
+      (eId) => tournament.entrants.find((e) => e.id === eId)!.members[0].membershipId,
+    );
+    const outsider = memberships.find(
+      (m) => m.role !== "ADMIN" && !inMatchMembershipIds.includes(m.id),
+    )!;
+
+    await expect(
+      correctGameResult({
+        matchId: match.id,
+        gameNumber: 1,
+        userId: outsider.userId,
+        scoreA: 21,
+        scoreB: 10,
+      }),
+    ).rejects.toThrow(ForbiddenError);
+  }, 120000);
 });

@@ -85,6 +85,22 @@ export class TournamentNotActiveError extends Error {
   }
 }
 
+export class GameNotFoundError extends Error {
+  constructor(matchId: string, gameNumber: number) {
+    super(`Match ${matchId} has no recorded game #${gameNumber}`);
+    this.name = "GameNotFoundError";
+  }
+}
+
+export class CorrectionBlockedError extends Error {
+  constructor(matchId: string) {
+    super(
+      `Match ${matchId} can't be corrected — downstream matches generated from its result have already been decided`,
+    );
+    this.name = "CorrectionBlockedError";
+  }
+}
+
 const matchWithGamesInclude = {
   ...matchWithParticipantsInclude,
   games: true,
@@ -195,6 +211,19 @@ async function advanceGroupKnockoutTournament(match: {
   } else if (match.stage === MatchStage.KNOCKOUT) {
     await maybeAdvanceKnockoutRound(match.tournamentId, match.round);
   }
+}
+
+/**
+ * Deletes a set of Matches and their Games (Games first — a Match can't be
+ * deleted while Game rows still reference it via the FK).
+ */
+async function deleteMatchesWithGames(
+  tx: Pick<typeof prisma, "game" | "match">,
+  matchIds: string[],
+) {
+  if (matchIds.length === 0) return;
+  await tx.game.deleteMany({ where: { matchId: { in: matchIds } } });
+  await tx.match.deleteMany({ where: { id: { in: matchIds } } });
 }
 
 /**
@@ -342,4 +371,93 @@ export async function getGroupStandings(tournamentId: string) {
     entrantIds: entrants.map((e) => e.id),
     results,
   });
+}
+
+/**
+ * Corrects an already-recorded Game's score and recomputes the Match's
+ * outcome from all its Games. Unlike matchService's correctMatchResult,
+ * this doesn't require the Match to currently be decided — a Game can need
+ * fixing while its Match is still in progress; that's a normal correction,
+ * not a special case.
+ *
+ * The correction cascades the same way matchService's does, generalized
+ * across the group/knockout boundary: correcting a KNOCKOUT-stage game is
+ * blocked once the next knockout round has a decided match, and correcting
+ * a GROUP-stage game is blocked once any knockout match has been decided.
+ * Otherwise, downstream matches (the next knockout round, or the whole
+ * knockout bracket for a GROUP correction) are deleted and regenerated
+ * from the corrected outcome via the same advanceGroupKnockoutTournament
+ * dispatcher recordGameResult/forfeitMatch already use — a GROUP correction
+ * that only changes point ratio (not the winner) still needs this, since
+ * bracket seeding depends on point ratio too, not just who won.
+ */
+export async function correctGameResult(input: {
+  matchId: string;
+  gameNumber: number;
+  userId: string;
+  scoreA: number;
+  scoreB: number;
+}) {
+  const match = await loadGroupKnockoutMatch(input.matchId);
+  const targetGame = match.games.find((g) => g.gameNumber === input.gameNumber);
+  if (!targetGame) {
+    throw new GameNotFoundError(input.matchId, input.gameNumber);
+  }
+  if (!(await canRecordResult(input.userId, match))) {
+    throw new ForbiddenError();
+  }
+  assertValidScore(input.scoreA, input.scoreB);
+
+  let downstreamMatchIds: string[] = [];
+  if (match.stage === MatchStage.KNOCKOUT) {
+    const nextRound = await prisma.match.findMany({
+      where: { tournamentId: match.tournamentId, round: match.round + 1, stage: MatchStage.KNOCKOUT },
+    });
+    if (nextRound.some((m) => m.winnerId)) {
+      throw new CorrectionBlockedError(input.matchId);
+    }
+    downstreamMatchIds = nextRound.map((m) => m.id);
+  } else {
+    const knockoutMatches = await prisma.match.findMany({
+      where: { tournamentId: match.tournamentId, stage: MatchStage.KNOCKOUT },
+    });
+    if (knockoutMatches.some((m) => m.winnerId)) {
+      throw new CorrectionBlockedError(input.matchId);
+    }
+    downstreamMatchIds = knockoutMatches.map((m) => m.id);
+  }
+
+  const winnerSide = input.scoreA > input.scoreB ? MatchSide.A : MatchSide.B;
+
+  const updatedMatch = await prisma.$transaction(
+    async (tx) => {
+      await deleteMatchesWithGames(tx, downstreamMatchIds);
+
+      const correctedGame = await tx.game.update({
+        where: { id: targetGame.id },
+        data: { scoreA: input.scoreA, scoreB: input.scoreB, winnerSide },
+      });
+
+      const allGames = match.games.map((g) =>
+        g.id === correctedGame.id ? correctedGame : g,
+      );
+      const aWins = allGames.filter((g) => g.winnerSide === MatchSide.A).length;
+      const bWins = allGames.filter((g) => g.winnerSide === MatchSide.B).length;
+      const winnerId =
+        aWins === 2 ? match.entrantAId : bWins === 2 ? match.entrantBId : null;
+
+      return tx.match.update({
+        where: { id: input.matchId },
+        data: { winnerId },
+        include: matchWithGamesInclude,
+      });
+    },
+    // Mirrors finalizeTournament's/maybeGenerateKnockoutBracket's generous
+    // timeout — this can delete and recreate several matches.
+    { timeout: 60000 },
+  );
+
+  await advanceGroupKnockoutTournament(updatedMatch);
+
+  return updatedMatch;
 }
