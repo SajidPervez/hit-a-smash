@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { MembershipRole, TournamentStatus } from "@/generated/prisma/enums";
+import {
+  MembershipRole,
+  TournamentStatus,
+  TournamentStructure,
+} from "@/generated/prisma/enums";
 import { createRoundMatches } from "./tournamentService";
 import { isValidBadmintonScore } from "./scoreValidation";
 
@@ -58,6 +62,15 @@ export class TournamentNotActiveError extends Error {
   }
 }
 
+export class NotSingleEliminationMatchError extends Error {
+  constructor(matchId: string) {
+    super(
+      `Match ${matchId} belongs to a GROUP_KNOCKOUT tournament — record its result via recordGameResult instead`,
+    );
+    this.name = "NotSingleEliminationMatchError";
+  }
+}
+
 export const matchWithParticipantsInclude = {
   entrantA: { include: { members: { include: { membership: true } } } },
   entrantB: { include: { members: { include: { membership: true } } } },
@@ -98,6 +111,9 @@ export async function recordMatchResult(input: {
   });
   if (!match) {
     throw new MatchNotFoundError(input.matchId);
+  }
+  if (match.tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
+    throw new NotSingleEliminationMatchError(input.matchId);
   }
   if (match.tournament.status === TournamentStatus.CANCELLED) {
     throw new TournamentNotActiveError(match.tournamentId);
@@ -150,6 +166,9 @@ export async function correctMatchResult(input: {
   });
   if (!match) {
     throw new MatchNotFoundError(input.matchId);
+  }
+  if (match.tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
+    throw new NotSingleEliminationMatchError(input.matchId);
   }
   if (match.tournament.status === TournamentStatus.CANCELLED) {
     throw new TournamentNotActiveError(match.tournamentId);

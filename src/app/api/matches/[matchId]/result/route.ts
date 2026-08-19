@@ -11,6 +11,7 @@ import {
   NotDecidedYetError,
   CorrectionBlockedError,
   TournamentNotActiveError,
+  NotSingleEliminationMatchError,
 } from "@/server/tournaments/matchService";
 
 const recordResultSchema = z.object({
@@ -52,6 +53,9 @@ export async function POST(
       return NextResponse.json({ error: err.message }, { status: 404 });
     }
     if (err instanceof InvalidScoreError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    if (err instanceof NotSingleEliminationMatchError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     if (err instanceof AlreadyDecidedError) {
@@ -98,6 +102,9 @@ export async function PATCH(
       return NextResponse.json({ error: err.message }, { status: 404 });
     }
     if (err instanceof InvalidScoreError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    if (err instanceof NotSingleEliminationMatchError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     if (err instanceof NotDecidedYetError) {

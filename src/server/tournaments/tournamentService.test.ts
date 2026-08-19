@@ -204,7 +204,10 @@ describe("finalizeTournament (GROUP_KNOCKOUT)", () => {
       expect(m.entrantBId).not.toBeNull();
       expect(m.winnerId).toBeNull();
     });
-  });
+    // 6 sequential real-network match inserts inside finalize's own
+    // transaction — occasionally tips past the 30s default under this
+    // session's variable Neon latency.
+  }, 60000);
 
   it("generates a round-robin schedule with Rest rounds for an odd entrant count, creating no Match for them", async () => {
     const { club, memberships } = await createClubWithActiveMembers([
@@ -223,7 +226,9 @@ describe("finalizeTournament (GROUP_KNOCKOUT)", () => {
     expect(tournament.entrants).toHaveLength(5);
     // 5 entrants -> 5 rounds x 2 real matches/round = 10 total.
     expect(tournament.matches).toHaveLength(10);
-  });
+    // 10 sequential real-network match inserts inside finalize's own
+    // transaction — needs more headroom than the default 30s timeout.
+  }, 60000);
 
   it("rejects finalizing when knockoutCutoff exceeds the resulting entrant count", async () => {
     const { club, memberships } = await createClubWithActiveMembers([

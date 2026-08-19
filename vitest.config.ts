@@ -15,9 +15,15 @@ export default defineConfig({
     fileParallelism: false,
     // Tests hit a real network Postgres (Neon); the 5s default timeout is
     // too tight and a timed-out test's in-flight writes can race the next
-    // test's cleanup.
-    testTimeout: 30000,
-    hookTimeout: 30000,
+    // test's cleanup. Neon latency is variable session-to-session, and has
+    // been observed to spike hard enough that even ordinary tests doing a
+    // handful of sequential inserts (e.g. finalizing a multi-entrant
+    // tournament) tip past 60s — hence the generous 120s default here.
+    // Tests with a long, known chain of sequential round-trips (e.g.
+    // live-scoring a full game point by point) still set their own even
+    // higher per-test timeout.
+    testTimeout: 120000,
+    hookTimeout: 120000,
     // Nested git worktrees (e.g. .claude/worktrees/*) carry their own copy
     // of every test file and share this same Neon dev database — running
     // them here too causes cross-tree schema/cleanup races unrelated to

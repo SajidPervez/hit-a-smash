@@ -8,6 +8,7 @@ import {
   NoOpponentError,
   AlreadyDecidedError,
   TournamentNotActiveError,
+  NotSingleEliminationMatchError,
 } from "@/server/tournaments/liveScoreService";
 
 const awardPointSchema = z.object({
@@ -45,6 +46,9 @@ export async function POST(
     }
     if (err instanceof MatchNotFoundError) {
       return NextResponse.json({ error: err.message }, { status: 404 });
+    }
+    if (err instanceof NotSingleEliminationMatchError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     if (
       err instanceof NoOpponentError ||

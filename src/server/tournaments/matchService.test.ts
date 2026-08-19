@@ -11,6 +11,7 @@ import {
   NotDecidedYetError,
   CorrectionBlockedError,
   TournamentNotActiveError,
+  NotSingleEliminationMatchError,
 } from "./matchService";
 
 async function createClubWithActiveMembers(skillLevels: number[]) {
@@ -438,5 +439,49 @@ describe("cancelled tournaments freeze their matches", () => {
         scoreB: 21,
       }),
     ).rejects.toThrow(TournamentNotActiveError);
+  });
+});
+
+describe("GROUP_KNOCKOUT matches are rejected by the single-elimination endpoints", () => {
+  it("rejects recordMatchResult for a match belonging to a GROUP_KNOCKOUT tournament", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([5, 3, 4, 2]);
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 4,
+    });
+
+    await expect(
+      recordMatchResult({
+        matchId: tournament.matches[0].id,
+        userId: memberships[0].userId,
+        scoreA: 21,
+        scoreB: 10,
+      }),
+    ).rejects.toThrow(NotSingleEliminationMatchError);
+  });
+
+  it("rejects correctMatchResult for a match belonging to a GROUP_KNOCKOUT tournament", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([5, 3, 4, 2]);
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 4,
+    });
+
+    await expect(
+      correctMatchResult({
+        matchId: tournament.matches[0].id,
+        userId: memberships[0].userId,
+        scoreA: 21,
+        scoreB: 10,
+      }),
+    ).rejects.toThrow(NotSingleEliminationMatchError);
   });
 });

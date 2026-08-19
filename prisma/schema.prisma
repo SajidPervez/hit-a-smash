@@ -140,11 +140,17 @@ model EntrantMember {
   @@unique([entrantId, membershipId])
 }
 
+enum MatchStage {
+  GROUP
+  KNOCKOUT
+}
+
 model Match {
   id           String  @id @default(cuid())
   tournamentId String
   tournament   Tournament @relation(fields: [tournamentId], references: [id])
   round        Int
+  stage        MatchStage?
   entrantAId   String
   entrantA     Entrant @relation("EntrantA", fields: [entrantAId], references: [id])
   entrantBId   String?

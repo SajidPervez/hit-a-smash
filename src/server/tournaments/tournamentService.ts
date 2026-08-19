@@ -5,6 +5,7 @@ import {
   TournamentFormat,
   TournamentStatus,
   TournamentStructure,
+  MatchStage,
 } from "@/generated/prisma/enums";
 import {
   buildEntrants,
@@ -97,18 +98,23 @@ async function requireAdminMembership(clubId: string, userId: string) {
 /**
  * Creates matches for a round, sequentially so their `id` order matches
  * bracket order. A pair with no opponent (bye) is auto-decided immediately.
+ * `stage` is only meaningful for GROUP_KNOCKOUT tournaments (GROUP for
+ * round-robin matches, KNOCKOUT for bracket matches) — single-elimination
+ * call sites omit it and leave Match.stage null, as before.
  */
 export async function createRoundMatches(
   db: Pick<typeof prisma, "match">,
   tournamentId: string,
   round: number,
   pairs: Array<[string, string | null]>,
+  stage?: MatchStage,
 ) {
   for (const [entrantAId, entrantBId] of pairs) {
     await db.match.create({
       data: {
         tournamentId,
         round,
+        stage,
         entrantAId,
         entrantBId,
         winnerId: entrantBId === null ? entrantAId : null,
@@ -138,9 +144,13 @@ export async function createTournament(input: {
 
   const structure = input.structure ?? TournamentStructure.SINGLE_ELIMINATION;
   if (structure === TournamentStructure.GROUP_KNOCKOUT) {
-    if (!input.knockoutCutoff || !isPowerOfTwo(input.knockoutCutoff)) {
+    if (
+      !input.knockoutCutoff ||
+      input.knockoutCutoff < 2 ||
+      !isPowerOfTwo(input.knockoutCutoff)
+    ) {
       throw new InvalidKnockoutCutoffError(
-        "knockoutCutoff is required for GROUP_KNOCKOUT and must be a power of 2",
+        "knockoutCutoff is required for GROUP_KNOCKOUT and must be a power of 2, at least 2",
       );
     }
   } else if (input.knockoutCutoff !== undefined) {
@@ -290,7 +300,13 @@ export async function finalizeTournament(input: {
             .filter((p) => p.entrantBId !== null)
             .map((p) => [p.entrantAId, p.entrantBId]);
           if (realPairs.length > 0) {
-            await createRoundMatches(tx, input.tournamentId, round.round, realPairs);
+            await createRoundMatches(
+              tx,
+              input.tournamentId,
+              round.round,
+              realPairs,
+              MatchStage.GROUP,
+            );
           }
         }
       } else {

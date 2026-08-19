@@ -330,3 +330,111 @@ describe("getGroupStandings", () => {
     standings.forEach((s) => expect(s.resolvedBy).toBe("wins"));
   }, 120000);
 });
+
+describe("knockout bracket auto-generation", () => {
+  // 14 sequential real-network round-trips below (6 group matches x2 games,
+  // then 1 knockout Final x2 games) -- needs generous headroom.
+  it("seeds the bracket for exactly the top knockoutCutoff entrants once the group stage completes, and completes the tournament once the Final is decided", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 4, 3, 2],
+      2,
+    );
+    const admin = memberships[0];
+    const entrantRank = new Map(tournament.entrants.map((e, i) => [e.id, i]));
+    const groupMatches = tournament.matches;
+
+    for (let i = 0; i < groupMatches.length; i++) {
+      const match = groupMatches[i];
+      const aWins = entrantRank.get(match.entrantAId)! < entrantRank.get(match.entrantBId!)!;
+      const [scoreA, scoreB] = aWins ? [21, 10] : [10, 21];
+      await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA, scoreB });
+      await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA, scoreB });
+
+      if (i < groupMatches.length - 1) {
+        const tooEarly = await prisma.match.count({
+          where: { tournamentId: tournament.id, stage: "KNOCKOUT" },
+        });
+        expect(tooEarly).toBe(0);
+      }
+    }
+
+    const knockoutMatches = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT" },
+    });
+    expect(knockoutMatches).toHaveLength(1);
+
+    const [top1, top2] = [...tournament.entrants].sort(
+      (a, b) => entrantRank.get(a.id)! - entrantRank.get(b.id)!,
+    );
+    const finalMatch = knockoutMatches[0];
+    expect(finalMatch.round).toBe(1);
+    expect([finalMatch.entrantAId, finalMatch.entrantBId].sort()).toEqual(
+      [top1.id, top2.id].sort(),
+    );
+
+    const aWinsFinal =
+      entrantRank.get(finalMatch.entrantAId)! < entrantRank.get(finalMatch.entrantBId!)!;
+    const [fA, fB] = aWinsFinal ? [21, 10] : [10, 21];
+    await recordGameResult({ matchId: finalMatch.id, userId: admin.userId, scoreA: fA, scoreB: fB });
+    await recordGameResult({ matchId: finalMatch.id, userId: admin.userId, scoreA: fA, scoreB: fB });
+
+    const finished = await prisma.tournament.findUniqueOrThrow({ where: { id: tournament.id } });
+    expect(finished.status).toBe("COMPLETED");
+  }, 600000);
+
+  // 12 sequential real-network round-trips below (6 group matches decided
+  // via a single forfeitMatch call each, then 2 knockout round-1 matches
+  // x2 games, then 1 Final x2 games) -- needs generous headroom.
+  it("advances the knockout bracket round by round, also via forfeitMatch deciding a group match", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 4, 3, 2],
+      4,
+    );
+    const admin = memberships[0];
+    const entrantRank = new Map(tournament.entrants.map((e, i) => [e.id, i]));
+
+    for (const match of tournament.matches) {
+      const forfeiting =
+        entrantRank.get(match.entrantAId)! < entrantRank.get(match.entrantBId!)!
+          ? match.entrantBId!
+          : match.entrantAId;
+      await forfeitMatch({ matchId: match.id, userId: admin.userId, forfeitingEntrantId: forfeiting });
+    }
+
+    const round1 = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT", round: 1 },
+      orderBy: { id: "asc" },
+    });
+    expect(round1).toHaveLength(2);
+
+    let round2 = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT", round: 2 },
+    });
+    expect(round2).toHaveLength(0);
+
+    for (const match of round1) {
+      const aWins = entrantRank.get(match.entrantAId)! < entrantRank.get(match.entrantBId!)!;
+      const [scoreA, scoreB] = aWins ? [21, 10] : [10, 21];
+      await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA, scoreB });
+      await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA, scoreB });
+    }
+
+    round2 = await prisma.match.findMany({
+      where: { tournamentId: tournament.id, stage: "KNOCKOUT", round: 2 },
+      orderBy: { id: "asc" },
+    });
+    expect(round2).toHaveLength(1);
+
+    const midway = await prisma.tournament.findUniqueOrThrow({ where: { id: tournament.id } });
+    expect(midway.status).toBe("ACTIVE");
+
+    const final = round2[0];
+    const aWinsFinal = entrantRank.get(final.entrantAId)! < entrantRank.get(final.entrantBId!)!;
+    const [fA, fB] = aWinsFinal ? [21, 10] : [10, 21];
+    await recordGameResult({ matchId: final.id, userId: admin.userId, scoreA: fA, scoreB: fB });
+    await recordGameResult({ matchId: final.id, userId: admin.userId, scoreA: fA, scoreB: fB });
+
+    const finished = await prisma.tournament.findUniqueOrThrow({ where: { id: tournament.id } });
+    expect(finished.status).toBe("COMPLETED");
+  }, 600000);
+});

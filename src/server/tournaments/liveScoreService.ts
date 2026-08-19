@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { MatchSide, TournamentStatus } from "@/generated/prisma/enums";
+import {
+  MatchSide,
+  TournamentStatus,
+  TournamentStructure,
+} from "@/generated/prisma/enums";
 import { isValidBadmintonScore } from "./scoreValidation";
 import { recordMatchResult } from "./matchService";
 import {
@@ -39,6 +43,15 @@ export class TournamentNotActiveError extends Error {
   constructor(tournamentId: string) {
     super(`Tournament ${tournamentId} was cancelled and its matches are frozen`);
     this.name = "TournamentNotActiveError";
+  }
+}
+
+export class NotSingleEliminationMatchError extends Error {
+  constructor(matchId: string) {
+    super(
+      `Match ${matchId} belongs to a GROUP_KNOCKOUT tournament — live point-by-point scoring isn't available for it`,
+    );
+    this.name = "NotSingleEliminationMatchError";
   }
 }
 
@@ -104,6 +117,9 @@ export async function awardPoint(input: {
 }) {
   const match = await loadMatchForLiveScoring(input.matchId);
 
+  if (match.tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
+    throw new NotSingleEliminationMatchError(input.matchId);
+  }
   if (match.tournament.status === TournamentStatus.CANCELLED) {
     throw new TournamentNotActiveError(match.tournamentId);
   }

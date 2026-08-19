@@ -1,8 +1,15 @@
 import { prisma } from "@/lib/prisma";
-import { MatchSide, TournamentStatus, TournamentStructure } from "@/generated/prisma/enums";
+import {
+  MatchSide,
+  MatchStage,
+  TournamentStatus,
+  TournamentStructure,
+} from "@/generated/prisma/enums";
 import { isValidBadmintonScore } from "./scoreValidation";
 import { canRecordResult, matchWithParticipantsInclude } from "./matchService";
+import { createRoundMatches } from "./tournamentService";
 import { computeGroupStandings, type GroupMatchResult } from "./groupStandings";
+import { seedKnockoutBracket } from "./knockoutSeeding";
 
 export class MatchNotFoundError extends Error {
   constructor(matchId: string) {
@@ -109,6 +116,88 @@ function assertValidScore(scoreA: number, scoreB: number) {
 }
 
 /**
+ * Called after a GROUP-stage match is decided. If every GROUP-stage match
+ * for the tournament now has a winner, computes final standings, seeds the
+ * knockout bracket from the top `knockoutCutoff` ranked entrants, and
+ * creates round-1 KNOCKOUT-stage matches. No-op otherwise.
+ */
+async function maybeGenerateKnockoutBracket(tournamentId: string) {
+  const groupMatches = await prisma.match.findMany({
+    where: { tournamentId, stage: MatchStage.GROUP },
+  });
+  if (groupMatches.length === 0 || groupMatches.some((m) => !m.winnerId)) {
+    return;
+  }
+
+  const { standings } = await getGroupStandings(tournamentId);
+  const tournament = await prisma.tournament.findUniqueOrThrow({
+    where: { id: tournamentId },
+  });
+  const rankedEntrantIds = standings
+    .slice(0, tournament.knockoutCutoff!)
+    .map((s) => s.entrantId);
+  const pairs = seedKnockoutBracket(rankedEntrantIds);
+
+  await prisma.$transaction(
+    async (tx) => {
+      await createRoundMatches(tx, tournamentId, 1, pairs, MatchStage.KNOCKOUT);
+    },
+    // Mirrors finalizeTournament's generous timeout for this session's
+    // observed Neon latency — up to knockoutCutoff/2 sequential inserts.
+    { timeout: 60000 },
+  );
+}
+
+/**
+ * Called after a KNOCKOUT-stage match is decided. If every KNOCKOUT-stage
+ * match in `round` now has a winner, either marks the tournament COMPLETED
+ * (the Final just finished) or generates the next round pairing the
+ * winners. A GROUP_KNOCKOUT bracket is always seeded from a power-of-2
+ * knockoutCutoff, so round sizes always halve cleanly — no odd-count/bye
+ * handling is needed here, unlike single-elimination's advanceRoundIfComplete.
+ */
+async function maybeAdvanceKnockoutRound(tournamentId: string, round: number) {
+  const roundMatches = await prisma.match.findMany({
+    where: { tournamentId, round, stage: MatchStage.KNOCKOUT },
+    orderBy: { id: "asc" },
+  });
+  if (roundMatches.some((m) => !m.winnerId)) return;
+
+  const winners = roundMatches.map((m) => m.winnerId!);
+
+  if (winners.length === 1) {
+    await prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { status: TournamentStatus.COMPLETED },
+    });
+    return;
+  }
+
+  const nextRoundPairs: Array<[string, string | null]> = [];
+  for (let i = 0; i < winners.length / 2; i++) {
+    nextRoundPairs.push([winners[2 * i], winners[2 * i + 1]]);
+  }
+
+  await createRoundMatches(prisma, tournamentId, round + 1, nextRoundPairs, MatchStage.KNOCKOUT);
+}
+
+/**
+ * Dispatches to the right progression logic after `match`'s winner has
+ * just been set, based on which stage it belongs to.
+ */
+async function advanceGroupKnockoutTournament(match: {
+  tournamentId: string;
+  round: number;
+  stage: MatchStage | null;
+}) {
+  if (match.stage === MatchStage.GROUP) {
+    await maybeGenerateKnockoutBracket(match.tournamentId);
+  } else if (match.stage === MatchStage.KNOCKOUT) {
+    await maybeAdvanceKnockoutRound(match.tournamentId, match.round);
+  }
+}
+
+/**
  * Records the final score of the next game in a group-stage or knockout
  * Match (best of 3 — direct score entry only, no live point-by-point
  * scoring in this phase). Sets Match.winnerId once either side reaches 2
@@ -157,6 +246,7 @@ export async function recordGameResult(input: {
       data: { winnerId },
       include: matchWithGamesInclude,
     });
+    await advanceGroupKnockoutTournament(updatedMatch);
   }
 
   return { match: updatedMatch, game };
@@ -198,17 +288,23 @@ export async function forfeitMatch(input: {
       ? match.entrantBId
       : match.entrantAId;
 
-  return prisma.match.update({
+  const updatedMatch = await prisma.match.update({
     where: { id: input.matchId },
     data: { winnerId },
     include: matchWithGamesInclude,
   });
+  await advanceGroupKnockoutTournament(updatedMatch);
+
+  return updatedMatch;
 }
 
 /**
- * Read-only: computes current BWF-style standings for a GROUP_KNOCKOUT
- * tournament from its decided matches so far. Does not trigger knockout
- * bracket generation (a later phase).
+ * Read-only: computes BWF-style standings for a GROUP_KNOCKOUT tournament
+ * from its decided GROUP-stage matches so far (knockout-stage results, if
+ * any exist yet, are excluded — they're a different competition). Calling
+ * this doesn't itself trigger knockout bracket generation; that happens as
+ * a side effect of recordGameResult/forfeitMatch once the group stage
+ * completes.
  */
 export async function getGroupStandings(tournamentId: string) {
   const tournament = await prisma.tournament.findUnique({
@@ -224,7 +320,12 @@ export async function getGroupStandings(tournamentId: string) {
   const [entrants, decidedMatches] = await Promise.all([
     prisma.entrant.findMany({ where: { tournamentId } }),
     prisma.match.findMany({
-      where: { tournamentId, winnerId: { not: null }, entrantBId: { not: null } },
+      where: {
+        tournamentId,
+        stage: MatchStage.GROUP,
+        winnerId: { not: null },
+        entrantBId: { not: null },
+      },
       include: { games: { orderBy: { gameNumber: "asc" } } },
     }),
   ]);

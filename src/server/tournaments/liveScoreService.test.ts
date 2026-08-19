@@ -7,6 +7,7 @@ import {
   ForbiddenError,
   NoOpponentError,
   AlreadyDecidedError,
+  NotSingleEliminationMatchError,
 } from "./liveScoreService";
 
 async function createClubWithActiveMembers(skillLevels: number[]) {
@@ -141,4 +142,26 @@ describe("awardPoint", () => {
       awardPoint({ matchId: match.id, userId: playerA.userId, side: "A" }),
     ).rejects.toThrow(AlreadyDecidedError);
   }, 120000);
+
+  it("rejects awarding a point on a match belonging to a GROUP_KNOCKOUT tournament", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((m) => m.id),
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 4,
+    });
+
+    await expect(
+      awardPoint({
+        matchId: tournament.matches[0].id,
+        userId: memberships[0].userId,
+        side: "A",
+      }),
+    ).rejects.toThrow(NotSingleEliminationMatchError);
+  });
 });
