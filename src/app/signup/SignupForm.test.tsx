@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import LoginPage from "./page";
+import SignupForm from "./SignupForm";
 
 const push = vi.fn();
 let searchParams = new URLSearchParams();
@@ -16,43 +16,43 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
 });
 
-describe("LoginPage", () => {
-  it("submits credentials and redirects home on success", async () => {
+describe("SignupForm", () => {
+  it("submits the form and redirects home on success", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
-      json: async () => ({ user: { id: "1" } }),
+      json: async () => ({ user: { id: "1", name: "Ana" } }),
     });
 
-    render(<LoginPage />);
+    render(<SignupForm />);
     const user = userEvent.setup();
 
+    await user.type(screen.getByLabelText(/name/i), "Ana");
     await user.type(screen.getByLabelText(/email/i), "ana@example.com");
     await user.type(screen.getByLabelText(/password/i), "password123");
-    await user.click(screen.getByRole("button", { name: /log in/i }));
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
     expect(fetch).toHaveBeenCalledWith(
-      "/api/auth/login",
+      "/api/auth/signup",
       expect.objectContaining({ method: "POST" }),
     );
   });
 
-  it("shows an error message on invalid credentials", async () => {
+  it("shows an error message when signup fails", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: false,
-      json: async () => ({ error: "Invalid email or password" }),
+      json: async () => ({ error: "Email already in use" }),
     });
 
-    render(<LoginPage />);
+    render(<SignupForm />);
     const user = userEvent.setup();
 
+    await user.type(screen.getByLabelText(/name/i), "Ana");
     await user.type(screen.getByLabelText(/email/i), "ana@example.com");
-    await user.type(screen.getByLabelText(/password/i), "wrong");
-    await user.click(screen.getByRole("button", { name: /log in/i }));
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
 
-    expect(
-      await screen.findByText(/invalid email or password/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/email already in use/i)).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -60,27 +60,28 @@ describe("LoginPage", () => {
     searchParams = new URLSearchParams({ next: "/clubs/join" });
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
-      json: async () => ({ user: { id: "1" } }),
+      json: async () => ({ user: { id: "1", name: "Ana" } }),
     });
 
-    render(<LoginPage />);
+    render(<SignupForm />);
     const user = userEvent.setup();
 
+    await user.type(screen.getByLabelText(/name/i), "Ana");
     await user.type(screen.getByLabelText(/email/i), "ana@example.com");
     await user.type(screen.getByLabelText(/password/i), "password123");
-    await user.click(screen.getByRole("button", { name: /log in/i }));
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/clubs/join"));
   });
 
-  it("carries the next param through to the sign up link", () => {
+  it("carries the next param through to the log in link", () => {
     searchParams = new URLSearchParams({ next: "/clubs/join" });
 
-    render(<LoginPage />);
+    render(<SignupForm />);
 
-    expect(screen.getByRole("link", { name: /sign up/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /log in/i })).toHaveAttribute(
       "href",
-      "/signup?next=%2Fclubs%2Fjoin",
+      "/login?next=%2Fclubs%2Fjoin",
     );
   });
 });
