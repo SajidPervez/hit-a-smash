@@ -56,6 +56,46 @@ describe("NewTournamentPage", () => {
     });
   });
 
+  it("includes structure and knockoutCutoff when GROUP_KNOCKOUT is selected", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ tournament: { id: "t-3" } }),
+    });
+
+    render(<NewTournamentPage />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("radio", { name: "GROUP + KNOCKOUT" }));
+    await user.click(screen.getByRole("radio", { name: "8" }));
+    await user.click(screen.getByRole("button", { name: /create tournament/i }));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const [, init] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(JSON.parse(init.body)).toMatchObject({
+      format: "SINGLES",
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 8,
+    });
+  });
+
+  it("omits structure and knockoutCutoff for the default SINGLE_ELIMINATION structure", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ tournament: { id: "t-4" } }),
+    });
+
+    render(<NewTournamentPage />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /create tournament/i }));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const [, init] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const body = JSON.parse(init.body);
+    expect(body.structure).toBeUndefined();
+    expect(body.knockoutCutoff).toBeUndefined();
+  });
+
   it("shows an error message when creation fails", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: false,
