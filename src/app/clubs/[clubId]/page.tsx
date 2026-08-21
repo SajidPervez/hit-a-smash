@@ -2,18 +2,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
-import { listClubsForUser } from "@/server/membership/membershipService";
+import { ensureActiveClub } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
-import ClubSwitcher from "./ClubSwitcher";
-import LogoutButton from "@/app/LogoutButton";
 import PromoteButton from "./PromoteButton";
 import RemoveMemberButton from "./RemoveMemberButton";
 import LeaveClubButton from "./LeaveClubButton";
 import EditSkillLevelForm from "./EditSkillLevelForm";
 import RegenerateInviteCodeButton from "./RegenerateInviteCodeButton";
 import DeleteClubButton from "./DeleteClubButton";
-
-const MIN_ACTIVE_MEMBERS = 4;
 
 export default async function ClubDashboardPage({
   params,
@@ -44,45 +40,17 @@ export default async function ClubDashboardPage({
     redirect(`/onboarding/${myMembership.id}`);
   }
 
-  const [otherClubs, tournaments] = await Promise.all([
-    listClubsForUser(user.id),
-    listTournamentsForClub(club.id),
-  ]);
+  await ensureActiveClub(user.id, club.id);
+
+  const tournaments = await listTournamentsForClub(club.id);
 
   const visibleMembers = club.memberships.filter((m) => m.status !== "REMOVED");
-  const activeCount = visibleMembers.filter((m) => m.status === "ACTIVE").length;
+  const activeTournamentCount = tournaments.filter((t) => t.status === "ACTIVE").length;
 
   return (
     <div className="page-shell">
       <div className="card">
-        <div className="header-row">
-          <h1>{club.name}</h1>
-          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-            {otherClubs.length > 1 && (
-              <ClubSwitcher clubs={otherClubs} currentClubId={club.id} />
-            )}
-            <LogoutButton />
-          </div>
-        </div>
-        {myMembership.role === "ADMIN" && (
-          <div className="invite-code">
-            Invite code: <strong>{club.inviteCode}</strong>
-            <RegenerateInviteCodeButton clubId={club.id} />
-          </div>
-        )}
-        <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-          <Link href="/" className="back-link">
-            ← All your clubs
-          </Link>
-          <Link href={`/clubs/${club.id}/leaderboard`} className="back-link">
-            Leaderboard →
-          </Link>
-        </div>
-        {myMembership.role === "ADMIN" && (
-          <div style={{ marginTop: "0.25rem" }}>
-            <DeleteClubButton clubId={club.id} />
-          </div>
-        )}
+        <h1>{club.name}</h1>
       </div>
 
       <div className="card">
@@ -130,35 +98,32 @@ export default async function ClubDashboardPage({
       </div>
 
       <div className="card">
-        <div className="header-row" style={{ alignItems: "center" }}>
-          <span className="section-label">§02 · TOURNAMENTS</span>
-          {activeCount >= MIN_ACTIVE_MEMBERS ? (
-            <Link href={`/clubs/${club.id}/tournaments/new`} className="button" style={{ padding: "0.45rem 0.75rem" }}>
-              Create tournament
-            </Link>
-          ) : (
-            <span className="muted">
-              {activeCount}/{MIN_ACTIVE_MEMBERS} active members needed
+        <span className="section-label">§02 · CLUB INFO</span>
+        {myMembership.role === "ADMIN" && (
+          <div className="invite-code">
+            Invite code: <strong>{club.inviteCode}</strong>
+            <RegenerateInviteCodeButton clubId={club.id} />
+            <span className="mono" style={{ fontSize: "0.5625rem", color: "rgba(255,255,255,.3)", letterSpacing: "0.04em" }}>
+              ADMIN ONLY
             </span>
-          )}
-        </div>
-        {tournaments.length === 0 ? (
-          <p className="muted">No tournaments yet.</p>
-        ) : (
-          <ul className="member-list">
-            {tournaments.map((t) => (
-              <li key={t.id} className="member-row">
-                <Link href={`/clubs/${club.id}/tournaments/${t.id}`} className="mono" style={{ color: "#fff", fontSize: "0.8125rem", letterSpacing: "0.03em" }}>
-                  {t.format}
-                  {t.teamSize ? ` (teams of ${t.teamSize})` : ""}
-                </Link>
-                <span className={t.status === "ACTIVE" ? "badge badge-success" : "badge"}>
-                  {t.status}
-                </span>
-              </li>
-            ))}
-          </ul>
+          </div>
         )}
+        <div className="stat-row">
+          <div className="stat-tile">
+            <div className="stat-tile-value">{visibleMembers.length}</div>
+            <div className="stat-tile-label">MEMBERS</div>
+          </div>
+          <div className="stat-tile">
+            <div className="stat-tile-value accent">{activeTournamentCount}</div>
+            <div className="stat-tile-label">
+              ACTIVE TOURNAMENT{activeTournamentCount === 1 ? "" : "S"}
+            </div>
+          </div>
+        </div>
+        <Link href={`/clubs/${club.id}/tournaments`} className="back-link">
+          Tournaments →
+        </Link>
+        {myMembership.role === "ADMIN" && <DeleteClubButton clubId={club.id} />}
       </div>
     </div>
   );

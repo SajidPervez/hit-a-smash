@@ -50,7 +50,30 @@ export async function listClubsForUser(userId: string) {
     membershipId: m.id,
     role: m.role,
     status: m.status,
+    skillLevel: m.skillLevel,
   }));
+}
+
+/**
+ * The club nav/home should treat as "current" for a user: their explicitly
+ * chosen active club if they're still a member of it, otherwise their first
+ * club. Returns null if the user has no clubs.
+ */
+export async function getEffectiveActiveClub(
+  userId: string,
+  preferredClubId?: string | null,
+) {
+  const clubs = await listClubsForUser(userId);
+  if (clubs.length === 0) return null;
+  return clubs.find((c) => c.id === preferredClubId) ?? clubs[0];
+}
+
+/** Marks `clubId` as the user's active club if it isn't already. */
+export async function ensureActiveClub(userId: string, clubId: string) {
+  await prisma.user.updateMany({
+    where: { id: userId, activeClubId: { not: clubId } },
+    data: { activeClubId: clubId },
+  });
 }
 
 export async function switchActiveClub(input: {

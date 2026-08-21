@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import type { TournamentFormat } from "@/generated/prisma/enums";
 
 export type LeaderboardRow = {
   membershipId: string;
@@ -13,7 +14,10 @@ export type LeaderboardRow = {
  * (any tournament status — a cancelled tournament's already-recorded results
  * still count) in that club's history. Byes (no real opponent) don't count.
  */
-export async function getClubLeaderboard(clubId: string): Promise<LeaderboardRow[]> {
+export async function getClubLeaderboard(
+  clubId: string,
+  format?: TournamentFormat,
+): Promise<LeaderboardRow[]> {
   const [memberships, decidedMatches] = await Promise.all([
     prisma.membership.findMany({
       where: { clubId, status: { not: "REMOVED" } },
@@ -21,7 +25,7 @@ export async function getClubLeaderboard(clubId: string): Promise<LeaderboardRow
     }),
     prisma.match.findMany({
       where: {
-        tournament: { clubId },
+        tournament: { clubId, ...(format ? { format } : {}) },
         winnerId: { not: null },
         entrantBId: { not: null },
       },

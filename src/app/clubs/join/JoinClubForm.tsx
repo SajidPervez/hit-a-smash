@@ -43,7 +43,7 @@ export default function JoinClubForm() {
     <div className="page-shell">
       <form className="card" onSubmit={handleSubmit}>
         <div>
-          <Link href="/" className="back-link">
+          <Link href="/clubs" className="back-link">
             ← All your clubs
           </Link>
           <h1 style={{ marginTop: "0.5rem" }}>Join a club</h1>

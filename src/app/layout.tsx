@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, JetBrains_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
+import { getEffectiveActiveClub } from "@/server/membership/membershipService";
+import AppNav from "./AppNav";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -25,13 +28,21 @@ export const metadata: Metadata = {
   description: "Badminton club tournaments with skill-balanced pairing",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const user = await getCurrentUserFromCookies();
+  const activeClub = user
+    ? await getEffectiveActiveClub(user.id, user.activeClubId)
+    : null;
+
   return (
     <html
       lang="en"
       className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${inter.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {user && <AppNav activeClubId={activeClub?.id ?? null} />}
+        {children}
+      </body>
     </html>
   );
 }

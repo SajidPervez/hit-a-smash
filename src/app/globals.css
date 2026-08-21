@@ -475,3 +475,171 @@ button:disabled {
 .leaderboard-row.rank-1 {
   color: var(--accent);
 }
+
+/* --- App nav --- */
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 1.5rem;
+  background: #0e0e11;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-nav-tab {
+  padding: 0.9rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.5);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.app-nav-tab:hover {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.app-nav-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.app-nav-logout {
+  margin-left: auto;
+  padding: 0.9rem 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.4);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.app-nav-logout:hover {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.app-nav-logout:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- Tournament / tab list rows --- */
+
+.tournament-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tournament-card.completed {
+  opacity: 0.6;
+}
+
+.tournament-card-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.tab-row {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-link {
+  padding: 0.65rem 0.85rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+
+.tab-link.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.stat-row {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.stat-tile {
+  background: #161618;
+  border-radius: 8px;
+  padding: 0.75rem;
+  text-align: center;
+  flex: 1;
+}
+
+.stat-tile-value {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: #fff;
+}
+
+.stat-tile-value.accent {
+  color: var(--success);
+}
+
+.stat-tile-label {
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  color: rgba(255, 255, 255, 0.4);
+  margin-top: 0.15rem;
+}
+
+.empty-state {
+  border: 1px dashed var(--border-input);
+  border-radius: 8px;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.empty-state-title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.empty-state-subtitle {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.35);
+  margin-top: 0.25rem;
+}
+
+.format-pill {
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 20px;
+  border: 1px solid var(--border-input);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+}
+
+.format-pill.active {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
