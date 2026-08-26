@@ -476,6 +476,99 @@ button:disabled {
   color: var(--accent);
 }
 
+/* --- Auth landing (hero + login split) --- */
+
+.auth-page {
+  flex: 1;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  width: 100%;
+  max-width: 1400px;
+  min-height: 620px;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.auth-hero {
+  padding: 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.25rem;
+  background: radial-gradient(120% 120% at 20% 0%, #171b2c 0%, #0a0a0c 60%);
+  border-right: 1px solid var(--border);
+}
+
+.auth-hero-brand {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.5rem;
+  color: #fff;
+}
+
+.auth-hero-headline {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  line-height: 1.15;
+  color: #fff;
+  max-width: 34rem;
+}
+
+.auth-hero-sub {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  color: var(--muted-body);
+  max-width: 26rem;
+}
+
+.auth-form-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+}
+
+.auth-form-panel .card {
+  border: none;
+  padding: 0;
+  width: 100%;
+  max-width: 380px;
+}
+
+@media (max-width: 860px) {
+  .auth-page {
+    padding: 0;
+  }
+
+  .auth-shell {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    border-radius: 0;
+    border: none;
+  }
+
+  .auth-hero {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 2.5rem 1.5rem;
+  }
+
+  .auth-form-panel {
+    padding: 2rem 1.5rem 3rem;
+  }
+}
+
 /* --- App nav --- */
 
 .app-nav {

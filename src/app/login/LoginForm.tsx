@@ -50,44 +50,56 @@ function LoginFormInner() {
     : "/signup";
 
   return (
-    <div className="page-shell">
-      <form className="card" onSubmit={handleSubmit}>
-        <div>
-          <span className="micro-label">HIT-A-SMASH</span>
-          <h1 style={{ marginTop: "0.375rem" }}>Log in</h1>
+    <div className="auth-page">
+      <div className="auth-shell">
+        <div className="auth-hero">
+          <span className="auth-hero-brand">HIT-A-SMASH</span>
+          <h1 className="auth-hero-headline">
+            Run skill-balanced tournaments your club will actually enjoy.
+          </h1>
+          <p className="auth-hero-sub">
+            Singles, doubles, and team brackets — seeded automatically,
+            scored in real time.
+          </p>
         </div>
 
-        <div className="field">
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+        <div className="auth-form-panel">
+          <form className="card" onSubmit={handleSubmit}>
+            <h1>Log in</h1>
+
+            <div className="field">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            {error && <p className="error-text">{error}</p>}
+
+            <button type="submit" disabled={submitting}>
+              Log in
+            </button>
+            <p className="muted" style={{ textAlign: "center" }}>
+              No account? <Link href={signupHref}>Sign up</Link>
+            </p>
+          </form>
         </div>
-
-        <div className="field">
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-
-        {error && <p className="error-text">{error}</p>}
-
-        <button type="submit" disabled={submitting}>
-          Log in
-        </button>
-        <p className="muted" style={{ textAlign: "center" }}>
-          No account? <Link href={signupHref}>Sign up</Link>
-        </p>
-      </form>
+      </div>
     </div>
   );
 }

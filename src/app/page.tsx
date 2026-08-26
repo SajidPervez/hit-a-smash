@@ -4,31 +4,13 @@ import { listClubsForUser } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
 import LeaderboardPreview from "./LeaderboardPreview";
+import LoginForm from "./login/LoginForm";
 
 export default async function Home() {
   const user = await getCurrentUserFromCookies();
 
   if (!user) {
-    return (
-      <div className="page-shell">
-        <div className="card">
-          <span className="micro-label">HIT-A-SMASH</span>
-          <h1 style={{ marginTop: "0.25rem" }}>Hit-a-Smash</h1>
-          <p className="muted">
-            Run badminton club tournaments — singles, doubles, or team, with
-            balanced pairings based on skill level.
-          </p>
-          <div className="action-row">
-            <Link href="/signup" className="button">
-              Sign up
-            </Link>
-            <Link href="/login" className="button button-secondary">
-              Log in
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <LoginForm />;
   }
 
   const clubs = await listClubsForUser(user.id);
