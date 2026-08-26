@@ -21,8 +21,9 @@ export default function LogoutButton() {
       style={{ fontSize: "0.6875rem", padding: "0.45rem 0.75rem", whiteSpace: "nowrap" }}
       onClick={handleLogout}
       disabled={loggingOut}
+      aria-busy={loggingOut}
     >
-      Log out
+      {loggingOut ? "Logging out…" : "Log out"}
     </button>
   );
 }

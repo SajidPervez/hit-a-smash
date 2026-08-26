@@ -83,8 +83,12 @@ export default function OnboardingPage() {
 
         {error && <p className="error-text">{error}</p>}
 
-        <button type="submit" disabled={submitting || skillLevel === null}>
-          Finish
+        <button
+          type="submit"
+          disabled={submitting || skillLevel === null}
+          aria-busy={submitting}
+        >
+          {submitting ? "Saving…" : "Finish"}
         </button>
       </form>
     </div>

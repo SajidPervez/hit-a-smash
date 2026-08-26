@@ -110,16 +110,22 @@ export default function LiveScoringClient({
         <div className="card">
           {error && <p className="error-text">{error}</p>}
           <div className="action-row">
-            <button type="button" disabled={submitting} onClick={() => awardPoint("A")}>
-              +1 {live.entrantAName}
+            <button
+              type="button"
+              disabled={submitting}
+              aria-busy={submitting}
+              onClick={() => awardPoint("A")}
+            >
+              {submitting ? "Scoring…" : `+1 ${live.entrantAName}`}
             </button>
             <button
               type="button"
               className="button-outline"
               disabled={submitting}
+              aria-busy={submitting}
               onClick={() => awardPoint("B")}
             >
-              +1 {live.entrantBName}
+              {submitting ? "Scoring…" : `+1 ${live.entrantBName}`}
             </button>
           </div>
         </div>

@@ -142,8 +142,8 @@ export default function NewTournamentPage() {
 
         {error && <p className="error-text">{error}</p>}
 
-        <button type="submit" disabled={submitting}>
-          Create tournament
+        <button type="submit" disabled={submitting} aria-busy={submitting}>
+          {submitting ? "Creating…" : "Create tournament"}
         </button>
       </form>
     </div>

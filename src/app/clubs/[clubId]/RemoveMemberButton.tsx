@@ -44,8 +44,9 @@ export default function RemoveMemberButton({
         style={{ borderColor: "var(--danger-border)", color: "var(--danger)" }}
         onClick={handleClick}
         disabled={submitting}
+        aria-busy={submitting}
       >
-        Remove
+        {submitting ? "Removing…" : "Remove"}
       </button>
       {error && <p className="error-text">{error}</p>}
     </span>

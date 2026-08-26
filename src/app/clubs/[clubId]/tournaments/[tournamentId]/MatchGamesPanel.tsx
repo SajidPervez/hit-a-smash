@@ -76,8 +76,13 @@ function GameCorrectionForm({
           required
           className="mono"
         />
-        <button type="submit" disabled={submitting} style={{ whiteSpace: "nowrap" }}>
-          Save correction
+        <button
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+          style={{ whiteSpace: "nowrap" }}
+        >
+          {submitting ? "Saving…" : "Save correction"}
         </button>
       </div>
       {error && <p className="error-text">{error}</p>}
@@ -152,8 +157,13 @@ function RecordGameForm({
           required
           className="mono"
         />
-        <button type="submit" disabled={submitting} style={{ whiteSpace: "nowrap" }}>
-          Save result
+        <button
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+          style={{ whiteSpace: "nowrap" }}
+        >
+          {submitting ? "Saving…" : "Save result"}
         </button>
       </div>
       {error && <p className="error-text">{error}</p>}

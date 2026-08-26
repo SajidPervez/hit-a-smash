@@ -122,8 +122,13 @@ export default function FinalizePanel({ tournamentId }: { tournamentId: string }
 
           {submitError && <p className="error-text">{submitError}</p>}
 
-          <button type="button" disabled={submitting} onClick={handleFinalize}>
-            Finalize tournament
+          <button
+            type="button"
+            disabled={submitting}
+            aria-busy={submitting}
+            onClick={handleFinalize}
+          >
+            {submitting ? "Finalizing…" : "Finalize tournament"}
           </button>
         </>
       )}

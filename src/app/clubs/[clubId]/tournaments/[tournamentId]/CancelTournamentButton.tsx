@@ -54,14 +54,16 @@ export default function CancelTournamentButton({
         className="button-secondary"
         onClick={handleConfirm}
         disabled={submitting}
+        aria-busy={submitting}
       >
-        Confirm cancel
+        {submitting ? "Cancelling…" : "Confirm cancel"}
       </button>
       <button
         type="button"
         className="button-secondary"
         onClick={() => setConfirming(false)}
         disabled={submitting}
+        aria-busy={submitting}
       >
         Never mind
       </button>

@@ -63,8 +63,8 @@ export default function JoinClubForm() {
 
         {error && <p className="error-text">{error}</p>}
 
-        <button type="submit" disabled={submitting}>
-          Join club
+        <button type="submit" disabled={submitting} aria-busy={submitting}>
+          {submitting ? "Joining…" : "Join club"}
         </button>
       </form>
     </div>

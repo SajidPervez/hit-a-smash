@@ -91,8 +91,8 @@ function LoginFormInner() {
 
             {error && <p className="error-text">{error}</p>}
 
-            <button type="submit" disabled={submitting}>
-              Log in
+            <button type="submit" disabled={submitting} aria-busy={submitting}>
+              {submitting ? "Logging in…" : "Log in"}
             </button>
             <p className="muted" style={{ textAlign: "center" }}>
               No account? <Link href={signupHref}>Sign up</Link>

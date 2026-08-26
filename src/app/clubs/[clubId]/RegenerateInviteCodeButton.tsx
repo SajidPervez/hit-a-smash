@@ -40,8 +40,9 @@ export default function RegenerateInviteCodeButton({
         className="button-pill"
         onClick={handleClick}
         disabled={submitting}
+        aria-busy={submitting}
       >
-        Regenerate
+        {submitting ? "Regenerating…" : "Regenerate"}
       </button>
       {error && <p className="error-text">{error}</p>}
     </span>

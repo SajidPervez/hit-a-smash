@@ -50,14 +50,16 @@ export default function DeleteClubButton({ clubId }: { clubId: string }) {
         className="button-secondary"
         onClick={handleConfirm}
         disabled={submitting}
+        aria-busy={submitting}
       >
-        Confirm delete
+        {submitting ? "Deleting…" : "Confirm delete"}
       </button>
       <button
         type="button"
         className="button-secondary"
         onClick={() => setConfirming(false)}
         disabled={submitting}
+        aria-busy={submitting}
       >
         Cancel
       </button>

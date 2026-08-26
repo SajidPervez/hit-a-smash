@@ -36,8 +36,9 @@ export default function LeaveClubButton({ clubId }: { clubId: string }) {
         className="button-secondary"
         onClick={handleClick}
         disabled={submitting}
+        aria-busy={submitting}
       >
-        Leave club
+        {submitting ? "Leaving…" : "Leave club"}
       </button>
       {error && <p className="error-text">{error}</p>}
     </span>

@@ -57,8 +57,8 @@ export default function NewClubPage() {
 
         {error && <p className="error-text">{error}</p>}
 
-        <button type="submit" disabled={submitting}>
-          Create club
+        <button type="submit" disabled={submitting} aria-busy={submitting}>
+          {submitting ? "Creating…" : "Create club"}
         </button>
       </form>
     </div>

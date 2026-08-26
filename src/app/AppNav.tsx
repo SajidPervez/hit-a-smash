@@ -54,8 +54,9 @@ export default function AppNav({ activeClubId }: { activeClubId: string | null }
         className="app-nav-logout"
         onClick={handleLogout}
         disabled={loggingOut}
+        aria-busy={loggingOut}
       >
-        LOG OUT
+        {loggingOut ? "LOGGING OUT…" : "LOG OUT"}
       </button>
     </nav>
   );

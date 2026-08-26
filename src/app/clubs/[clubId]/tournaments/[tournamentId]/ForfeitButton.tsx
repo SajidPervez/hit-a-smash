@@ -76,14 +76,16 @@ export default function ForfeitButton({
         className="button-secondary"
         onClick={handleConfirm}
         disabled={submitting}
+        aria-busy={submitting}
       >
-        Confirm forfeit
+        {submitting ? "Forfeiting…" : "Confirm forfeit"}
       </button>
       <button
         type="button"
         className="button-secondary"
         onClick={() => setConfirming(false)}
         disabled={submitting}
+        aria-busy={submitting}
       >
         Never mind
       </button>

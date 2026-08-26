@@ -58,8 +58,8 @@ export default function EditSkillLevelForm({
           </option>
         ))}
       </select>
-      <button type="submit" disabled={submitting}>
-        Save
+      <button type="submit" disabled={submitting} aria-busy={submitting}>
+        {submitting ? "Saving…" : "Save"}
       </button>
       {error && <p className="error-text">{error}</p>}
     </form>

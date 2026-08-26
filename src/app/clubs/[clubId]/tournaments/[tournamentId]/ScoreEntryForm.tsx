@@ -73,8 +73,17 @@ export default function ScoreEntryForm({
           required
           className="mono"
         />
-        <button type="submit" disabled={submitting} style={{ whiteSpace: "nowrap" }}>
-          {mode === "correct" ? "Save correction" : "Save result"}
+        <button
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+          style={{ whiteSpace: "nowrap" }}
+        >
+          {submitting
+            ? "Saving…"
+            : mode === "correct"
+              ? "Save correction"
+              : "Save result"}
         </button>
       </div>
       {error && <p className="error-text">{error}</p>}

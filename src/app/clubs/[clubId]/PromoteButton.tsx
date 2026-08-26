@@ -43,8 +43,9 @@ export default function PromoteButton({
         className="button-pill"
         onClick={handleClick}
         disabled={submitting}
+        aria-busy={submitting}
       >
-        Promote
+        {submitting ? "Promoting…" : "Promote"}
       </button>
       {error && <p className="error-text">{error}</p>}
     </span>

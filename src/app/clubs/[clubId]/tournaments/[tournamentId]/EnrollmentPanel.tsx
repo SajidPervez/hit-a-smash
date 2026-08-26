@@ -96,9 +96,16 @@ export default function EnrollmentPanel({
                   type="button"
                   className="button-secondary"
                   disabled={pendingId === e.membershipId}
+                  aria-busy={pendingId === e.membershipId}
                   onClick={() => unenroll(e.membershipId)}
                 >
-                  {e.membershipId === currentMembershipId ? "Unenroll" : "Remove"}
+                  {pendingId === e.membershipId
+                    ? e.membershipId === currentMembershipId
+                      ? "Unenrolling…"
+                      : "Removing…"
+                    : e.membershipId === currentMembershipId
+                      ? "Unenroll"
+                      : "Remove"}
                 </button>
               )}
             </div>
@@ -110,9 +117,10 @@ export default function EnrollmentPanel({
         <button
           type="button"
           disabled={pendingId === "self"}
+          aria-busy={pendingId === "self"}
           onClick={() => enroll()}
         >
-          Enroll me
+          {pendingId === "self" ? "Enrolling…" : "Enroll me"}
         </button>
       )}
 
@@ -127,9 +135,10 @@ export default function EnrollmentPanel({
                   type="button"
                   className="button-secondary"
                   disabled={pendingId === m.membershipId}
+                  aria-busy={pendingId === m.membershipId}
                   onClick={() => enroll(m.membershipId)}
                 >
-                  Enroll
+                  {pendingId === m.membershipId ? "Enrolling…" : "Enroll"}
                 </button>
               </div>
             ))}
