@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+
 export default function RemoveMemberButton({
   clubId,
   membershipId,
@@ -37,17 +39,18 @@ export default function RemoveMemberButton({
   }
 
   return (
-    <span>
-      <button
+    <span className="inline-flex items-center gap-2">
+      <Button
         type="button"
-        className="button-pill"
-        style={{ borderColor: "var(--danger-border)", color: "var(--danger)" }}
+        variant="outline"
+        size="pill"
+        className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
         onClick={handleClick}
         disabled={submitting}
         aria-busy={submitting}
       >
         {submitting ? "Removing…" : "Remove"}
-      </button>
+      </Button>
       {error && <p className="error-text">{error}</p>}
     </span>
   );

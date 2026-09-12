@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+
 export default function LogoutButton() {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -15,15 +17,16 @@ export default function LogoutButton() {
   }
 
   return (
-    <button
+    <Button
       type="button"
-      className="button-secondary mono"
-      style={{ fontSize: "0.6875rem", padding: "0.45rem 0.75rem", whiteSpace: "nowrap" }}
+      variant="outline"
+      size="sm"
+      className="font-mono whitespace-nowrap"
       onClick={handleLogout}
       disabled={loggingOut}
       aria-busy={loggingOut}
     >
       {loggingOut ? "Logging out…" : "Log out"}
-    </button>
+    </Button>
   );
 }

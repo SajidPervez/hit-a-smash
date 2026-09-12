@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+
 export default function EditSkillLevelForm({
   membershipId,
   currentSkillLevel,
@@ -40,17 +43,15 @@ export default function EditSkillLevelForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
-    >
-      <label htmlFor={`skillLevel-${membershipId}`} className="muted">
+    <form onSubmit={handleSubmit} className="flex items-center gap-2">
+      <Label htmlFor={`skillLevel-${membershipId}`} className="muted font-normal">
         Skill level
-      </label>
+      </Label>
       <select
         id={`skillLevel-${membershipId}`}
         value={skillLevel}
         onChange={(e) => setSkillLevel(Number(e.target.value))}
+        className="border-input bg-transparent h-9 rounded-md border px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
       >
         {[1, 2, 3, 4, 5].map((level) => (
           <option key={level} value={level}>
@@ -58,9 +59,9 @@ export default function EditSkillLevelForm({
           </option>
         ))}
       </select>
-      <button type="submit" disabled={submitting} aria-busy={submitting}>
+      <Button type="submit" size="sm" disabled={submitting} aria-busy={submitting}>
         {submitting ? "Saving…" : "Save"}
-      </button>
+      </Button>
       {error && <p className="error-text">{error}</p>}
     </form>
   );

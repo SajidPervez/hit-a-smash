@@ -4,6 +4,16 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
 export default function LoginForm() {
   return (
     <Suspense fallback={null}>
@@ -64,40 +74,45 @@ function LoginFormInner() {
         </div>
 
         <div className="auth-form-panel">
-          <form className="card" onSubmit={handleSubmit}>
-            <h1>Log in</h1>
+          <Card className="w-full max-w-[380px] border-none p-0 shadow-none">
+            <CardHeader className="px-0">
+              <CardTitle className="text-xl">Log in</CardTitle>
+            </CardHeader>
+            <CardContent className="px-0">
+              <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
 
-            <div className="field">
-              <label htmlFor="email">Email</label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
 
-            <div className="field">
-              <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
+                {error && <p className="error-text">{error}</p>}
 
-            {error && <p className="error-text">{error}</p>}
-
-            <button type="submit" disabled={submitting} aria-busy={submitting}>
-              {submitting ? "Logging in…" : "Log in"}
-            </button>
-            <p className="muted" style={{ textAlign: "center" }}>
-              No account? <Link href={signupHref}>Sign up</Link>
-            </p>
-          </form>
+                <Button type="submit" disabled={submitting} aria-busy={submitting}>
+                  {submitting ? "Logging in…" : "Log in"}
+                </Button>
+                <p className="muted text-center">
+                  No account? <Link href={signupHref}>Sign up</Link>
+                </p>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

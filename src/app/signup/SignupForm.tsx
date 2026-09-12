@@ -4,6 +4,16 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
 export default function SignupForm() {
   return (
     <Suspense fallback={null}>
@@ -50,54 +60,57 @@ function SignupFormInner() {
 
   return (
     <div className="page-shell">
-      <form className="card" onSubmit={handleSubmit}>
-        <div>
+      <Card>
+        <CardHeader>
           <span className="micro-label">HIT-A-SMASH</span>
-          <h1 style={{ marginTop: "0.375rem" }}>Sign up</h1>
-        </div>
+          <CardTitle className="mt-1.5 text-xl">Sign up</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="name">Name</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
 
-        <div className="field">
-          <label htmlFor="name">Name</label>
-          <input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
 
-        <div className="field">
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+              />
+            </div>
 
-        <div className="field">
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-          />
-        </div>
+            {error && <p className="error-text">{error}</p>}
 
-        {error && <p className="error-text">{error}</p>}
-
-        <button type="submit" disabled={submitting} aria-busy={submitting}>
-          {submitting ? "Signing up…" : "Sign up"}
-        </button>
-        <p className="muted" style={{ textAlign: "center" }}>
-          Already have an account? <Link href={loginHref}>Log in</Link>
-        </p>
-      </form>
+            <Button type="submit" disabled={submitting} aria-busy={submitting}>
+              {submitting ? "Signing up…" : "Sign up"}
+            </Button>
+            <p className="muted text-center">
+              Already have an account? <Link href={loginHref}>Log in</Link>
+            </p>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }

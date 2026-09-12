@@ -4,6 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
 export default function JoinClubForm() {
   const router = useRouter();
   const [inviteCode, setInviteCode] = useState("");
@@ -41,32 +51,34 @@ export default function JoinClubForm() {
 
   return (
     <div className="page-shell">
-      <form className="card" onSubmit={handleSubmit}>
-        <div>
+      <Card>
+        <CardHeader>
           <Link href="/clubs" className="back-link">
             ← All your clubs
           </Link>
-          <h1 style={{ marginTop: "0.5rem" }}>Join a club</h1>
-        </div>
+          <CardTitle className="mt-2 text-xl">Join a club</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="inviteCode">Invite code</Label>
+              <Input
+                id="inviteCode"
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+                className="font-mono text-[0.9375rem] tracking-[0.1em]"
+                required
+              />
+            </div>
 
-        <div className="field">
-          <label htmlFor="inviteCode">Invite code</label>
-          <input
-            id="inviteCode"
-            value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-            className="mono"
-            style={{ fontSize: "0.9375rem", letterSpacing: "0.1em" }}
-            required
-          />
-        </div>
+            {error && <p className="error-text">{error}</p>}
 
-        {error && <p className="error-text">{error}</p>}
-
-        <button type="submit" disabled={submitting} aria-busy={submitting}>
-          {submitting ? "Joining…" : "Join club"}
-        </button>
-      </form>
+            <Button type="submit" disabled={submitting} aria-busy={submitting}>
+              {submitting ? "Joining…" : "Join club"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }

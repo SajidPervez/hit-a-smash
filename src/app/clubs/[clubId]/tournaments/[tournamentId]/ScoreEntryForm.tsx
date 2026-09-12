@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
 export default function ScoreEntryForm({
   matchId,
   entrantAName,
@@ -49,9 +52,9 @@ export default function ScoreEntryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
       <div className="score-entry-row">
-        <input
+        <Input
           id={`scoreA-${matchId}-${mode}`}
           aria-label={entrantAName}
           type="number"
@@ -60,9 +63,9 @@ export default function ScoreEntryForm({
           value={scoreA}
           onChange={(e) => setScoreA(e.target.value)}
           required
-          className="mono"
+          className="font-mono"
         />
-        <input
+        <Input
           id={`scoreB-${matchId}-${mode}`}
           aria-label={entrantBName}
           type="number"
@@ -71,20 +74,20 @@ export default function ScoreEntryForm({
           value={scoreB}
           onChange={(e) => setScoreB(e.target.value)}
           required
-          className="mono"
+          className="font-mono"
         />
-        <button
+        <Button
           type="submit"
           disabled={submitting}
           aria-busy={submitting}
-          style={{ whiteSpace: "nowrap" }}
+          className="whitespace-nowrap"
         >
           {submitting
             ? "Saving…"
             : mode === "correct"
               ? "Save correction"
               : "Save result"}
-        </button>
+        </Button>
       </div>
       {error && <p className="error-text">{error}</p>}
     </form>

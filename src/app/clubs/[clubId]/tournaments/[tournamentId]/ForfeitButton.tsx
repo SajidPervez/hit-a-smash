@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+
 export default function ForfeitButton({
   matchId,
   entrantAId,
@@ -52,43 +54,44 @@ export default function ForfeitButton({
           aria-label="Forfeiting entrant"
           value={forfeitingEntrantId}
           onChange={(e) => setForfeitingEntrantId(e.target.value)}
+          className="border-input bg-transparent h-9 flex-1 min-w-0 rounded-md border px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
         >
           <option value={entrantAId}>{entrantAName}</option>
           <option value={entrantBId}>{entrantBName}</option>
         </select>
-        <button
+        <Button
           type="button"
-          className="button-secondary"
+          variant="outline"
           onClick={() => setConfirming(true)}
-          style={{ whiteSpace: "nowrap" }}
+          className="whitespace-nowrap"
         >
           Forfeit
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
-    <span>
+    <span className="inline-flex items-center gap-2">
       <span className="muted">Are you sure? </span>
-      <button
+      <Button
         type="button"
-        className="button-secondary"
+        variant="destructive"
         onClick={handleConfirm}
         disabled={submitting}
         aria-busy={submitting}
       >
         {submitting ? "Forfeiting…" : "Confirm forfeit"}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="button-secondary"
+        variant="outline"
         onClick={() => setConfirming(false)}
         disabled={submitting}
         aria-busy={submitting}
       >
         Never mind
-      </button>
+      </Button>
       {error && <p className="error-text">{error}</p>}
     </span>
   );
