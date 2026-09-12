@@ -1,3 +1,6 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
 :root {
   --background: #0a0a0c;
   --foreground: #ffffff;
@@ -20,6 +23,53 @@
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --font-heading: var(--font-space-grotesk), var(--font-sans);
+
+  /* --- shadcn/ui theme tokens, mapped onto the palette above --- */
+  --radius: 0.5rem;
+  --card: var(--card-bg);
+  --card-foreground: var(--foreground);
+  --popover: #16161a;
+  --popover-foreground: var(--foreground);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-ink);
+  --secondary: #1a1a1f;
+  --secondary-foreground: var(--foreground);
+  --muted-bg: #1a1a1f;
+  --muted-foreground: var(--muted);
+  --accent-bg: #1a1a1f;
+  --accent-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--accent-ink);
+  --input: var(--border-input);
+  --ring: var(--accent);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted-bg);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-bg);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border-input);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
 html {
@@ -672,7 +722,6 @@ button:disabled {
     flex: 0 0 auto;
   }
 }
-
 /* --- Tournament / tab list rows --- */
 
 .tournament-card {

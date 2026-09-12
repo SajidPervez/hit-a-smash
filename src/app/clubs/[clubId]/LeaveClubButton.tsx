@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+
 export default function LeaveClubButton({ clubId }: { clubId: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -30,16 +32,16 @@ export default function LeaveClubButton({ clubId }: { clubId: string }) {
   }
 
   return (
-    <span>
-      <button
+    <span className="inline-flex items-center gap-2">
+      <Button
         type="button"
-        className="button-secondary"
+        variant="outline"
         onClick={handleClick}
         disabled={submitting}
         aria-busy={submitting}
       >
         {submitting ? "Leaving…" : "Leave club"}
-      </button>
+      </Button>
       {error && <p className="error-text">{error}</p>}
     </span>
   );

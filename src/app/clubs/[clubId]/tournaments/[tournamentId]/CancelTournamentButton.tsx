@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+
 export default function CancelTournamentButton({
   tournamentId,
   label = "Cancel tournament",
@@ -43,22 +45,22 @@ export default function CancelTournamentButton({
 
   if (!confirming) {
     return (
-      <button
+      <Button
         type="button"
-        className="button-secondary"
+        variant="outline"
         onClick={() => setConfirming(true)}
       >
         {label}
-      </button>
+      </Button>
     );
   }
 
   return (
-    <span>
+    <span className="inline-flex items-center gap-2">
       <span className="muted">Are you sure? </span>
-      <button
+      <Button
         type="button"
-        className="button-secondary"
+        variant="destructive"
         onClick={handleConfirm}
         disabled={submitting}
         aria-busy={submitting}
@@ -70,16 +72,16 @@ export default function CancelTournamentButton({
           : isArchive
             ? "Confirm archive"
             : "Confirm cancel"}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="button-secondary"
+        variant="outline"
         onClick={() => setConfirming(false)}
         disabled={submitting}
         aria-busy={submitting}
       >
         Never mind
-      </button>
+      </Button>
       {error && <p className="error-text">{error}</p>}
     </span>
   );

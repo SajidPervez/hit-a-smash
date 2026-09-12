@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+
 export default function PromoteButton({
   clubId,
   membershipId,
@@ -37,16 +39,17 @@ export default function PromoteButton({
   }
 
   return (
-    <span>
-      <button
+    <span className="inline-flex items-center gap-2">
+      <Button
         type="button"
-        className="button-pill"
+        variant="outline"
+        size="pill"
         onClick={handleClick}
         disabled={submitting}
         aria-busy={submitting}
       >
         {submitting ? "Promoting…" : "Promote"}
-      </button>
+      </Button>
       {error && <p className="error-text">{error}</p>}
     </span>
   );

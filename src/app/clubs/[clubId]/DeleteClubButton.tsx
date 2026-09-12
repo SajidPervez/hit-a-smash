@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+
 export default function DeleteClubButton({ clubId }: { clubId: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -32,37 +34,37 @@ export default function DeleteClubButton({ clubId }: { clubId: string }) {
 
   if (!confirming) {
     return (
-      <button
+      <Button
         type="button"
-        className="button-secondary"
+        variant="outline"
         onClick={() => setConfirming(true)}
       >
         Delete club
-      </button>
+      </Button>
     );
   }
 
   return (
-    <span>
+    <span className="inline-flex items-center gap-2">
       <span className="muted">Are you sure? </span>
-      <button
+      <Button
         type="button"
-        className="button-secondary"
+        variant="destructive"
         onClick={handleConfirm}
         disabled={submitting}
         aria-busy={submitting}
       >
         {submitting ? "Deleting…" : "Confirm delete"}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="button-secondary"
+        variant="outline"
         onClick={() => setConfirming(false)}
         disabled={submitting}
         aria-busy={submitting}
       >
         Cancel
-      </button>
+      </Button>
       {error && <p className="error-text">{error}</p>}
     </span>
   );
