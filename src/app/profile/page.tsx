@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
+import EditSkillLevelForm from "../clubs/[clubId]/EditSkillLevelForm";
 
 export default async function ProfilePage() {
   const user = await getCurrentUserFromCookies();
@@ -31,12 +32,23 @@ export default async function ProfilePage() {
         ) : (
           <ul className="member-list">
             {clubs.map((club) => (
-              <li key={club.id} className="member-row">
-                <span style={{ color: "#fff", fontWeight: 600 }}>{club.name}</span>
-                <span className={club.role === "ADMIN" ? "badge badge-accent" : "badge"}>
-                  {club.role} · {club.status}
-                  {club.skillLevel ? ` · skill ${club.skillLevel}` : ""}
-                </span>
+              <li key={club.id} className="member-row profile-membership-row">
+                <div className="profile-membership-main">
+                  <span style={{ color: "#fff", fontWeight: 600 }}>{club.name}</span>
+                  <span className={club.role === "ADMIN" ? "badge badge-accent" : "badge"}>
+                    {club.role} · {club.status}
+                    {club.skillLevel ? ` · skill ${club.skillLevel}` : ""}
+                  </span>
+                </div>
+                {club.status === "ACTIVE" && (
+                  <details className="profile-skill-editor">
+                    <summary>Update skill level</summary>
+                    <EditSkillLevelForm
+                      membershipId={club.membershipId}
+                      currentSkillLevel={club.skillLevel ?? 3}
+                    />
+                  </details>
+                )}
               </li>
             ))}
           </ul>

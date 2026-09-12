@@ -9,8 +9,8 @@ export type PublicUser = {
 };
 
 export class DuplicateEmailError extends Error {
-  constructor(email: string) {
-    super(`Email already in use: ${email}`);
+  constructor() {
+    super("Email already in use");
     this.name = "DuplicateEmailError";
   }
 }
@@ -31,7 +31,8 @@ export async function signUp(input: {
     where: { email: input.email },
   });
   if (existing) {
-    throw new DuplicateEmailError(input.email);
+    await bcrypt.hash(input.password, 10);
+    throw new DuplicateEmailError();
   }
 
   const passwordHash = await bcrypt.hash(input.password, 10);

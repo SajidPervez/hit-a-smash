@@ -1,0 +1,169 @@
+// SQLite schema for local development. Keep models aligned with schema.prisma.
+// SQLite stores enum-backed fields as strings because Prisma SQLite has no enum type.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma-sqlite"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+
+  activeClubId String?
+  activeClub   Club?    @relation(fields: [activeClubId], references: [id])
+
+  memberships Membership[]
+  sessions    Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model AuthAttemptWindow {
+  routeKey    String
+  subjectKey  String
+  windowStart DateTime
+  count       Int      @default(0)
+  expiresAt   DateTime
+
+  @@id([routeKey, subjectKey, windowStart])
+  @@index([expiresAt])
+}
+
+model Club {
+  id         String   @id @default(cuid())
+  name       String
+  inviteCode String   @unique
+  createdAt  DateTime @default(now())
+  deletedAt  DateTime?
+
+  memberships    Membership[]
+  tournaments    Tournament[]
+  activeForUsers User[]
+}
+
+model Membership {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  clubId     String
+  club       Club     @relation(fields: [clubId], references: [id])
+  role       String   @default("MEMBER")
+  status     String   @default("PENDING")
+  skillLevel Int?
+  createdAt  DateTime @default(now())
+
+  entrantMembers EntrantMember[]
+  enrollments    Enrollment[]
+
+  @@unique([userId, clubId])
+}
+
+model Tournament {
+  id             String   @id @default(cuid())
+  title          String   @default("Tournament")
+  clubId         String
+  club           Club     @relation(fields: [clubId], references: [id])
+  format         String
+  teamSize       Int?
+  status         String   @default("ENROLLING")
+  structure      String   @default("SINGLE_ELIMINATION")
+  knockoutCutoff Int?
+  createdAt      DateTime @default(now())
+
+  entrants    Entrant[]
+  matches     Match[]
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id              String   @id @default(cuid())
+  tournamentId    String
+  tournament      Tournament @relation(fields: [tournamentId], references: [id])
+  membershipId    String
+  membership      Membership @relation(fields: [membershipId], references: [id])
+  enrolledByAdmin Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@unique([tournamentId, membershipId])
+}
+
+model Entrant {
+  id           String   @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  avgSkill     Float
+
+  members    EntrantMember[]
+  matchesAsA Match[] @relation("EntrantA")
+  matchesAsB Match[] @relation("EntrantB")
+  wins       Match[] @relation("Winner")
+}
+
+model EntrantMember {
+  id           String   @id @default(cuid())
+  entrantId    String
+  entrant      Entrant  @relation(fields: [entrantId], references: [id])
+  membershipId String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+
+  @@unique([entrantId, membershipId])
+}
+
+model Match {
+  id           String   @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  round        Int
+  stage        String?
+  entrantAId   String
+  entrantA     Entrant  @relation("EntrantA", fields: [entrantAId], references: [id])
+  entrantBId   String?
+  entrantB     Entrant? @relation("EntrantB", fields: [entrantBId], references: [id])
+  winnerId     String?
+  winner       Entrant? @relation("Winner", fields: [winnerId], references: [id])
+  scoreA       Int?
+  scoreB       Int?
+
+  points MatchPoint[]
+  games  Game[]
+}
+
+model Game {
+  id         String @id @default(cuid())
+  matchId    String
+  match      Match  @relation(fields: [matchId], references: [id])
+  gameNumber Int
+  scoreA     Int
+  scoreB     Int
+  winnerSide String
+
+  @@unique([matchId, gameNumber])
+}
+
+model MatchPoint {
+  id        String   @id @default(cuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id])
+  sequence  Int
+  scoredBy  String
+  scoreA    Int
+  scoreB    Int
+  createdAt DateTime @default(now())
+
+  @@unique([matchId, sequence])
+}

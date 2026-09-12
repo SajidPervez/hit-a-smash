@@ -1,0 +1,41 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import AppNav from "./AppNav";
+
+const push = vi.fn();
+let pathname = "/";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => pathname,
+  useRouter: () => ({ push }),
+}));
+
+describe("AppNav", () => {
+  beforeEach(() => {
+    pathname = "/";
+    push.mockClear();
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  it("orders Home, Tournament, Matches, Clubs, and Profile", () => {
+    render(<AppNav activeClubId="club-1" />);
+    const links = screen.getAllByRole("link").map((link) => link.textContent);
+
+    expect(links).toEqual(["HOME", "TOURNAMENT", "MATCHES", "CLUBS", "PROFILE"]);
+    expect(screen.getByRole("link", { name: "TOURNAMENT" })).toHaveAttribute(
+      "href",
+      "/clubs/club-1/tournaments",
+    );
+    expect(screen.getByRole("link", { name: "MATCHES" })).toHaveAttribute(
+      "href",
+      "/matches",
+    );
+  });
+
+  it("marks Matches active for a nested match route", () => {
+    pathname = "/clubs/club-1/tournaments/tournament-1/matches/match-1/live";
+    render(<AppNav activeClubId="club-1" />);
+
+    expect(screen.getByRole("link", { name: "MATCHES" })).toHaveClass("active");
+  });
+});

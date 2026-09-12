@@ -20,17 +20,20 @@ export default function EnrollmentPanel({
   notEnrolled,
   isAdmin,
   currentMembershipId,
+  minimumEnrollmentCount = 4,
 }: {
   tournamentId: string;
   enrolled: EnrolledMember[];
   notEnrolled: ActiveMember[];
   isAdmin: boolean;
   currentMembershipId: string | null;
+  minimumEnrollmentCount?: number;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
-
+  const rosterReady = enrolled.length >= minimumEnrollmentCount;
+  const allActiveMembersEnrolled = notEnrolled.length === 0;
   const iAmEnrolled =
     currentMembershipId !== null &&
     enrolled.some((e) => e.membershipId === currentMembershipId);
@@ -73,9 +76,20 @@ export default function EnrollmentPanel({
     router.refresh();
   }
 
+  function focusFinalizeSection() {
+    document
+      .getElementById("finalize-tournament")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
     <div className="card">
+
       <span className="section-label">§01 · ENROLLMENT</span>
+      <div className="header-row" style={{ marginTop: "0.75rem" }}>
+        <span className="muted">ROSTER</span>
+        <span>{enrolled.length} enrolled</span>
+      </div>
 
       {enrolled.length === 0 ? (
         <p className="muted">No one enrolled yet.</p>
@@ -143,6 +157,40 @@ export default function EnrollmentPanel({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {isAdmin && (
+        <div
+          className="card"
+          style={{
+            marginTop: "1rem",
+            marginBottom: 0,
+            borderColor: rosterReady ? "rgba(126, 147, 255, 0.65)" : undefined,
+          }}
+        >
+          <strong>
+            {rosterReady
+              ? "Next step: review pairings and finalize"
+              : `Next step: enroll at least ${minimumEnrollmentCount} members`}
+          </strong>
+          <p className="muted" style={{ lineHeight: 1.5 }}>
+            {allActiveMembersEnrolled
+              ? "All active club members are enrolled."
+              : "You can stop enrolling when the tournament roster is ready."}{" "}
+            {rosterReady
+              ? "Review the proposed entrants below, adjust them if needed, then finalize the tournament."
+              : `You currently have ${enrolled.length}; the pairing preview will appear once ${minimumEnrollmentCount} members are enrolled.`}
+          </p>
+          {rosterReady && (
+            <a
+              className="button"
+              href="#finalize-tournament"
+              onClick={focusFinalizeSection}
+            >
+              Review pairings ↓
+            </a>
+          )}
         </div>
       )}
 

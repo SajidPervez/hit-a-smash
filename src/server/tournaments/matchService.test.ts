@@ -440,6 +440,30 @@ describe("cancelled tournaments freeze their matches", () => {
       }),
     ).rejects.toThrow(TournamentNotActiveError);
   });
+  it("rejects recording a result once the tournament is paused", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((membership) => membership.id),
+    });
+    await prisma.tournament.update({
+      where: { id: tournament.id },
+      data: { status: "PAUSED" },
+    });
+
+    await expect(
+      recordMatchResult({
+        matchId: tournament.matches[0].id,
+        userId: memberships[0].userId,
+        scoreA: 21,
+        scoreB: 15,
+      }),
+    ).rejects.toThrow(TournamentNotActiveError);
+  });
 });
 
 describe("GROUP_KNOCKOUT matches are rejected by the single-elimination endpoints", () => {

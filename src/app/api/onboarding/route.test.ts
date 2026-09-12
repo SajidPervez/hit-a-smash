@@ -3,6 +3,7 @@ import { POST as createClubRoute } from "../clubs/route";
 import { POST as joinClubRoute } from "../clubs/join/route";
 import { POST as onboard } from "./route";
 import { jsonRequest, signUpAndLogin } from "@/test/requestHelpers";
+import { prisma } from "@/lib/prisma";
 
 async function createPendingMembership() {
   const { token: ownerToken } = await signUpAndLogin();
@@ -54,6 +55,25 @@ describe("POST /api/onboarding", () => {
     );
 
     expect(response.status).toBe(403);
+  });
+  it("returns 403 for a removed membership without reactivating it", async () => {
+    const { membership, joinerToken } = await createPendingMembership();
+    await prisma.membership.update({
+      where: { id: membership.id },
+      data: { status: "REMOVED", skillLevel: null },
+    });
+
+    const response = await onboard(
+      jsonRequest("http://localhost/api/onboarding", {
+        body: { membershipId: membership.id, skillLevel: 4 },
+        token: joinerToken,
+      }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(
+      await prisma.membership.findUnique({ where: { id: membership.id } }),
+    ).toMatchObject({ status: "REMOVED", skillLevel: null });
   });
 
   it("returns 401 when there is no session", async () => {

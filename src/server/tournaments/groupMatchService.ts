@@ -10,6 +10,12 @@ import { canRecordResult, matchWithParticipantsInclude } from "./matchService";
 import { createRoundMatches } from "./tournamentService";
 import { computeGroupStandings, type GroupMatchResult } from "./groupStandings";
 import { seedKnockoutBracket } from "./knockoutSeeding";
+import {
+  isUniqueConstraintConflict,
+  RetryableTransactionConflictError,
+  runSerializableTransaction,
+} from "@/server/db/serializableTransaction";
+
 
 export class MatchNotFoundError extends Error {
   constructor(matchId: string) {
@@ -80,8 +86,7 @@ export class InvalidForfeitError extends Error {
 
 export class TournamentNotActiveError extends Error {
   constructor(tournamentId: string) {
-    super(`Tournament ${tournamentId} was cancelled and its matches are frozen`);
-    this.name = "TournamentNotActiveError";
+    super(`Tournament ${tournamentId} is paused or cancelled and its matches are frozen`);
   }
 }
 
@@ -106,8 +111,11 @@ const matchWithGamesInclude = {
   games: true,
 } as const;
 
-async function loadGroupKnockoutMatch(matchId: string) {
-  const match = await prisma.match.findUnique({
+async function loadGroupKnockoutMatch(
+  matchId: string,
+  db: Pick<typeof prisma, "match"> = prisma,
+) {
+  const match = await db.match.findUnique({
     where: { id: matchId },
     include: matchWithGamesInclude,
   });
@@ -117,7 +125,10 @@ async function loadGroupKnockoutMatch(matchId: string) {
   if (match.tournament.structure !== TournamentStructure.GROUP_KNOCKOUT) {
     throw new NotGroupKnockoutMatchError(matchId);
   }
-  if (match.tournament.status === TournamentStatus.CANCELLED) {
+  if (
+    match.tournament.status === TournamentStatus.CANCELLED ||
+    match.tournament.status === TournamentStatus.PAUSED
+  ) {
     throw new TournamentNotActiveError(match.tournamentId);
   }
   return match;
@@ -137,79 +148,99 @@ function assertValidScore(scoreA: number, scoreB: number) {
  * knockout bracket from the top `knockoutCutoff` ranked entrants, and
  * creates round-1 KNOCKOUT-stage matches. No-op otherwise.
  */
-async function maybeGenerateKnockoutBracket(tournamentId: string) {
-  const groupMatches = await prisma.match.findMany({
+async function maybeGenerateKnockoutBracket(
+  db: Pick<typeof prisma, "match" | "tournament" | "entrant" | "game">,
+  tournamentId: string,
+) {
+  const groupMatches = await db.match.findMany({
     where: { tournamentId, stage: MatchStage.GROUP },
   });
-  if (groupMatches.length === 0 || groupMatches.some((m) => !m.winnerId)) {
+  if (groupMatches.length === 0 || groupMatches.some((match) => !match.winnerId)) {
     return;
   }
 
-  const { standings } = await getGroupStandings(tournamentId);
-  const tournament = await prisma.tournament.findUniqueOrThrow({
+  const targetBracketMatches = await db.match.count({
+    where: { tournamentId, stage: MatchStage.KNOCKOUT },
+  });
+  if (targetBracketMatches > 0) return;
+
+  const { standings } = await getGroupStandings(tournamentId, db);
+  const tournament = await db.tournament.findUniqueOrThrow({
     where: { id: tournamentId },
   });
   const rankedEntrantIds = standings
     .slice(0, tournament.knockoutCutoff!)
-    .map((s) => s.entrantId);
+    .map((standing) => standing.entrantId);
   const pairs = seedKnockoutBracket(rankedEntrantIds);
 
-  await prisma.$transaction(
-    async (tx) => {
-      await createRoundMatches(tx, tournamentId, 1, pairs, MatchStage.KNOCKOUT);
-    },
-    // Mirrors finalizeTournament's generous timeout for this session's
-    // observed Neon latency — up to knockoutCutoff/2 sequential inserts.
-    { timeout: 60000 },
-  );
+  await createRoundMatches(db, tournamentId, 1, pairs, MatchStage.KNOCKOUT);
 }
 
 /**
  * Called after a KNOCKOUT-stage match is decided. If every KNOCKOUT-stage
  * match in `round` now has a winner, either marks the tournament COMPLETED
  * (the Final just finished) or generates the next round pairing the
- * winners. A GROUP_KNOCKOUT bracket is always seeded from a power-of-2
- * knockoutCutoff, so round sizes always halve cleanly — no odd-count/bye
- * handling is needed here, unlike single-elimination's advanceRoundIfComplete.
+ * winners.
  */
-async function maybeAdvanceKnockoutRound(tournamentId: string, round: number) {
-  const roundMatches = await prisma.match.findMany({
+async function maybeAdvanceKnockoutRound(
+  db: Pick<typeof prisma, "match" | "tournament" | "entrant" | "game">,
+  tournamentId: string,
+  round: number,
+) {
+  const roundMatches = await db.match.findMany({
     where: { tournamentId, round, stage: MatchStage.KNOCKOUT },
     orderBy: { id: "asc" },
   });
-  if (roundMatches.some((m) => !m.winnerId)) return;
+  if (roundMatches.some((match) => !match.winnerId)) return;
 
-  const winners = roundMatches.map((m) => m.winnerId!);
+  const winners = roundMatches.map((match) => match.winnerId!);
 
   if (winners.length === 1) {
-    await prisma.tournament.update({
-      where: { id: tournamentId },
+    await db.tournament.updateMany({
+      where: {
+        id: tournamentId,
+        status: { notIn: [TournamentStatus.COMPLETED, TournamentStatus.CANCELLED] },
+      },
       data: { status: TournamentStatus.COMPLETED },
     });
     return;
   }
+
+  const targetRoundMatches = await db.match.count({
+    where: {
+      tournamentId,
+      round: round + 1,
+      stage: MatchStage.KNOCKOUT,
+    },
+  });
+  if (targetRoundMatches > 0) return;
 
   const nextRoundPairs: Array<[string, string | null]> = [];
   for (let i = 0; i < winners.length / 2; i++) {
     nextRoundPairs.push([winners[2 * i], winners[2 * i + 1]]);
   }
 
-  await createRoundMatches(prisma, tournamentId, round + 1, nextRoundPairs, MatchStage.KNOCKOUT);
+  await createRoundMatches(
+    db,
+    tournamentId,
+    round + 1,
+    nextRoundPairs,
+    MatchStage.KNOCKOUT,
+  );
 }
 
 /**
  * Dispatches to the right progression logic after `match`'s winner has
  * just been set, based on which stage it belongs to.
  */
-async function advanceGroupKnockoutTournament(match: {
-  tournamentId: string;
-  round: number;
-  stage: MatchStage | null;
-}) {
+async function advanceGroupKnockoutTournament(
+  db: Pick<typeof prisma, "match" | "tournament" | "entrant" | "game">,
+  match: { tournamentId: string; round: number; stage: MatchStage | null },
+) {
   if (match.stage === MatchStage.GROUP) {
-    await maybeGenerateKnockoutBracket(match.tournamentId);
+    await maybeGenerateKnockoutBracket(db, match.tournamentId);
   } else if (match.stage === MatchStage.KNOCKOUT) {
-    await maybeAdvanceKnockoutRound(match.tournamentId, match.round);
+    await maybeAdvanceKnockoutRound(db, match.tournamentId, match.round);
   }
 }
 
@@ -238,47 +269,78 @@ export async function recordGameResult(input: {
   scoreA: number;
   scoreB: number;
 }) {
-  const match = await loadGroupKnockoutMatch(input.matchId);
-  if (match.winnerId) {
-    throw new AlreadyDecidedError(input.matchId);
-  }
-  if (!match.entrantBId) {
-    throw new NoOpponentError(input.matchId);
-  }
-  if (!(await canRecordResult(input.userId, match))) {
-    throw new ForbiddenError();
-  }
   assertValidScore(input.scoreA, input.scoreB);
 
-  const winnerSide = input.scoreA > input.scoreB ? MatchSide.A : MatchSide.B;
-  const gameNumber = match.games.length + 1;
+  return runSerializableTransaction(
+    async (tx) => {
+      const match = await loadGroupKnockoutMatch(input.matchId, tx);
+      if (match.winnerId) {
+        throw new AlreadyDecidedError(input.matchId);
+      }
+      if (!match.entrantBId) {
+        throw new NoOpponentError(input.matchId);
+      }
+      if (!(await canRecordResult(input.userId, match, tx))) {
+        throw new ForbiddenError();
+      }
 
-  const game = await prisma.game.create({
-    data: {
-      matchId: input.matchId,
-      gameNumber,
-      scoreA: input.scoreA,
-      scoreB: input.scoreB,
-      winnerSide,
+      const winnerSide =
+        input.scoreA > input.scoreB ? MatchSide.A : MatchSide.B;
+      const gameNumber = match.games.length + 1;
+      let game;
+      try {
+        game = await tx.game.create({
+          data: {
+            matchId: input.matchId,
+            gameNumber,
+            scoreA: input.scoreA,
+            scoreB: input.scoreB,
+            winnerSide,
+          },
+        });
+      } catch (error) {
+        if (isUniqueConstraintConflict(error)) {
+          throw new RetryableTransactionConflictError();
+        }
+        throw error;
+      }
+
+      const allGames = [...match.games, game];
+      const aWins = allGames.filter(
+        (record) => record.winnerSide === MatchSide.A,
+      ).length;
+      const bWins = allGames.filter(
+        (record) => record.winnerSide === MatchSide.B,
+      ).length;
+
+      if (aWins !== 2 && bWins !== 2) {
+        return { match, game };
+      }
+
+      const winnerId = aWins === 2 ? match.entrantAId : match.entrantBId;
+      const updatedCount = await tx.match.updateMany({
+        where: { id: input.matchId, winnerId: null },
+        data: { winnerId },
+      });
+      if (updatedCount.count === 0) {
+        const currentMatch = await tx.match.findUnique({
+          where: { id: input.matchId },
+        });
+        if (currentMatch?.winnerId) {
+          throw new AlreadyDecidedError(input.matchId);
+        }
+        throw new MatchNotFoundError(input.matchId);
+      }
+
+      const updatedMatch = await tx.match.findUniqueOrThrow({
+        where: { id: input.matchId },
+        include: matchWithGamesInclude,
+      });
+      await advanceGroupKnockoutTournament(tx, updatedMatch);
+      return { match: updatedMatch, game };
     },
-  });
-
-  const allGames = [...match.games, game];
-  const aWins = allGames.filter((g) => g.winnerSide === MatchSide.A).length;
-  const bWins = allGames.filter((g) => g.winnerSide === MatchSide.B).length;
-
-  let updatedMatch = match;
-  if (aWins === 2 || bWins === 2) {
-    const winnerId = aWins === 2 ? match.entrantAId : match.entrantBId;
-    updatedMatch = await prisma.match.update({
-      where: { id: input.matchId },
-      data: { winnerId },
-      include: matchWithGamesInclude,
-    });
-    await advanceGroupKnockoutTournament(updatedMatch);
-  }
-
-  return { match: updatedMatch, game };
+    { timeout: 60000 },
+  );
 }
 
 /**
@@ -295,48 +357,63 @@ export async function forfeitMatch(input: {
   userId: string;
   forfeitingEntrantId: string;
 }) {
-  const match = await loadGroupKnockoutMatch(input.matchId);
-  if (match.winnerId) {
-    throw new AlreadyDecidedError(input.matchId);
-  }
-  if (!match.entrantBId) {
-    throw new NoOpponentError(input.matchId);
-  }
-  if (!(await canRecordResult(input.userId, match))) {
-    throw new ForbiddenError();
-  }
-  if (
-    input.forfeitingEntrantId !== match.entrantAId &&
-    input.forfeitingEntrantId !== match.entrantBId
-  ) {
-    throw new InvalidForfeitError(input.matchId, input.forfeitingEntrantId);
-  }
+  return runSerializableTransaction(
+    async (tx) => {
+      const match = await loadGroupKnockoutMatch(input.matchId, tx);
+      if (match.winnerId) {
+        throw new AlreadyDecidedError(input.matchId);
+      }
+      if (!match.entrantBId) {
+        throw new NoOpponentError(input.matchId);
+      }
+      if (!(await canRecordResult(input.userId, match, tx))) {
+        throw new ForbiddenError();
+      }
+      if (
+        input.forfeitingEntrantId !== match.entrantAId &&
+        input.forfeitingEntrantId !== match.entrantBId
+      ) {
+        throw new InvalidForfeitError(input.matchId, input.forfeitingEntrantId);
+      }
 
-  const winnerId =
-    input.forfeitingEntrantId === match.entrantAId
-      ? match.entrantBId
-      : match.entrantAId;
+      const winnerId =
+        input.forfeitingEntrantId === match.entrantAId
+          ? match.entrantBId
+          : match.entrantAId;
+      const updatedCount = await tx.match.updateMany({
+        where: { id: input.matchId, winnerId: null },
+        data: { winnerId },
+      });
+      if (updatedCount.count === 0) {
+        const currentMatch = await tx.match.findUnique({
+          where: { id: input.matchId },
+        });
+        if (currentMatch?.winnerId) {
+          throw new AlreadyDecidedError(input.matchId);
+        }
+        throw new MatchNotFoundError(input.matchId);
+      }
 
-  const updatedMatch = await prisma.match.update({
-    where: { id: input.matchId },
-    data: { winnerId },
-    include: matchWithGamesInclude,
-  });
-  await advanceGroupKnockoutTournament(updatedMatch);
-
-  return updatedMatch;
+      const updatedMatch = await tx.match.findUniqueOrThrow({
+        where: { id: input.matchId },
+        include: matchWithGamesInclude,
+      });
+      await advanceGroupKnockoutTournament(tx, updatedMatch);
+      return updatedMatch;
+    },
+    { timeout: 60000 },
+  );
 }
 
 /**
  * Read-only: computes BWF-style standings for a GROUP_KNOCKOUT tournament
- * from its decided GROUP-stage matches so far (knockout-stage results, if
- * any exist yet, are excluded — they're a different competition). Calling
- * this doesn't itself trigger knockout bracket generation; that happens as
- * a side effect of recordGameResult/forfeitMatch once the group stage
- * completes.
+ * from its decided GROUP-stage matches so far.
  */
-export async function getGroupStandings(tournamentId: string) {
-  const tournament = await prisma.tournament.findUnique({
+export async function getGroupStandings(
+  tournamentId: string,
+  db: Pick<typeof prisma, "tournament" | "entrant" | "match"> = prisma,
+) {
+  const tournament = await db.tournament.findUnique({
     where: { id: tournamentId },
   });
   if (!tournament) {
@@ -347,8 +424,8 @@ export async function getGroupStandings(tournamentId: string) {
   }
 
   const [entrants, decidedMatches] = await Promise.all([
-    prisma.entrant.findMany({ where: { tournamentId } }),
-    prisma.match.findMany({
+    db.entrant.findMany({ where: { tournamentId } }),
+    db.match.findMany({
       where: {
         tournamentId,
         stage: MatchStage.GROUP,
@@ -359,16 +436,19 @@ export async function getGroupStandings(tournamentId: string) {
     }),
   ]);
 
-  const results: GroupMatchResult[] = decidedMatches.map((m) => ({
-    entrantAId: m.entrantAId,
-    entrantBId: m.entrantBId!,
-    winnerId: m.winnerId!,
-    games: m.games.map((g) => ({ scoreA: g.scoreA, scoreB: g.scoreB })),
+  const results: GroupMatchResult[] = decidedMatches.map((match) => ({
+    entrantAId: match.entrantAId,
+    entrantBId: match.entrantBId!,
+    winnerId: match.winnerId!,
+    games: match.games.map((game) => ({
+      scoreA: game.scoreA,
+      scoreB: game.scoreB,
+    })),
   }));
 
   return computeGroupStandings({
     tournamentId,
-    entrantIds: entrants.map((e) => e.id),
+    entrantIds: entrants.map((entrant) => entrant.id),
     results,
   });
 }
@@ -398,39 +478,48 @@ export async function correctGameResult(input: {
   scoreA: number;
   scoreB: number;
 }) {
-  const match = await loadGroupKnockoutMatch(input.matchId);
-  const targetGame = match.games.find((g) => g.gameNumber === input.gameNumber);
-  if (!targetGame) {
-    throw new GameNotFoundError(input.matchId, input.gameNumber);
-  }
-  if (!(await canRecordResult(input.userId, match))) {
-    throw new ForbiddenError();
-  }
   assertValidScore(input.scoreA, input.scoreB);
 
-  let downstreamMatchIds: string[] = [];
-  if (match.stage === MatchStage.KNOCKOUT) {
-    const nextRound = await prisma.match.findMany({
-      where: { tournamentId: match.tournamentId, round: match.round + 1, stage: MatchStage.KNOCKOUT },
-    });
-    if (nextRound.some((m) => m.winnerId)) {
-      throw new CorrectionBlockedError(input.matchId);
-    }
-    downstreamMatchIds = nextRound.map((m) => m.id);
-  } else {
-    const knockoutMatches = await prisma.match.findMany({
-      where: { tournamentId: match.tournamentId, stage: MatchStage.KNOCKOUT },
-    });
-    if (knockoutMatches.some((m) => m.winnerId)) {
-      throw new CorrectionBlockedError(input.matchId);
-    }
-    downstreamMatchIds = knockoutMatches.map((m) => m.id);
-  }
-
-  const winnerSide = input.scoreA > input.scoreB ? MatchSide.A : MatchSide.B;
-
-  const updatedMatch = await prisma.$transaction(
+  return runSerializableTransaction(
     async (tx) => {
+      const match = await loadGroupKnockoutMatch(input.matchId, tx);
+      const targetGame = match.games.find(
+        (game) => game.gameNumber === input.gameNumber,
+      );
+      if (!targetGame) {
+        throw new GameNotFoundError(input.matchId, input.gameNumber);
+      }
+      if (!(await canRecordResult(input.userId, match, tx))) {
+        throw new ForbiddenError();
+      }
+
+      let downstreamMatchIds: string[] = [];
+      if (match.stage === MatchStage.KNOCKOUT) {
+        const nextRound = await tx.match.findMany({
+          where: {
+            tournamentId: match.tournamentId,
+            round: match.round + 1,
+            stage: MatchStage.KNOCKOUT,
+          },
+        });
+        if (nextRound.some((nextMatch) => nextMatch.winnerId)) {
+          throw new CorrectionBlockedError(input.matchId);
+        }
+        downstreamMatchIds = nextRound.map((nextMatch) => nextMatch.id);
+      } else {
+        const knockoutMatches = await tx.match.findMany({
+          where: { tournamentId: match.tournamentId, stage: MatchStage.KNOCKOUT },
+        });
+        if (knockoutMatches.some((knockoutMatch) => knockoutMatch.winnerId)) {
+          throw new CorrectionBlockedError(input.matchId);
+        }
+        downstreamMatchIds = knockoutMatches.map(
+          (knockoutMatch) => knockoutMatch.id,
+        );
+      }
+
+      const winnerSide =
+        input.scoreA > input.scoreB ? MatchSide.A : MatchSide.B;
       await deleteMatchesWithGames(tx, downstreamMatchIds);
 
       const correctedGame = await tx.game.update({
@@ -438,26 +527,26 @@ export async function correctGameResult(input: {
         data: { scoreA: input.scoreA, scoreB: input.scoreB, winnerSide },
       });
 
-      const allGames = match.games.map((g) =>
-        g.id === correctedGame.id ? correctedGame : g,
+      const allGames = match.games.map((game) =>
+        game.id === correctedGame.id ? correctedGame : game,
       );
-      const aWins = allGames.filter((g) => g.winnerSide === MatchSide.A).length;
-      const bWins = allGames.filter((g) => g.winnerSide === MatchSide.B).length;
+      const aWins = allGames.filter(
+        (game) => game.winnerSide === MatchSide.A,
+      ).length;
+      const bWins = allGames.filter(
+        (game) => game.winnerSide === MatchSide.B,
+      ).length;
       const winnerId =
         aWins === 2 ? match.entrantAId : bWins === 2 ? match.entrantBId : null;
 
-      return tx.match.update({
+      const updatedMatch = await tx.match.update({
         where: { id: input.matchId },
         data: { winnerId },
         include: matchWithGamesInclude,
       });
+      await advanceGroupKnockoutTournament(tx, updatedMatch);
+      return updatedMatch;
     },
-    // Mirrors finalizeTournament's/maybeGenerateKnockoutBracket's generous
-    // timeout — this can delete and recreate several matches.
     { timeout: 60000 },
   );
-
-  await advanceGroupKnockoutTournament(updatedMatch);
-
-  return updatedMatch;
 }

@@ -102,6 +102,7 @@ function RecordGameForm({
   entrantBName: string;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [scoreA, setScoreA] = useState("");
   const [scoreB, setScoreB] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -131,6 +132,17 @@ function RecordGameForm({
     router.refresh();
   }
 
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="button button-secondary score-entry-trigger"
+        onClick={() => setOpen(true)}
+      >
+        Record game {gameNumber}
+      </button>
+    );
+  }
   return (
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
       <span className="muted" style={{ fontSize: "0.75rem" }}>Game {gameNumber}</span>
@@ -167,6 +179,13 @@ function RecordGameForm({
         </button>
       </div>
       {error && <p className="error-text">{error}</p>}
+      <button
+        type="button"
+        className="button button-secondary"
+        onClick={() => setOpen(false)}
+      >
+        Cancel
+      </button>
     </form>
   );
 }

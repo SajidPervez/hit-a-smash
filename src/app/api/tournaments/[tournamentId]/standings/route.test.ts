@@ -98,4 +98,26 @@ describe("GET /api/tournaments/:tournamentId/standings", () => {
 
     expect(response.status).toBe(401);
   });
+  it("returns 403 to an active member of another club", async () => {
+    const { tournament } = await buildGroupKnockoutTournament();
+    const { user, token } = await signUpAndLogin();
+    await prisma.club.create({
+      data: {
+        name: "Other Club",
+        inviteCode: `OTHER${Math.random()}`,
+        memberships: {
+          create: {
+            userId: user.id,
+            role: "ADMIN",
+            status: "ACTIVE",
+          },
+        },
+      },
+    });
+
+    const { request, context } = standingsRequest(tournament.id, token);
+    const response = await GET(request, context);
+
+    expect(response.status).toBe(403);
+  });
 });

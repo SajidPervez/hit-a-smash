@@ -15,14 +15,16 @@ export default function AppNav({ activeClubId }: { activeClubId: string | null }
 
   const tabs = [
     { key: "home", label: "HOME", href: "/" },
+    { key: "tournaments", label: "TOURNAMENT", href: tournamentsHref },
+    { key: "matches", label: "MATCHES", href: "/matches" },
     { key: "clubs", label: "CLUBS", href: "/clubs" },
-    { key: "tournaments", label: "TOURNAMENTS", href: tournamentsHref },
     { key: "profile", label: "PROFILE", href: "/profile" },
   ];
-
   let current = "home";
   if (pathname.includes("/leaderboard")) {
     current = "home";
+  } else if (pathname === "/matches" || pathname.includes("/matches/")) {
+    current = "matches";
   } else if (pathname.includes("/tournaments")) {
     current = "tournaments";
   } else if (pathname === "/profile") {

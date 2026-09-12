@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { POST as signup } from "../signup/route";
 import { POST as login } from "./route";
+import { prisma } from "@/lib/prisma";
 
 function jsonRequest(url: string, body: unknown) {
   return new Request(url, {
@@ -42,5 +43,58 @@ describe("POST /api/auth/login", () => {
     );
 
     expect(response.status).toBe(401);
+  });
+  it("returns 429 after the email window is exhausted without creating sessions", async () => {
+    await signup(
+      jsonRequest("http://localhost/api/auth/signup", {
+        email: "limited-login@example.com",
+        password: "password123",
+        name: "Limited Login",
+      }),
+    );
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const response = await login(
+        jsonRequest("http://localhost/api/auth/login", {
+          email: "limited-login@example.com",
+          password: "wrong-password",
+        }),
+      );
+      expect(response.status).toBe(401);
+    }
+
+    const beforeSessions = await prisma.session.count();
+    const response = await login(
+      jsonRequest("http://localhost/api/auth/login", {
+        email: "limited-login@example.com",
+        password: "wrong-password",
+      }),
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toMatch(/^\d+$/);
+    expect(await prisma.session.count()).toBe(beforeSessions);
+  });
+
+  it("returns 429 after the IP window is exhausted", async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const response = await login(
+        jsonRequest("http://localhost/api/auth/login", {
+          email: `limited-ip-${attempt}@example.com`,
+          password: "wrong-password",
+        }),
+      );
+      expect(response.status).toBe(401);
+    }
+
+    const response = await login(
+      jsonRequest("http://localhost/api/auth/login", {
+        email: "limited-ip-final@example.com",
+        password: "wrong-password",
+      }),
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toMatch(/^\d+$/);
   });
 });

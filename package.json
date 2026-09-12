@@ -4,18 +4,28 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "postinstall": "prisma generate",
+    "predev": "prisma generate && prisma generate --config prisma.sqlite.config.ts",
+    "dev:sqlite": "DATABASE_URL=file:./dev.db next dev",
+    "predev:sqlite": "prisma generate --config prisma.sqlite.config.ts",
+    "postinstall": "prisma generate && prisma generate --config prisma.sqlite.config.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:seed": "prisma db seed",
+    "db:seed:16": "tsx scripts/seed-16-players.ts",
+    "db:sqlite:push": "prisma db push --config prisma.sqlite.config.ts",
+    "db:seed:sqlite": "prisma db seed --config prisma.sqlite.config.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
+    "@prisma/adapter-better-sqlite3": "^7.10.0",
     "@prisma/adapter-neon": "^7.9.1",
+    "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.9.1",
     "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.11.1",
     "next": "16.3.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -36,6 +46,7 @@
     "eslint-config-next": "16.3.1",
     "jsdom": "^29.1.1",
     "prisma": "^7.9.1",
+    "tsx": "^4.23.13",
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.10"

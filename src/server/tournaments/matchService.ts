@@ -1,11 +1,16 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
 import {
   MembershipRole,
+  MembershipStatus,
   TournamentStatus,
   TournamentStructure,
 } from "@/generated/prisma/enums";
 import { createRoundMatches } from "./tournamentService";
 import { isValidBadmintonScore } from "./scoreValidation";
+import { runSerializableTransaction } from "@/server/db/serializableTransaction";
+
+type MatchDb = Pick<typeof prisma, "membership">;
 
 export class MatchNotFoundError extends Error {
   constructor(matchId: string) {
@@ -57,8 +62,7 @@ export class CorrectionBlockedError extends Error {
 
 export class TournamentNotActiveError extends Error {
   constructor(tournamentId: string) {
-    super(`Tournament ${tournamentId} was cancelled and its matches are frozen`);
-    this.name = "TournamentNotActiveError";
+    super(`Tournament ${tournamentId} is paused or cancelled and its matches are frozen`);
   }
 }
 
@@ -80,23 +84,39 @@ export const matchWithParticipantsInclude = {
 export async function canRecordResult(
   userId: string,
   match: {
-    entrantA: { members: { membership: { userId: string } }[] };
-    entrantB: { members: { membership: { userId: string } }[] } | null;
+    entrantA: {
+      members: { membership: { userId: string; status: MembershipStatus } }[];
+    };
+    entrantB: {
+      members: { membership: { userId: string; status: MembershipStatus } }[];
+    } | null;
     tournament: { clubId: string };
   },
+  db: MatchDb = prisma,
 ): Promise<boolean> {
-  const participantUserIds = [
-    ...match.entrantA.members.map((m) => m.membership.userId),
-    ...(match.entrantB?.members.map((m) => m.membership.userId) ?? []),
+  const participantMemberships = [
+    ...match.entrantA.members.map((m) => m.membership),
+    ...(match.entrantB?.members.map((m) => m.membership) ?? []),
   ];
-  if (participantUserIds.includes(userId)) return true;
+  if (
+    participantMemberships.some(
+      (membership) =>
+        membership.userId === userId &&
+        membership.status === MembershipStatus.ACTIVE,
+    )
+  ) {
+    return true;
+  }
 
-  const adminMembership = await prisma.membership.findUnique({
+  const adminMembership = await db.membership.findUnique({
     where: {
       userId_clubId: { userId, clubId: match.tournament.clubId },
     },
   });
-  return adminMembership?.role === MembershipRole.ADMIN;
+  return (
+    adminMembership?.role === MembershipRole.ADMIN &&
+    adminMembership.status === MembershipStatus.ACTIVE
+  );
 }
 
 export async function recordMatchResult(input: {
@@ -105,39 +125,53 @@ export async function recordMatchResult(input: {
   scoreA: number;
   scoreB: number;
 }) {
-  const match = await prisma.match.findUnique({
-    where: { id: input.matchId },
-    include: matchWithParticipantsInclude,
-  });
-  if (!match) {
-    throw new MatchNotFoundError(input.matchId);
-  }
-  if (match.tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
-    throw new NotSingleEliminationMatchError(input.matchId);
-  }
-  if (match.tournament.status === TournamentStatus.CANCELLED) {
-    throw new TournamentNotActiveError(match.tournamentId);
-  }
-  if (match.winnerId) {
-    throw new AlreadyDecidedError(input.matchId);
-  }
-  if (!(await canRecordResult(input.userId, match))) {
-    throw new ForbiddenError();
-  }
   assertValidScore(input.scoreA, input.scoreB);
 
-  const winnerId =
-    input.scoreA > input.scoreB ? match.entrantAId : match.entrantBId!;
+  return runSerializableTransaction(async (tx) => {
+    const match = await tx.match.findUnique({
+      where: { id: input.matchId },
+      include: matchWithParticipantsInclude,
+    });
+    if (!match) {
+      throw new MatchNotFoundError(input.matchId);
+    }
+    if (match.tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
+      throw new NotSingleEliminationMatchError(input.matchId);
+    }
+    if (
+      match.tournament.status === TournamentStatus.CANCELLED ||
+      match.tournament.status === TournamentStatus.PAUSED
+    ) {
+      throw new TournamentNotActiveError(match.tournamentId);
+    }
+    if (match.winnerId) {
+      throw new AlreadyDecidedError(input.matchId);
+    }
+    if (!(await canRecordResult(input.userId, match, tx))) {
+      throw new ForbiddenError();
+    }
 
-  const updated = await prisma.match.update({
-    where: { id: input.matchId },
-    data: { scoreA: input.scoreA, scoreB: input.scoreB, winnerId },
+    const winnerId =
+      input.scoreA > input.scoreB ? match.entrantAId : match.entrantBId!;
+    const updatedCount = await tx.match.updateMany({
+      where: { id: input.matchId, winnerId: null },
+      data: { scoreA: input.scoreA, scoreB: input.scoreB, winnerId },
+    });
+    if (updatedCount.count === 0) {
+      const decidedMatch = await tx.match.findUnique({
+        where: { id: input.matchId },
+      });
+      if (decidedMatch?.winnerId) {
+        throw new AlreadyDecidedError(input.matchId);
+      }
+      throw new MatchNotFoundError(input.matchId);
+    }
+
+    await advanceRoundIfComplete(tx, match.tournamentId, match.round);
+    return tx.match.findUniqueOrThrow({ where: { id: input.matchId } });
   });
-
-  await advanceRoundIfComplete(match.tournamentId, match.round);
-
-  return updated;
 }
+
 
 function assertValidScore(scoreA: number, scoreB: number) {
   const winnerScore = Math.max(scoreA, scoreB);
@@ -160,50 +194,63 @@ export async function correctMatchResult(input: {
   scoreA: number;
   scoreB: number;
 }) {
-  const match = await prisma.match.findUnique({
-    where: { id: input.matchId },
-    include: matchWithParticipantsInclude,
-  });
-  if (!match) {
-    throw new MatchNotFoundError(input.matchId);
-  }
-  if (match.tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
-    throw new NotSingleEliminationMatchError(input.matchId);
-  }
-  if (match.tournament.status === TournamentStatus.CANCELLED) {
-    throw new TournamentNotActiveError(match.tournamentId);
-  }
-  if (!match.winnerId) {
-    throw new NotDecidedYetError(input.matchId);
-  }
-  if (!(await canRecordResult(input.userId, match))) {
-    throw new ForbiddenError();
-  }
   assertValidScore(input.scoreA, input.scoreB);
 
-  const nextRoundMatches = await prisma.match.findMany({
-    where: { tournamentId: match.tournamentId, round: match.round + 1 },
-  });
-  if (nextRoundMatches.some((m) => m.winnerId)) {
-    throw new CorrectionBlockedError(input.matchId);
-  }
-  if (nextRoundMatches.length > 0) {
-    await prisma.match.deleteMany({
-      where: { id: { in: nextRoundMatches.map((m) => m.id) } },
+  return runSerializableTransaction(async (tx) => {
+    const match = await tx.match.findUnique({
+      where: { id: input.matchId },
+      include: matchWithParticipantsInclude,
     });
-  }
+    if (!match) {
+      throw new MatchNotFoundError(input.matchId);
+    }
+    if (match.tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
+      throw new NotSingleEliminationMatchError(input.matchId);
+    }
+    if (
+      match.tournament.status === TournamentStatus.CANCELLED ||
+      match.tournament.status === TournamentStatus.PAUSED
+    ) {
+      throw new TournamentNotActiveError(match.tournamentId);
+    }
+    if (!match.winnerId) {
+      throw new NotDecidedYetError(input.matchId);
+    }
+    if (!(await canRecordResult(input.userId, match, tx))) {
+      throw new ForbiddenError();
+    }
 
-  const winnerId =
-    input.scoreA > input.scoreB ? match.entrantAId : match.entrantBId!;
+    const nextRoundMatches = await tx.match.findMany({
+      where: { tournamentId: match.tournamentId, round: match.round + 1 },
+    });
+    if (nextRoundMatches.some((nextMatch) => nextMatch.winnerId)) {
+      throw new CorrectionBlockedError(input.matchId);
+    }
+    if (nextRoundMatches.length > 0) {
+      await tx.match.deleteMany({
+        where: { id: { in: nextRoundMatches.map((nextMatch) => nextMatch.id) } },
+      });
+    }
 
-  const updated = await prisma.match.update({
-    where: { id: input.matchId },
-    data: { scoreA: input.scoreA, scoreB: input.scoreB, winnerId },
+    const winnerId =
+      input.scoreA > input.scoreB ? match.entrantAId : match.entrantBId!;
+    const updatedCount = await tx.match.updateMany({
+      where: { id: input.matchId, winnerId: { not: null } },
+      data: { scoreA: input.scoreA, scoreB: input.scoreB, winnerId },
+    });
+    if (updatedCount.count === 0) {
+      const currentMatch = await tx.match.findUnique({
+        where: { id: input.matchId },
+      });
+      if (!currentMatch) {
+        throw new MatchNotFoundError(input.matchId);
+      }
+      throw new NotDecidedYetError(input.matchId);
+    }
+
+    await advanceRoundIfComplete(tx, match.tournamentId, match.round);
+    return tx.match.findUniqueOrThrow({ where: { id: input.matchId } });
   });
-
-  await advanceRoundIfComplete(match.tournamentId, match.round);
-
-  return updated;
 }
 
 /**
@@ -211,22 +258,34 @@ export async function correctMatchResult(input: {
  * pairing winners in bracket order (odd count -> trailing bye), or, if
  * only one winner remains, marks the tournament COMPLETED.
  */
-async function advanceRoundIfComplete(tournamentId: string, round: number) {
-  const roundMatches = await prisma.match.findMany({
+async function advanceRoundIfComplete(
+  tx: Prisma.TransactionClient,
+  tournamentId: string,
+  round: number,
+) {
+  const roundMatches = await tx.match.findMany({
     where: { tournamentId, round },
     orderBy: { id: "asc" },
   });
-  if (roundMatches.some((m) => !m.winnerId)) return;
+  if (roundMatches.some((match) => !match.winnerId)) return;
 
-  const winners = roundMatches.map((m) => m.winnerId!);
+  const winners = roundMatches.map((match) => match.winnerId!);
 
   if (winners.length === 1) {
-    await prisma.tournament.update({
-      where: { id: tournamentId },
+    await tx.tournament.updateMany({
+      where: {
+        id: tournamentId,
+        status: { notIn: [TournamentStatus.COMPLETED, TournamentStatus.CANCELLED] },
+      },
       data: { status: TournamentStatus.COMPLETED },
     });
     return;
   }
+
+  const targetRoundMatches = await tx.match.count({
+    where: { tournamentId, round: round + 1 },
+  });
+  if (targetRoundMatches > 0) return;
 
   const nextRoundPairs: Array<[string, string | null]> = [];
   for (let i = 0; i < Math.floor(winners.length / 2); i++) {
@@ -236,5 +295,5 @@ async function advanceRoundIfComplete(tournamentId: string, round: number) {
     nextRoundPairs.push([winners[winners.length - 1], null]);
   }
 
-  await createRoundMatches(prisma, tournamentId, round + 1, nextRoundPairs);
+  await createRoundMatches(tx, tournamentId, round + 1, nextRoundPairs);
 }

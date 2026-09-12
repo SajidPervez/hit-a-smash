@@ -10,6 +10,7 @@ import {
 import { InvalidTeamSizeError } from "@/server/tournaments/pairingEngine";
 
 const createTournamentSchema = z.object({
+  title: z.string().trim().min(1).max(100).optional(),
   format: z.enum(["SINGLES", "DOUBLES", "TEAM"]),
   teamSize: z.number().int().min(2).optional(),
   structure: z.enum(["SINGLE_ELIMINATION", "GROUP_KNOCKOUT"]).optional(),
@@ -35,6 +36,7 @@ export async function POST(
     const tournament = await createTournament({
       clubId,
       requestedByUserId: user.id,
+      title: parsed.data.title,
       format: parsed.data.format,
       teamSize: parsed.data.teamSize,
       structure: parsed.data.structure,
@@ -57,6 +59,10 @@ export async function POST(
     if (err instanceof InvalidKnockoutCutoffError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    throw err;
+    console.error("Failed to create tournament", err);
+    return NextResponse.json(
+      { error: "Could not create tournament" },
+      { status: 500 },
+    );
   }
 }

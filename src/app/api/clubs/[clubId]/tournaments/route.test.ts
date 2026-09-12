@@ -55,7 +55,23 @@ function tournamentsRequest(
 }
 
 describe("POST /api/clubs/:clubId/tournaments", () => {
-  it("creates an ENROLLING tournament shell once the club has 4+ active members", async () => {
+  it("creates an ENROLLING tournament shell with its editable title", async () => {
+    const { club, ownerToken } = await buildClubWithActiveMembers(4);
+
+    const { request, context } = tournamentsRequest(club.id, {
+      body: { format: "SINGLES", title: "Saturday Smash Open" },
+      token: ownerToken,
+    });
+    const response = await createTournamentRoute(request, context);
+
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.tournament.format).toBe("SINGLES");
+    expect(body.tournament.status).toBe("ENROLLING");
+    expect(body.tournament.title).toBe("Saturday Smash Open");
+  });
+
+  it("generates a month-year title when none is supplied", async () => {
     const { club, ownerToken } = await buildClubWithActiveMembers(4);
 
     const { request, context } = tournamentsRequest(club.id, {
@@ -66,8 +82,9 @@ describe("POST /api/clubs/:clubId/tournaments", () => {
 
     expect(response.status).toBe(201);
     const body = await response.json();
-    expect(body.tournament.format).toBe("SINGLES");
-    expect(body.tournament.status).toBe("ENROLLING");
+    expect(body.tournament.title).toMatch(
+      /^[A-Z][a-z]+ \d{4} Tournament$/,
+    );
   });
 
   it("returns 400 when the club has fewer than 4 active members", async () => {

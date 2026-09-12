@@ -86,12 +86,10 @@ export default async function ClubTournamentsPage({
               }`}
             >
               <div>
-                <div className="tournament-card-title">
-                  {t.format}
-                  {t.teamSize ? ` (teams of ${t.teamSize})` : ""}
-                </div>
+                <div className="tournament-card-title">{t.title}</div>
                 <div className="muted" style={{ fontSize: "0.75rem", marginTop: "0.25rem" }}>
-                  {t._count.entrants} entrants
+                  {t.format}
+                  {t.teamSize ? ` · teams of ${t.teamSize}` : ""} · {t._count.entrants} entrants
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
@@ -99,11 +97,15 @@ export default async function ClubTournamentsPage({
                   {t.status}
                 </span>
                 <Link
-                  href={`/clubs/${clubId}/tournaments/${t.id}`}
+                  href={
+                    t.status === "ENROLLING"
+                      ? `/clubs/${clubId}/tournaments/${t.id}`
+                      : `/matches?clubId=${clubId}&tournamentId=${t.id}`
+                  }
                   className="button"
                   style={{ padding: "0.5rem 0.9rem" }}
                 >
-                  View
+                  {t.status === "ENROLLING" ? "Enroll / manage" : "Matches"}
                 </Link>
               </div>
             </div>

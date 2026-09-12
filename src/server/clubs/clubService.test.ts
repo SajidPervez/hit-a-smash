@@ -28,7 +28,7 @@ describe("createClub", () => {
     });
 
     expect(club.name).toBe("Smashville Badminton");
-    expect(club.inviteCode).toBeTruthy();
+    expect(club.inviteCode).toMatch(/^[A-F0-9]{32}$/);
     expect(membership.role).toBe("ADMIN");
     expect(membership.userId).toBe(owner.id);
     expect(membership.clubId).toBe(club.id);

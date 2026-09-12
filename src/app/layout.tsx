@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, JetBrains_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
@@ -26,6 +26,12 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Hit-a-Smash",
   description: "Badminton club tournaments with skill-balanced pairing",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0a0a0c",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

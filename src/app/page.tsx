@@ -44,6 +44,7 @@ export default async function Home() {
     getClubLeaderboard(activeClub.id, "TEAM"),
   ]);
   const activeTournaments = tournaments.filter((t) => t.status === "ACTIVE");
+  const featuredTournament = activeTournaments[0] ?? tournaments[0] ?? null;
 
   return (
     <div className="page-shell">
@@ -62,36 +63,55 @@ export default async function Home() {
       </div>
 
       <LeaderboardPreview
-        clubId={activeClub.id}
         clubName={activeClub.name}
-        rowsByFormat={{ SINGLES: singles, DOUBLES: doubles, TEAM: team }}
+        rowsByFormat={{
+          SINGLES: singles.filter((row) => row.wins + row.losses > 0),
+          DOUBLES: doubles.filter((row) => row.wins + row.losses > 0),
+          TEAM: team.filter((row) => row.wins + row.losses > 0),
+        }}
       />
 
       <div className="card">
-        <span className="section-label">§02 · TOURNAMENTS</span>
-        {activeTournaments.length === 0 ? (
+        <div className="header-row" style={{ alignItems: "baseline" }}>
+          <span className="section-label">
+            §02 · {featuredTournament?.status === "ACTIVE" ? "ACTIVE" : "LATEST"} TOURNAMENT
+          </span>
+          <Link
+            href={`/clubs/${activeClub.id}/tournaments`}
+            className="mono"
+            style={{ fontSize: "0.625rem", color: "var(--accent)" }}
+          >
+            TOURNAMENTS →
+          </Link>
+        </div>
+        {featuredTournament ? (
+          <Link
+            href={`/clubs/${activeClub.id}/tournaments/${featuredTournament.id}`}
+            className="tournament-card"
+          >
+            <span className="tournament-card-title">
+              {featuredTournament.format}
+              {featuredTournament.teamSize
+                ? ` (teams of ${featuredTournament.teamSize})`
+                : ""}
+            </span>
+            <span
+              className={
+                featuredTournament.status === "ACTIVE"
+                  ? "badge badge-success"
+                  : "badge"
+              }
+            >
+              {featuredTournament.status}
+            </span>
+          </Link>
+        ) : (
           <div className="empty-state">
-            <p className="empty-state-title">No tournaments in progress</p>
+            <p className="empty-state-title">No tournaments yet</p>
             <p className="empty-state-subtitle">
-              Check back once your club starts one
+              Your club&apos;s tournaments will appear here
             </p>
           </div>
-        ) : (
-          <ul className="member-list">
-            {activeTournaments.map((t) => (
-              <li key={t.id} className="member-row">
-                <Link
-                  href={`/clubs/${activeClub.id}/tournaments/${t.id}`}
-                  className="mono"
-                  style={{ color: "#fff", fontSize: "0.8125rem", letterSpacing: "0.03em" }}
-                >
-                  {t.format}
-                  {t.teamSize ? ` (teams of ${t.teamSize})` : ""}
-                </Link>
-                <span className="badge badge-success">ACTIVE</span>
-              </li>
-            ))}
-          </ul>
         )}
       </div>
     </div>

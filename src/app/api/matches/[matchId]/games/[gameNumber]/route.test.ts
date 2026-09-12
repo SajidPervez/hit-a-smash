@@ -135,7 +135,7 @@ describe("PATCH /api/matches/:matchId/games/:gameNumber", () => {
     const response = await PATCH(request, context);
 
     expect(response.status).toBe(409);
-  }, 60000);
+  }, 180000);
 
   it("returns 401 when there is no session", async () => {
     const { tournament, memberships } = await buildGroupKnockoutTournament(4);

@@ -8,6 +8,7 @@ import {
   NotEnrollingError,
   NotEnoughEnrolledError,
   ForbiddenError,
+  KnockoutCutoffTooLargeError,
 } from "@/server/tournaments/tournamentService";
 import { InvalidTeamSizeError, InvalidGroupingError } from "@/server/tournaments/pairingEngine";
 
@@ -82,5 +83,12 @@ function handleFinalizeError(err: unknown) {
   if (err instanceof InvalidGroupingError) {
     return NextResponse.json({ error: err.message }, { status: 400 });
   }
-  throw err;
+  if (err instanceof KnockoutCutoffTooLargeError) {
+    return NextResponse.json({ error: err.message }, { status: 400 });
+  }
+  console.error("Failed to finalize tournament", err);
+  return NextResponse.json(
+    { error: "Could not finalize tournament" },
+    { status: 500 },
+  );
 }

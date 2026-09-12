@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 
 export default function CancelTournamentButton({
   tournamentId,
+  label = "Cancel tournament",
 }: {
   tournamentId: string;
+  label?: string;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const isArchive = label.startsWith("Archive");
 
   async function handleConfirm() {
     setError(null);
@@ -26,7 +29,11 @@ export default function CancelTournamentButton({
     if (!response.ok) {
       const body = await response.json();
       setError(
-        typeof body.error === "string" ? body.error : "Could not cancel",
+        typeof body.error === "string"
+          ? body.error
+          : isArchive
+            ? "Could not archive tournament"
+            : "Could not cancel tournament",
       );
       return;
     }
@@ -41,7 +48,7 @@ export default function CancelTournamentButton({
         className="button-secondary"
         onClick={() => setConfirming(true)}
       >
-        Cancel tournament
+        {label}
       </button>
     );
   }
@@ -56,7 +63,13 @@ export default function CancelTournamentButton({
         disabled={submitting}
         aria-busy={submitting}
       >
-        {submitting ? "Cancelling…" : "Confirm cancel"}
+        {submitting
+          ? isArchive
+            ? "Archiving…"
+            : "Cancelling…"
+          : isArchive
+            ? "Confirm archive"
+            : "Confirm cancel"}
       </button>
       <button
         type="button"

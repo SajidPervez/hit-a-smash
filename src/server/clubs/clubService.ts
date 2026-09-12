@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { MembershipRole, MembershipStatus } from "@/generated/prisma/enums";
 
@@ -16,12 +17,7 @@ export class ForbiddenError extends Error {
 }
 
 function generateInviteCode(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no ambiguous chars
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  return code;
+  return randomBytes(16).toString("hex").toUpperCase();
 }
 
 export async function createClub(input: { userId: string; name: string }) {

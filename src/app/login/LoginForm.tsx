@@ -3,6 +3,25 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { getSafeNextPath } from "@/lib/safeNavigation";
+
+async function getLoginError(response: Response): Promise<string> {
+  try {
+    const body: unknown = JSON.parse(await response.text());
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "error" in body &&
+      typeof body.error === "string"
+    ) {
+      return body.error;
+    }
+  } catch {
+    // The server may return an empty or non-JSON error response.
+  }
+
+  return "Could not log in";
+}
 
 export default function LoginForm() {
   return (
@@ -16,6 +35,7 @@ function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
+  const safeNext = getSafeNextPath(next);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,18 +55,16 @@ function LoginFormInner() {
     setSubmitting(false);
 
     if (!response.ok) {
-      const body = await response.json();
-      setError(
-        typeof body.error === "string" ? body.error : "Could not log in",
-      );
+      setError(await getLoginError(response));
       return;
     }
 
-    router.push(next || "/");
+    router.push(safeNext);
+    router.refresh();
   }
 
   const signupHref = next
-    ? `/signup?next=${encodeURIComponent(next)}`
+    ? `/signup?next=${encodeURIComponent(safeNext)}`
     : "/signup";
 
   return (

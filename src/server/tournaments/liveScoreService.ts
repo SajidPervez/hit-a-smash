@@ -41,8 +41,7 @@ export class AlreadyDecidedError extends Error {
 
 export class TournamentNotActiveError extends Error {
   constructor(tournamentId: string) {
-    super(`Tournament ${tournamentId} was cancelled and its matches are frozen`);
-    this.name = "TournamentNotActiveError";
+    super(`Tournament ${tournamentId} is paused or cancelled and its matches are frozen`);
   }
 }
 
@@ -120,7 +119,10 @@ export async function awardPoint(input: {
   if (match.tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
     throw new NotSingleEliminationMatchError(input.matchId);
   }
-  if (match.tournament.status === TournamentStatus.CANCELLED) {
+  if (
+    match.tournament.status === TournamentStatus.CANCELLED ||
+    match.tournament.status === TournamentStatus.PAUSED
+  ) {
     throw new TournamentNotActiveError(match.tournamentId);
   }
   if (!match.entrantBId) {

@@ -6,17 +6,28 @@ import {
   listTournamentsForClub,
   getTournamentById,
   cancelTournament,
+  pauseTournament,
+  getDefaultTournamentTitle,
   NotEnoughActiveMembersError,
   NotEnoughEnrolledError,
   NotEnrollingError,
   ForbiddenError,
   NotAdminError,
   AlreadyFinishedError,
+  TournamentNotPausableError,
   InvalidKnockoutCutoffError,
 } from "./tournamentService";
 import { InvalidTeamSizeError, InvalidGroupingError } from "./pairingEngine";
 import { createAndFinalizeTournament } from "./testHelpers";
 import { prisma } from "@/lib/prisma";
+describe("getDefaultTournamentTitle", () => {
+  it("includes the creation month and year", () => {
+    expect(getDefaultTournamentTitle(new Date("2026-03-15T12:00:00Z"))).toBe(
+      "March 2026 Tournament",
+    );
+  });
+});
+
 
 async function createClubWithActiveMembers(skillLevels: number[]) {
   const club = await prisma.club.create({
@@ -127,6 +138,22 @@ describe("createTournament", () => {
 
     expect(tournament.structure).toBe("GROUP_KNOCKOUT");
     expect(tournament.knockoutCutoff).toBe(4);
+  });
+
+  it("rejects a cutoff that the active format roster cannot produce", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 4, 3, 2, 1, 1,
+    ]);
+
+    await expect(
+      createTournament({
+        clubId: club.id,
+        format: "DOUBLES",
+        requestedByUserId: memberships[0].userId,
+        structure: "GROUP_KNOCKOUT",
+        knockoutCutoff: 4,
+      }),
+    ).rejects.toThrow(/requires at least 8 active members/i);
   });
 
   it("rejects a GROUP_KNOCKOUT tournament with a non-power-of-2 knockoutCutoff", async () => {
@@ -573,6 +600,76 @@ describe("getTournamentById", () => {
     expect(await getTournamentById("nope")).toBeNull();
   });
 });
+describe("pauseTournament", () => {
+  it("pauses an active tournament and archives it afterward", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+      memberIds: memberships.map((membership) => membership.id),
+    });
+
+    const paused = await pauseTournament({
+      tournamentId: tournament.id,
+      requestedByUserId: memberships[0].userId,
+    });
+    expect(paused.status).toBe("PAUSED");
+
+    const archived = await cancelTournament({
+      tournamentId: tournament.id,
+      requestedByUserId: memberships[0].userId,
+    });
+    expect(archived.status).toBe("CANCELLED");
+  });
+
+  it("rejects pausing when the requester is not an active admin", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+    await prisma.membership.update({
+      where: { id: memberships[0].id },
+      data: { status: "REMOVED" },
+    });
+
+    await expect(
+      pauseTournament({
+        tournamentId: tournament.id,
+        requestedByUserId: memberships[0].userId,
+      }),
+    ).rejects.toThrow(ForbiddenError);
+  });
+
+  it("rejects pausing a completed tournament", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const tournament = await createTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId: memberships[0].userId,
+    });
+    await prisma.tournament.update({
+      where: { id: tournament.id },
+      data: { status: "COMPLETED" },
+    });
+
+    await expect(
+      pauseTournament({
+        tournamentId: tournament.id,
+        requestedByUserId: memberships[0].userId,
+      }),
+    ).rejects.toThrow(TournamentNotPausableError);
+  });
+});
+
 
 describe("cancelTournament", () => {
   it("cancels an ENROLLING tournament when requested by an admin", async () => {

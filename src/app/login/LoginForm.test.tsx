@@ -4,14 +4,16 @@ import userEvent from "@testing-library/user-event";
 import LoginForm from "./LoginForm";
 
 const push = vi.fn();
+const refresh = vi.fn();
 let searchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, refresh }),
   useSearchParams: () => searchParams,
 }));
 
 beforeEach(() => {
   push.mockClear();
+  refresh.mockClear();
   searchParams = new URLSearchParams();
   vi.stubGlobal("fetch", vi.fn());
 });
@@ -31,6 +33,7 @@ describe("LoginForm", () => {
     await user.click(screen.getByRole("button", { name: /log in/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    expect(refresh).toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledWith(
       "/api/auth/login",
       expect.objectContaining({ method: "POST" }),
@@ -40,7 +43,7 @@ describe("LoginForm", () => {
   it("shows an error message on invalid credentials", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: false,
-      json: async () => ({ error: "Invalid email or password" }),
+      text: async () => JSON.stringify({ error: "Invalid email or password" }),
     });
 
     render(<LoginForm />);
@@ -53,6 +56,22 @@ describe("LoginForm", () => {
     expect(
       await screen.findByText(/invalid email or password/i),
     ).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows a fallback error when a failed response has no JSON body", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response("", { status: 500 }),
+    );
+
+    render(<LoginForm />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/email/i), "ana@example.com");
+    await user.type(screen.getByLabelText(/password/i), "wrong");
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+
+    expect(await screen.findByText("Could not log in")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -82,5 +101,21 @@ describe("LoginForm", () => {
       "href",
       "/signup?next=%2Fclubs%2Fjoin",
     );
+  });
+
+  it("redirects home instead of following an external next param", async () => {
+    searchParams = new URLSearchParams({ next: "https://evil.example" });
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ user: { id: "1" } }),
+    });
+
+    render(<LoginForm />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/email/i), "ana@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
   });
 });

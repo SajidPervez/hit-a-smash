@@ -83,4 +83,32 @@ describe("POST /api/matches/:matchId/forfeit", () => {
 
     expect(response.status).toBe(401);
   });
+  it("returns 403 for a removed player without changing the match", async () => {
+    const { tournament, memberships } = await buildGroupKnockoutTournament();
+    const match = tournament.matches[0];
+    const playerMembershipId = tournament.entrants.find(
+      (entrant) => entrant.id === match.entrantAId,
+    )!.members[0].membershipId;
+    const player = memberships.find(
+      (membership) => membership.id === playerMembershipId,
+    )!;
+    await prisma.membership.update({
+      where: { id: player.id },
+      data: { status: "REMOVED" },
+    });
+
+    const { request, context } = forfeitRequest(match.id, {
+      body: { forfeitingEntrantId: match.entrantAId },
+      token: player.token,
+    });
+    const response = await POST(request, context);
+
+    expect(response.status).toBe(403);
+    expect(
+      (await prisma.membership.findUnique({ where: { id: player.id } }))?.status,
+    ).toBe("REMOVED");
+    expect(
+      (await prisma.match.findUnique({ where: { id: match.id } }))?.winnerId,
+    ).toBeNull();
+  });
 });

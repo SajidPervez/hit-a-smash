@@ -19,6 +19,7 @@ export default function ScoreEntryForm({
   initialScoreB?: number;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(mode === "correct");
   const [scoreA, setScoreA] = useState(initialScoreA?.toString() ?? "");
   const [scoreB, setScoreB] = useState(initialScoreB?.toString() ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +47,17 @@ export default function ScoreEntryForm({
     }
 
     router.refresh();
+  }
+  if (mode === "record" && !open) {
+    return (
+      <button
+        type="button"
+        className="button button-secondary score-entry-trigger"
+        onClick={() => setOpen(true)}
+      >
+        Record score
+      </button>
+    );
   }
 
   return (
@@ -87,6 +99,15 @@ export default function ScoreEntryForm({
         </button>
       </div>
       {error && <p className="error-text">{error}</p>}
+      {mode === "record" && (
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => setOpen(false)}
+        >
+          Cancel
+        </button>
+      )}
     </form>
   );
 }

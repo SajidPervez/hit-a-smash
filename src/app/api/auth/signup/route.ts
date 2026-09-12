@@ -3,6 +3,10 @@ import { z } from "zod";
 import { signUp, DuplicateEmailError } from "@/server/auth/authService";
 import { createSession } from "@/server/auth/sessionService";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
+import {
+  consumeAuthAttempt,
+  getRequestIp,
+} from "@/server/auth/authAttemptLimiter";
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -16,6 +20,17 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: parsed.error.flatten() },
       { status: 400 },
+    );
+  }
+  const limit = await consumeAuthAttempt({
+    routeKey: "auth:signup",
+    ip: getRequestIp(request),
+    email: parsed.data.email,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many authentication attempts" },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
     );
   }
 

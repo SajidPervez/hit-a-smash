@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-
+import { getSafeNextPath } from "@/lib/safeNavigation";
 export default function SignupForm() {
   return (
     <Suspense fallback={null}>
@@ -16,6 +16,7 @@ function SignupFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
+  const safeNext = getSafeNextPath(next);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,10 +44,12 @@ function SignupFormInner() {
       return;
     }
 
-    router.push(next || "/");
+    router.push(safeNext);
   }
 
-  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+  const loginHref = next
+    ? `/login?next=${encodeURIComponent(safeNext)}`
+    : "/login";
 
   return (
     <div className="page-shell">

@@ -6,7 +6,33 @@ import { useRouter } from "next/navigation";
 type Member = { membershipId: string; name: string };
 type Group = { avgSkill: number; members: Member[] };
 
-export default function FinalizePanel({ tournamentId }: { tournamentId: string }) {
+async function getFinalizeError(
+  response: Response,
+  fallback: string,
+): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    if (
+      body &&
+      typeof body === "object" &&
+      "error" in body &&
+      typeof body.error === "string"
+    ) {
+      return body.error;
+    }
+  } catch {
+    // Keep the panel usable if the server returns an empty error response.
+  }
+  return fallback;
+}
+
+export default function FinalizePanel({
+  tournamentId,
+  enrolledRosterKey,
+}: {
+  tournamentId: string;
+  enrolledRosterKey: string;
+}) {
   const router = useRouter();
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -15,27 +41,45 @@ export default function FinalizePanel({ tournamentId }: { tournamentId: string }
 
   useEffect(() => {
     let cancelled = false;
+
     fetch(`/api/tournaments/${tournamentId}/finalize`)
       .then(async (response) => {
-        const body = await response.json();
-        if (cancelled) return;
         if (!response.ok) {
-          setLoadError(
-            typeof body.error === "string"
-              ? body.error
-              : "Not ready to finalize yet",
+          const message = await getFinalizeError(
+            response,
+            "Not ready to finalize yet",
           );
+          if (!cancelled) {
+            setGroups(null);
+            setLoadError(message);
+          }
           return;
         }
-        setGroups(body.groups);
+
+        try {
+          const body = (await response.json()) as { groups?: Group[] };
+          if (!cancelled) {
+            setLoadError(null);
+            setSubmitError(null);
+            setGroups(body.groups ?? []);
+          }
+        } catch {
+          if (!cancelled) {
+            setGroups(null);
+            setLoadError("Could not load pairing preview");
+          }
+        }
       })
       .catch(() => {
-        if (!cancelled) setLoadError("Could not load pairing preview");
+        if (!cancelled) {
+          setGroups(null);
+          setLoadError("Could not load pairing preview");
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [tournamentId]);
+  }, [tournamentId, enrolledRosterKey]);
 
   function moveMember(memberId: string, fromIndex: number, toIndex: number) {
     if (!groups || fromIndex === toIndex) return;
@@ -54,30 +98,33 @@ export default function FinalizePanel({ tournamentId }: { tournamentId: string }
     setSubmitError(null);
     setSubmitting(true);
 
-    const response = await fetch(`/api/tournaments/${tournamentId}/finalize`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        groups: groups.map((g) => g.members.map((m) => m.membershipId)),
-      }),
-    });
+    try {
+      const response = await fetch(`/api/tournaments/${tournamentId}/finalize`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          groups: groups.map((g) => g.members.map((m) => m.membershipId)),
+        }),
+      });
 
-    setSubmitting(false);
+      if (!response.ok) {
+        setSubmitError(
+          await getFinalizeError(response, "Could not finalize tournament"),
+        );
+        return;
+      }
 
-    if (!response.ok) {
-      const body = await response.json();
-      setSubmitError(
-        typeof body.error === "string" ? body.error : "Could not finalize",
-      );
-      return;
+      router.refresh();
+    } catch {
+      setSubmitError("Could not reach the server. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
-
-    router.refresh();
   }
 
   return (
-    <div className="card">
-      <span className="section-label">§02 · FINALIZE</span>
+    <div className="card" id="finalize-tournament">
+      <span className="section-label">§02 · NEXT STEP · REVIEW & FINALIZE</span>
 
       {loadError && <p className="error-text">{loadError}</p>}
 

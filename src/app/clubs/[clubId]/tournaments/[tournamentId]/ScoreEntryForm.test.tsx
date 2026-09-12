@@ -28,6 +28,7 @@ describe("ScoreEntryForm", () => {
       />,
     );
     const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /record score/i }));
 
     await user.type(screen.getByLabelText(/ana/i), "21");
     await user.type(screen.getByLabelText(/ben/i), "15");
@@ -52,6 +53,7 @@ describe("ScoreEntryForm", () => {
       <ScoreEntryForm matchId="m1" entrantAName="Ana" entrantBName="Ben" />,
     );
     const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /record score/i }));
 
     await user.type(screen.getByLabelText(/ana/i), "10");
     await user.type(screen.getByLabelText(/ben/i), "10");
@@ -62,6 +64,17 @@ describe("ScoreEntryForm", () => {
     ).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
+  it("hides score inputs until Record score is triggered", () => {
+    render(
+      <ScoreEntryForm matchId="m1" entrantAName="Ana" entrantBName="Ben" />,
+    );
+
+    expect(screen.queryByLabelText(/ana/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /record score/i }),
+    ).toBeInTheDocument();
+  });
+
 
   it("in correct mode, prefills the current score and PATCHes instead of POSTing", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({

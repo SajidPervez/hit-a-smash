@@ -3,6 +3,7 @@ import { requireUser, UnauthorizedError } from "@/server/auth/requestAuth";
 import {
   cancelTournament,
   TournamentNotFoundError,
+  ForbiddenError,
   NotAdminError,
   AlreadyFinishedError,
 } from "@/server/tournaments/tournamentService";
@@ -24,7 +25,7 @@ export async function POST(
     if (err instanceof UnauthorizedError) {
       return NextResponse.json({ error: err.message }, { status: 401 });
     }
-    if (err instanceof NotAdminError) {
+    if (err instanceof ForbiddenError || err instanceof NotAdminError) {
       return NextResponse.json({ error: err.message }, { status: 403 });
     }
     if (err instanceof TournamentNotFoundError) {

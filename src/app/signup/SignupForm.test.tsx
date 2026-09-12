@@ -84,4 +84,21 @@ describe("SignupForm", () => {
       "/login?next=%2Fclubs%2Fjoin",
     );
   });
+
+  it("redirects home instead of following an external next param", async () => {
+    searchParams = new URLSearchParams({ next: "https://evil.example" });
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ user: { id: "1" } }),
+    });
+
+    render(<SignupForm />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/name/i), "Ana");
+    await user.type(screen.getByLabelText(/email/i), "ana@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: /sign up/i }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+  });
 });

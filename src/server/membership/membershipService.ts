@@ -36,6 +36,19 @@ export class CannotRemoveAdminError extends Error {
   }
 }
 
+export async function requireActiveClubMembership(input: {
+  userId: string;
+  clubId: string;
+}) {
+  const membership = await prisma.membership.findUnique({
+    where: { userId_clubId: input },
+  });
+  if (!membership || membership.status !== MembershipStatus.ACTIVE) {
+    throw new NotAMemberError(input.userId, input.clubId);
+  }
+  return membership;
+}
+
 export async function listClubsForUser(userId: string) {
   const memberships = await prisma.membership.findMany({
     where: {

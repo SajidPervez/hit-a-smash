@@ -14,6 +14,11 @@ import {
 } from "./pairingEngine";
 import { generateRoundRobinSchedule } from "./roundRobinSchedule";
 
+import {
+  getMaximumEntrants,
+  getRequiredMembersForCutoff,
+} from "@/lib/tournamentCapacity";
+
 const MIN_ACTIVE_MEMBERS = 4;
 
 export class NotEnoughActiveMembersError extends Error {
@@ -44,7 +49,7 @@ export class InvalidKnockoutCutoffError extends Error {
 export class KnockoutCutoffTooLargeError extends Error {
   constructor(tournamentId: string, cutoff: number, entrantCount: number) {
     super(
-      `Tournament ${tournamentId}'s knockout cutoff (${cutoff}) exceeds the ${entrantCount} entrant(s) finalizing would produce`,
+      `Tournament ${tournamentId}'s knockout cutoff (${cutoff}) exceeds the ${entrantCount} entrant(s) finalizing would produce. Enroll more members or create a tournament with a smaller cutoff.`,
     );
     this.name = "KnockoutCutoffTooLargeError";
   }
@@ -73,8 +78,15 @@ export class NotEnrollingError extends Error {
 
 export class NotAdminError extends Error {
   constructor() {
-    super("Only a club admin can cancel a tournament");
+    super("Only a club admin can manage a tournament");
     this.name = "NotAdminError";
+  }
+}
+
+export class TournamentNotPausableError extends Error {
+  constructor(tournamentId: string) {
+    super(`Tournament ${tournamentId} can't be paused in its current state`);
+    this.name = "TournamentNotPausableError";
   }
 }
 
@@ -89,7 +101,10 @@ async function requireAdminMembership(clubId: string, userId: string) {
   const membership = await prisma.membership.findUnique({
     where: { userId_clubId: { userId, clubId } },
   });
-  if (membership?.role !== MembershipRole.ADMIN) {
+  if (
+    membership?.role !== MembershipRole.ADMIN ||
+    membership.status !== MembershipStatus.ACTIVE
+  ) {
     throw new ForbiddenError();
   }
   return membership;
@@ -127,6 +142,35 @@ function isPowerOfTwo(n: number): boolean {
   return n > 0 && (n & (n - 1)) === 0;
 }
 
+function ensureKnockoutCutoffFits(
+  tournamentId: string,
+  structure: TournamentStructure,
+  cutoff: number | null,
+  entrantCount: number,
+) {
+  if (
+    structure === TournamentStructure.GROUP_KNOCKOUT &&
+    cutoff !== null &&
+    cutoff > entrantCount
+  ) {
+    throw new KnockoutCutoffTooLargeError(
+      tournamentId,
+      cutoff,
+      entrantCount,
+    );
+  }
+}
+
+/**
+ * Generates the editable title shown when a tournament is created.
+ */
+export function getDefaultTournamentTitle(date = new Date()): string {
+  return `${new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+  }).format(date)} Tournament`;
+}
+
 /**
  * Creates an ENROLLING tournament shell — no entrants or matches yet.
  * Active members self-enroll (or an admin enrolls them) afterward, and an
@@ -135,6 +179,7 @@ function isPowerOfTwo(n: number): boolean {
 export async function createTournament(input: {
   clubId: string;
   requestedByUserId: string;
+  title?: string;
   format: TournamentFormat;
   teamSize?: number;
   structure?: TournamentStructure;
@@ -166,9 +211,24 @@ export async function createTournament(input: {
     throw new NotEnoughActiveMembersError(input.clubId, activeCount);
   }
 
+  if (structure === TournamentStructure.GROUP_KNOCKOUT) {
+    const cutoff = input.knockoutCutoff!;
+    const maxEntrants = getMaximumEntrants(
+      activeCount,
+      input.format,
+      input.teamSize,
+    );
+    if (cutoff > maxEntrants) {
+      throw new InvalidKnockoutCutoffError(
+        `A knockout cutoff of ${cutoff} requires at least ${getRequiredMembersForCutoff(cutoff, input.format, input.teamSize)} active members for ${input.format.toLowerCase()}, but this club has ${activeCount}. Choose a smaller cutoff.`,
+      );
+    }
+  }
+
   return prisma.tournament.create({
     data: {
       clubId: input.clubId,
+      title: input.title?.trim() || getDefaultTournamentTitle(),
       format: input.format,
       teamSize: input.teamSize,
       status: TournamentStatus.ENROLLING,
@@ -225,6 +285,12 @@ export async function previewFinalizePairing(input: {
     enrollments.map((e) => [e.membershipId, e.membership.user.name]),
   );
   const groups = buildEntrants(members, tournament.format, tournament.teamSize ?? undefined);
+  ensureKnockoutCutoffFits(
+    input.tournamentId,
+    tournament.structure,
+    tournament.knockoutCutoff,
+    groups.length,
+  );
 
   return groups.map((g) => ({
     avgSkill: g.avgSkill,
@@ -259,16 +325,12 @@ export async function finalizeTournament(input: {
     ? buildEntrantsFromGroups(input.groups, members, tournament.format, teamSize)
     : buildEntrants(members, tournament.format, teamSize);
 
-  if (
-    tournament.structure === TournamentStructure.GROUP_KNOCKOUT &&
-    tournament.knockoutCutoff! > entrantDrafts.length
-  ) {
-    throw new KnockoutCutoffTooLargeError(
-      input.tournamentId,
-      tournament.knockoutCutoff!,
-      entrantDrafts.length,
-    );
-  }
+  ensureKnockoutCutoffFits(
+    input.tournamentId,
+    tournament.structure,
+    tournament.knockoutCutoff,
+    entrantDrafts.length,
+  );
 
   const tournamentId = await prisma.$transaction(
     async (tx) => {
@@ -339,7 +401,7 @@ export async function finalizeTournament(input: {
 export async function listTournamentsForClub(clubId: string) {
   return prisma.tournament.findMany({
     where: { clubId },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: { _count: { select: { entrants: true } } },
   });
 }
@@ -372,6 +434,31 @@ export async function getTournamentById(tournamentId: string) {
   };
 }
 
+export async function pauseTournament(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+}) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+  });
+  if (!tournament) {
+    throw new TournamentNotFoundError(input.tournamentId);
+  }
+
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (
+    tournament.status !== TournamentStatus.ENROLLING &&
+    tournament.status !== TournamentStatus.ACTIVE
+  ) {
+    throw new TournamentNotPausableError(input.tournamentId);
+  }
+
+  return prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: { status: TournamentStatus.PAUSED },
+  });
+}
+
 export async function cancelTournament(input: {
   tournamentId: string;
   requestedByUserId: string;
@@ -391,13 +478,17 @@ export async function cancelTournament(input: {
       },
     },
   });
-  if (requesterMembership?.role !== MembershipRole.ADMIN) {
+  if (
+    requesterMembership?.role !== MembershipRole.ADMIN ||
+    requesterMembership.status !== MembershipStatus.ACTIVE
+  ) {
     throw new NotAdminError();
   }
 
   if (
     tournament.status !== TournamentStatus.ENROLLING &&
-    tournament.status !== TournamentStatus.ACTIVE
+    tournament.status !== TournamentStatus.ACTIVE &&
+    tournament.status !== TournamentStatus.PAUSED
   ) {
     throw new AlreadyFinishedError(input.tournamentId);
   }

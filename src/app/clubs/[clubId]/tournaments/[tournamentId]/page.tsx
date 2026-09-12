@@ -8,11 +8,14 @@ import { listEnrollments } from "@/server/tournaments/enrollmentService";
 import { getGroupStandings } from "@/server/tournaments/groupMatchService";
 import ScoreEntryForm from "./ScoreEntryForm";
 import CancelTournamentButton from "./CancelTournamentButton";
+import PauseTournamentButton from "./PauseTournamentButton";
 import EnrollmentPanel from "./EnrollmentPanel";
 import FinalizePanel from "./FinalizePanel";
 import StandingsTable from "./StandingsTable";
 import MatchGamesPanel from "./MatchGamesPanel";
 import ForfeitButton from "./ForfeitButton";
+import { getPendingBracketRounds } from "./pendingBracketRounds";
+import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
 
 export default async function TournamentPage({
   params,
@@ -33,7 +36,10 @@ export default async function TournamentPage({
   if (!tournament || tournament.clubId !== clubId || !club) notFound();
 
   const isAdmin = club.memberships.some(
-    (m) => m.userId === user.id && m.role === "ADMIN",
+    (m) =>
+      m.userId === user.id &&
+      m.role === "ADMIN" &&
+      m.status === "ACTIVE",
   );
   const currentMembershipId =
     club.memberships.find((m) => m.userId === user.id)?.id ?? null;
@@ -69,6 +75,13 @@ export default async function TournamentPage({
   const rounds = [...new Set(tournament.matches.map((m) => m.round))].sort(
     (a, b) => a - b,
   );
+  const pendingBracketRounds =
+    tournament.structure === "SINGLE_ELIMINATION"
+      ? getPendingBracketRounds(
+          tournament.entrants.length,
+          rounds,
+        )
+      : [];
   const groupRounds = [
     ...new Set(
       tournament.matches.filter((m) => m.stage === "GROUP").map((m) => m.round),
@@ -83,6 +96,18 @@ export default async function TournamentPage({
       ? knockoutMatches[knockoutMatches.length - 1]
       : tournament.matches[tournament.matches.length - 1];
 
+  const minimumEnrollmentCount =
+    tournament.structure === "GROUP_KNOCKOUT" && tournament.knockoutCutoff
+      ? Math.max(
+          4,
+          getRequiredMembersForCutoff(
+            tournament.knockoutCutoff,
+            tournament.format,
+            tournament.teamSize,
+          ),
+        )
+      : 4;
+
   return (
     <div className="page-shell">
       <div className="card">
@@ -90,14 +115,30 @@ export default async function TournamentPage({
           ← Back to club
         </Link>
         <div className="header-row" style={{ alignItems: "baseline" }}>
-          <h1>
-            {tournament.format}
-            {tournament.teamSize ? ` (teams of ${tournament.teamSize})` : ""}
-          </h1>
-          <span className={tournament.status === "ACTIVE" ? "badge badge-success" : "badge"}>
+          <div>
+            <h1>{tournament.title}</h1>
+            <p className="muted" style={{ marginTop: "0.25rem" }}>
+              {tournament.format}
+              {tournament.teamSize ? ` · teams of ${tournament.teamSize}` : ""}
+            </p>
+          </div>
+          <span
+            className={
+              tournament.status === "ACTIVE"
+                ? "badge badge-success"
+                : tournament.status === "PAUSED"
+                  ? "badge badge-paused"
+                  : "badge"
+            }
+          >
             {tournament.status}
           </span>
         </div>
+        <p className="muted">
+          {tournament.structure === "SINGLE_ELIMINATION"
+            ? "Single elimination — winners advance; an unmatched entrant receives a knockout bye."
+            : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance.`}
+        </p>
         {tournament.status === "COMPLETED" && finalMatch?.winnerId && (
           <p>
             🏆 Champion: <strong>{entrantName(finalMatch.winnerId)}</strong>
@@ -105,10 +146,22 @@ export default async function TournamentPage({
         )}
         {isAdmin &&
           (tournament.status === "ACTIVE" || tournament.status === "ENROLLING") && (
-            <div>
-              <CancelTournamentButton tournamentId={tournament.id} />
+            <div className="tournament-admin-actions">
+              <PauseTournamentButton tournamentId={tournament.id} />
+              <CancelTournamentButton
+                tournamentId={tournament.id}
+                label="Archive tournament"
+              />
             </div>
           )}
+        {isAdmin && tournament.status === "PAUSED" && (
+          <div className="tournament-admin-actions">
+            <CancelTournamentButton
+              tournamentId={tournament.id}
+              label="Archive tournament"
+            />
+          </div>
+        )}
         {userIsEntrant && (
           <div className="tab-row">
             <Link
@@ -135,8 +188,16 @@ export default async function TournamentPage({
             notEnrolled={notEnrolledActiveMembers}
             isAdmin={isAdmin}
             currentMembershipId={currentMembershipId}
+            minimumEnrollmentCount={minimumEnrollmentCount}
           />
-          {isAdmin && <FinalizePanel tournamentId={tournament.id} />}
+          {isAdmin && (
+            <FinalizePanel
+              tournamentId={tournament.id}
+              enrolledRosterKey={enrolledMembers
+                .map((member) => member.membershipId)
+                .join(",")}
+            />
+          )}
         </>
       ) : (
         <div className="card">
@@ -244,6 +305,33 @@ export default async function TournamentPage({
         </div>
         );
       })}
+      {mode === "all" &&
+        pendingBracketRounds.map(({ round, matchCount }) => (
+          <div className="card" key={`pending-round-${round}`}>
+            <span className="section-label">
+              §{String(round + 1).padStart(2, "0")} · ROUND {round} · PENDING
+            </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {Array.from({ length: matchCount }, (_, matchIndex) => {
+                const firstSlot = matchIndex * 2 + 1;
+                return (
+                  <div className="match-box" key={`pending-${round}-${matchIndex}`}>
+                    <div className="match-line">
+                      <span className="muted">
+                        Winner of Round {round - 1}, Match {firstSlot}
+                      </span>
+                    </div>
+                    <div className="match-line secondary">
+                      <span className="muted">
+                        vs Winner of Round {round - 1}, Match {firstSlot + 1}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
 
       {tournament.structure === "GROUP_KNOCKOUT" && tournament.status !== "ENROLLING" && (() => {
         let sectionNumber = 1;
@@ -304,12 +392,28 @@ export default async function TournamentPage({
                     isParticipant(m.entrantAId) ||
                     isParticipant(m.entrantBId)),
               );
+              const scheduledEntrantIds = new Set(
+                tournament.matches
+                  .filter((m) => m.stage === "GROUP" && m.round === round)
+                  .flatMap((m) => [m.entrantAId, m.entrantBId].filter(Boolean)),
+              );
+              const restingEntrants = tournament.entrants.filter(
+                (entrant) => !scheduledEntrantIds.has(entrant.id),
+              );
               if (roundMatches.length === 0) return null;
               return (
                 <div className="card" key={`group-${round}`}>
                   <span className="section-label">§{nextSection()} · GROUP · ROUND {round}</span>
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
                     {roundMatches.map(renderMatch)}
+                    {mode === "all" && restingEntrants.length > 0 && (
+                      <p className="muted">
+                        REST ROUND ·{" "}
+                        {restingEntrants
+                          .map((entrant) => entrantName(entrant.id))
+                          .join(", ")}
+                      </p>
+                    )}
                   </div>
                 </div>
               );

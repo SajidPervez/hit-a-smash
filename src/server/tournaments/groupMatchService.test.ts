@@ -207,6 +207,25 @@ describe("recordGameResult", () => {
       }),
     ).rejects.toThrow(TournamentNotActiveError);
   });
+  it("rejects recording a game once the tournament is paused", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+    );
+    await prisma.tournament.update({
+      where: { id: tournament.id },
+      data: { status: "PAUSED" },
+    });
+
+    await expect(
+      recordGameResult({
+        matchId: tournament.matches[0].id,
+        userId: memberships[0].userId,
+        scoreA: 21,
+        scoreB: 10,
+      }),
+    ).rejects.toThrow(TournamentNotActiveError);
+  });
 });
 
 describe("forfeitMatch", () => {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { prisma } from "@/lib/prisma";
 import { POST } from "./route";
 
 function signupRequest(body: unknown) {
@@ -48,6 +49,7 @@ describe("POST /api/auth/signup", () => {
     );
 
     expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "Email already in use" });
   });
 
   it("returns 400 for an invalid payload", async () => {
@@ -56,5 +58,51 @@ describe("POST /api/auth/signup", () => {
     );
 
     expect(response.status).toBe(400);
+  });
+  it("returns 429 after the email window is exhausted without mutating state", async () => {
+    const payload = {
+      email: "limited-signup@example.com",
+      password: "password123",
+      name: "Limited Signup",
+    };
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const response = await POST(signupRequest(payload));
+      expect(response.status).toBe(attempt === 0 ? 201 : 409);
+    }
+
+    const beforeUsers = await prisma.user.count();
+    const beforeSessions = await prisma.session.count();
+    const response = await POST(signupRequest(payload));
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toMatch(/^\d+$/);
+    expect(await prisma.user.count()).toBe(beforeUsers);
+    expect(await prisma.session.count()).toBe(beforeSessions);
+  });
+
+  it("returns 429 after the IP window is exhausted", async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const response = await POST(
+        signupRequest({
+          email: `limited-signup-ip-${attempt}@example.com`,
+          password: "password123",
+          name: "Limited Signup",
+        }),
+      );
+      expect(response.status).toBe(201);
+    }
+
+    const beforeUsers = await prisma.user.count();
+    const response = await POST(
+      signupRequest({
+        email: "limited-signup-ip-final@example.com",
+        password: "password123",
+        name: "Limited Signup",
+      }),
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toMatch(/^\d+$/);
+    expect(await prisma.user.count()).toBe(beforeUsers);
   });
 });

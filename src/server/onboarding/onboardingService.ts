@@ -40,7 +40,11 @@ export async function submitSkillLevel(input: {
   const membership = await prisma.membership.findUnique({
     where: { id: input.membershipId },
   });
-  if (!membership || membership.userId !== input.userId) {
+  if (
+    !membership ||
+    membership.userId !== input.userId ||
+    membership.status !== MembershipStatus.PENDING
+  ) {
     throw new ForbiddenError();
   }
 

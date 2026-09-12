@@ -48,6 +48,7 @@ describe("MatchGamesPanel", () => {
       />,
     );
     const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /record game 1/i }));
 
     await user.type(screen.getByLabelText(/ana/i), "21");
     await user.type(screen.getByLabelText(/ben/i), "15");
@@ -135,6 +136,7 @@ describe("MatchGamesPanel", () => {
       />,
     );
     const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /record game 1/i }));
 
     await user.type(screen.getByLabelText(/ana/i), "10");
     await user.type(screen.getByLabelText(/ben/i), "10");
