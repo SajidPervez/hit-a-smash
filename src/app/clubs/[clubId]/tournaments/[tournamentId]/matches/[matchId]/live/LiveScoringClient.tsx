@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 type LivePoint = {
   id: string;
@@ -78,57 +81,80 @@ export default function LiveScoringClient({
 
   return (
     <>
-      <div className="card">
-        <div className="live-score-table">
-          <span className="live-score-name">{live.entrantAName}</span>
-          <span className="live-score-value">{live.scoreA}</span>
-          <span className="live-score-name trailing">{live.entrantBName}</span>
-          <span className="live-score-value trailing">{live.scoreB}</span>
-        </div>
-        {live.locked && live.winnerName && (
-          <p className="badge badge-accent" style={{ alignSelf: "flex-start" }}>
-            WINNER: {live.winnerName.toUpperCase()}
-          </p>
-        )}
-      </div>
-
-      <div className="card">
-        <span className="section-label">§02 · LIVE POINT LOG</span>
-        <div className="point-log">
-          {live.points.length === 0 && <span>No points yet.</span>}
-          {[...live.points]
-            .sort((a, b) => b.sequence - a.sequence)
-            .map((p) => (
-              <span key={p.id}>
-                {p.scoreA}-{p.scoreB} → {p.scoringEntrantName} point
+      <Card>
+        <CardContent className="flex flex-col items-center gap-4 py-6">
+          <div className="grid w-full grid-cols-2 gap-4 text-center">
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-medium text-muted-foreground">
+                {live.entrantAName}
               </span>
-            ))}
-        </div>
-      </div>
+              <span className="text-5xl font-bold tabular-nums">{live.scoreA}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-medium text-muted-foreground">
+                {live.entrantBName}
+              </span>
+              <span className="text-5xl font-bold tabular-nums">{live.scoreB}</span>
+            </div>
+          </div>
+          {live.locked && live.winnerName && (
+            <Badge
+              variant="outline"
+              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+            >
+              Winner: {live.winnerName}
+            </Badge>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            §02 · Live point log
+          </span>
+        </CardHeader>
+        <CardContent>
+          <ul className="max-h-64 space-y-1 overflow-y-auto text-sm text-muted-foreground">
+            {live.points.length === 0 && <li>No points yet.</li>}
+            {[...live.points]
+              .sort((a, b) => b.sequence - a.sequence)
+              .map((p) => (
+                <li key={p.id}>
+                  {p.scoreA}-{p.scoreB} → {p.scoringEntrantName} point
+                </li>
+              ))}
+          </ul>
+        </CardContent>
+      </Card>
 
       {!live.locked && live.hasOpponent && (
-        <div className="card">
-          {error && <p className="error-text">{error}</p>}
-          <div className="action-row">
-            <button
-              type="button"
-              disabled={submitting}
-              aria-busy={submitting}
-              onClick={() => awardPoint("A")}
-            >
-              {submitting ? "Scoring…" : `+1 ${live.entrantAName}`}
-            </button>
-            <button
-              type="button"
-              className="button-outline"
-              disabled={submitting}
-              aria-busy={submitting}
-              onClick={() => awardPoint("B")}
-            >
-              {submitting ? "Scoring…" : `+1 ${live.entrantBName}`}
-            </button>
-          </div>
-        </div>
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                size="lg"
+                disabled={submitting}
+                aria-busy={submitting}
+                onClick={() => awardPoint("A")}
+              >
+                {submitting ? "Scoring…" : `+1 ${live.entrantAName}`}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled={submitting}
+                aria-busy={submitting}
+                onClick={() => awardPoint("B")}
+              >
+                {submitting ? "Scoring…" : `+1 ${live.entrantBName}`}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </>
   );

@@ -398,12 +398,28 @@ export async function finalizeTournament(input: {
   });
 }
 
+const TOURNAMENT_LIST_STATUS_PRIORITY: Record<TournamentStatus, number> = {
+  [TournamentStatus.ACTIVE]: 0,
+  [TournamentStatus.ENROLLING]: 1,
+  [TournamentStatus.PAUSED]: 2,
+  [TournamentStatus.COMPLETED]: 3,
+  [TournamentStatus.CANCELLED]: 4,
+};
+
 export async function listTournamentsForClub(clubId: string) {
-  return prisma.tournament.findMany({
+  const tournaments = await prisma.tournament.findMany({
     where: { clubId },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: { _count: { select: { entrants: true } } },
   });
+
+  // Array.prototype.sort is stable, so ties keep the most-recent-first
+  // order from the query above.
+  return tournaments.sort(
+    (a, b) =>
+      TOURNAMENT_LIST_STATUS_PRIORITY[a.status] -
+      TOURNAMENT_LIST_STATUS_PRIORITY[b.status],
+  );
 }
 
 export async function getTournamentById(tournamentId: string) {

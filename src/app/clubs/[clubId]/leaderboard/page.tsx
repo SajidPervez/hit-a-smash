@@ -1,8 +1,23 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeftIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export default async function LeaderboardPage({
   params,
@@ -24,40 +39,62 @@ export default async function LeaderboardPage({
   const rows = await getClubLeaderboard(clubId);
 
   return (
-    <div className="page-shell">
-      <div className="card">
-        <Link href={`/clubs/${clubId}`} className="back-link">
-          ← Back to club
-        </Link>
-        <h1 style={{ marginTop: "0.5rem" }}>Leaderboard</h1>
-        <span className="section-label" style={{ marginTop: "-0.5rem" }}>
-          §01 · ALL-TIME · {club.name.toUpperCase()}
-        </span>
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <Link
+        href={`/clubs/${clubId}`}
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon className="size-4" />
+        Back to club
+      </Link>
 
-        <div>
-          <div className="leaderboard-row header">
-            <span>#</span>
-            <span>MEMBER</span>
-            <span>W</span>
-            <span>L</span>
-            <span>WIN%</span>
-          </div>
-          {rows.length === 0 && <p className="muted">No matches played yet.</p>}
-          {rows.map((r, i) => (
-            <div
-              key={r.membershipId}
-              className={`leaderboard-row${i === 0 && r.wins > 0 ? " rank-1" : ""}`}
-              style={i > 0 ? { color: `rgba(255,255,255,${Math.max(0.3, 0.7 - i * 0.08)})` } : undefined}
-            >
-              <span>{i + 1}</span>
-              <span>{r.name}</span>
-              <span>{r.wins}</span>
-              <span>{r.losses}</span>
-              <span>{r.winPct === null ? "—" : `${r.winPct}%`}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Leaderboard</CardTitle>
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            All-time · {club.name}
+          </span>
+        </CardHeader>
+        <CardContent>
+          {rows.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              No matches played yet.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>#</TableHead>
+                  <TableHead>Member</TableHead>
+                  <TableHead>W</TableHead>
+                  <TableHead>L</TableHead>
+                  <TableHead>Win%</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r, i) => (
+                  <TableRow
+                    key={r.membershipId}
+                    className={
+                      i === 0 && r.wins > 0
+                        ? "font-medium text-foreground"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    <TableCell>{i + 1}</TableCell>
+                    <TableCell>{r.name}</TableCell>
+                    <TableCell>{r.wins}</TableCell>
+                    <TableCell>{r.losses}</TableCell>
+                    <TableCell>
+                      {r.winPct === null ? "—" : `${r.winPct}%`}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </main>
   );
 }

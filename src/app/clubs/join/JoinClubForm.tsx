@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeftIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,11 +51,15 @@ export default function JoinClubForm() {
   }
 
   return (
-    <div className="page-shell">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <Card>
         <CardHeader>
-          <Link href="/clubs" className="back-link">
-            ← All your clubs
+          <Link
+            href="/clubs"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeftIcon className="size-4" />
+            All your clubs
           </Link>
           <CardTitle className="mt-2 text-xl">Join a club</CardTitle>
         </CardHeader>
@@ -71,7 +76,7 @@ export default function JoinClubForm() {
               />
             </div>
 
-            {error && <p className="error-text">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
 
             <Button type="submit" disabled={submitting} aria-busy={submitting}>
               {submitting ? "Joining…" : "Join club"}
@@ -79,6 +84,6 @@ export default function JoinClubForm() {
           </form>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

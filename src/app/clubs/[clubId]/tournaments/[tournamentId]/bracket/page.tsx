@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeftIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import BracketBoard from "./BracketBoard";
 import BracketLiveRefresh from "./BracketLiveRefresh";
 
@@ -10,6 +13,12 @@ function formatLabel(format: string) {
   if (format === "DOUBLES") return "Doubles";
   if (format === "TEAM") return "Teams";
   return "Singles";
+}
+
+function statusBadgeClass(status: string) {
+  return status === "ACTIVE"
+    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+    : "";
 }
 
 export default async function BracketPage({
@@ -75,30 +84,43 @@ export default async function BracketPage({
   });
 
   return (
-    <div className="page-shell">
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
       <BracketLiveRefresh />
-      <div className="card">
-        <Link
-          href={`/matches?clubId=${clubId}&tournamentId=${tournamentId}`}
-          className="back-link"
-        >
-          ← Matches
-        </Link>
-        <div className="header-row" style={{ alignItems: "baseline" }}>
-          <div>
-            <span className="section-label">BRACKET · {club.name.toUpperCase()}</span>
-            <h1>{formatLabel(tournament.format)} Knockout</h1>
-          </div>
-          <span className={tournament.status === "ACTIVE" ? "badge badge-success" : "badge"}>
-            {tournament.status}
-          </span>
-        </div>
-        <p className="muted">Updates automatically as results are recorded.</p>
-      </div>
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <Link
+              href={`/matches?clubId=${clubId}&tournamentId=${tournamentId}`}
+              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeftIcon className="size-4" />
+              Matches
+            </Link>
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Bracket · {club.name}
+                </span>
+                <h1 className="font-heading text-xl font-semibold">
+                  {formatLabel(tournament.format)} Knockout
+                </h1>
+              </div>
+              <Badge variant="outline" className={statusBadgeClass(tournament.status)}>
+                {tournament.status}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Updates automatically as results are recorded.
+            </p>
+          </CardContent>
+        </Card>
 
-      <div className="card bracket-card">
-        <BracketBoard rounds={rounds} />
+        <Card>
+          <CardContent>
+            <BracketBoard rounds={rounds} />
+          </CardContent>
+        </Card>
       </div>
-    </div>
+    </main>
   );
 }

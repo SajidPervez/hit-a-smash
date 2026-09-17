@@ -3,6 +3,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeftIcon } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export default function NewClubPage() {
   const router = useRouter();
@@ -36,31 +47,44 @@ export default function NewClubPage() {
   }
 
   return (
-    <div className="page-shell">
-      <form className="card" onSubmit={handleSubmit}>
-        <div>
-          <Link href="/clubs" className="back-link">
-            ← All your clubs
-          </Link>
-          <h1 style={{ marginTop: "0.5rem" }}>Create a club</h1>
-        </div>
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <Link
+        href="/clubs"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon className="size-4" />
+        All your clubs
+      </Link>
 
-        <div className="field">
-          <label htmlFor="name">Club name</label>
-          <input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-        </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Create a club</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="grid gap-1.5">
+              <Label htmlFor="name">Club name</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
 
-        {error && <p className="error-text">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <button type="submit" disabled={submitting} aria-busy={submitting}>
-          {submitting ? "Creating…" : "Create club"}
-        </button>
-      </form>
-    </div>
+            <Button
+              type="submit"
+              disabled={submitting}
+              aria-busy={submitting}
+              className="self-start"
+            >
+              {submitting ? "Creating…" : "Create club"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </main>
   );
 }

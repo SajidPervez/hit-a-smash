@@ -58,7 +58,7 @@ describe("EnrollmentPanel", () => {
     );
 
     expect(
-      screen.getByText("Next step: review pairings and finalize"),
+      screen.getByText("Next step: review pairings, then lock the roster"),
     ).toBeInTheDocument();
     expect(screen.getByText(/All active club members are enrolled\./)).toBeInTheDocument();
     expect(

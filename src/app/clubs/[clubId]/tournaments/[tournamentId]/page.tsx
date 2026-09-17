@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeftIcon, TrophyIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
@@ -16,6 +17,44 @@ import MatchGamesPanel from "./MatchGamesPanel";
 import ForfeitButton from "./ForfeitButton";
 import { getPendingBracketRounds } from "./pendingBracketRounds";
 import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
+
+function StatusBadge({ status }: { status: string }) {
+  if (status === "ACTIVE") {
+    return (
+      <Badge
+        variant="outline"
+        className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+      >
+        {status}
+      </Badge>
+    );
+  }
+  if (status === "PAUSED") {
+    return (
+      <Badge
+        variant="outline"
+        className="border-amber-500/30 bg-amber-500/10 text-amber-500"
+      >
+        {status}
+      </Badge>
+    );
+  }
+  if (status === "CANCELLED") {
+    return <Badge variant="destructive">{status}</Badge>;
+  }
+  if (status === "COMPLETED") {
+    return <Badge variant="secondary">{status}</Badge>;
+  }
+  return <Badge variant="outline">{status}</Badge>;
+}
 
 export default async function TournamentPage({
   params,
@@ -76,7 +115,8 @@ export default async function TournamentPage({
     (a, b) => a - b,
   );
   const pendingBracketRounds =
-    tournament.structure === "SINGLE_ELIMINATION"
+    tournament.structure === "SINGLE_ELIMINATION" &&
+    tournament.status !== "ENROLLING"
       ? getPendingBracketRounds(
           tournament.entrants.length,
           rounds,
@@ -109,75 +149,86 @@ export default async function TournamentPage({
       : 4;
 
   return (
-    <div className="page-shell">
-      <div className="card">
-        <Link href={`/clubs/${clubId}`} className="back-link">
-          ← Back to club
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <div>
+        <Link
+          href={`/clubs/${clubId}`}
+          className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeftIcon className="size-4" />
+          Back to club
         </Link>
-        <div className="header-row" style={{ alignItems: "baseline" }}>
-          <div>
-            <h1>{tournament.title}</h1>
-            <p className="muted" style={{ marginTop: "0.25rem" }}>
-              {tournament.format}
-              {tournament.teamSize ? ` · teams of ${tournament.teamSize}` : ""}
-            </p>
-          </div>
-          <span
-            className={
-              tournament.status === "ACTIVE"
-                ? "badge badge-success"
-                : tournament.status === "PAUSED"
-                  ? "badge badge-paused"
-                  : "badge"
-            }
-          >
-            {tournament.status}
-          </span>
-        </div>
-        <p className="muted">
-          {tournament.structure === "SINGLE_ELIMINATION"
-            ? "Single elimination — winners advance; an unmatched entrant receives a knockout bye."
-            : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance.`}
-        </p>
-        {tournament.status === "COMPLETED" && finalMatch?.winnerId && (
-          <p>
-            🏆 Champion: <strong>{entrantName(finalMatch.winnerId)}</strong>
-          </p>
-        )}
-        {isAdmin &&
-          (tournament.status === "ACTIVE" || tournament.status === "ENROLLING") && (
-            <div className="tournament-admin-actions">
-              <PauseTournamentButton tournamentId={tournament.id} />
-              <CancelTournamentButton
-                tournamentId={tournament.id}
-                label="Archive tournament"
-              />
+
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h1 className="text-xl font-semibold">{tournament.title}</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {tournament.format}
+                  {tournament.teamSize ? ` · teams of ${tournament.teamSize}` : ""}
+                </p>
+              </div>
+              <StatusBadge status={tournament.status} />
             </div>
-          )}
-        {isAdmin && tournament.status === "PAUSED" && (
-          <div className="tournament-admin-actions">
-            <CancelTournamentButton
-              tournamentId={tournament.id}
-              label="Archive tournament"
-            />
-          </div>
-        )}
-        {userIsEntrant && (
-          <div className="tab-row">
-            <Link
-              href={`/clubs/${clubId}/tournaments/${tournamentId}?view=mine`}
-              className={`tab-link${mode === "mine" ? " active" : ""}`}
-            >
-              MY MATCHES
-            </Link>
-            <Link
-              href={`/clubs/${clubId}/tournaments/${tournamentId}?view=all`}
-              className={`tab-link${mode === "all" ? " active" : ""}`}
-            >
-              ALL MATCHES
-            </Link>
-          </div>
-        )}
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">
+              {tournament.structure === "SINGLE_ELIMINATION"
+                ? "Single elimination — winners advance; an unmatched entrant receives a knockout bye."
+                : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance.`}
+            </p>
+
+            {tournament.status === "COMPLETED" && finalMatch?.winnerId && (
+              <p className="flex items-center gap-2 text-sm">
+                <TrophyIcon className="size-4 text-amber-500" />
+                Champion: <strong>{entrantName(finalMatch.winnerId)}</strong>
+              </p>
+            )}
+
+            {isAdmin &&
+              (tournament.status === "ACTIVE" || tournament.status === "ENROLLING") && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <PauseTournamentButton tournamentId={tournament.id} />
+                  <CancelTournamentButton
+                    tournamentId={tournament.id}
+                    label="Archive tournament"
+                  />
+                </div>
+              )}
+            {isAdmin && tournament.status === "PAUSED" && (
+              <div className="flex flex-wrap items-center gap-2">
+                <CancelTournamentButton
+                  tournamentId={tournament.id}
+                  label="Archive tournament"
+                />
+              </div>
+            )}
+
+            {userIsEntrant && (
+              <div className="inline-flex w-fit items-center gap-1 rounded-lg bg-muted p-[3px]">
+                <Link
+                  href={`/clubs/${clubId}/tournaments/${tournamentId}?view=mine`}
+                  className={cn(
+                    "rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors",
+                    mode === "mine" && "bg-background text-foreground shadow-sm",
+                  )}
+                >
+                  My matches
+                </Link>
+                <Link
+                  href={`/clubs/${clubId}/tournaments/${tournamentId}?view=all`}
+                  className={cn(
+                    "rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors",
+                    mode === "all" && "bg-background text-foreground shadow-sm",
+                  )}
+                >
+                  All matches
+                </Link>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {tournament.status === "ENROLLING" ? (
@@ -200,21 +251,34 @@ export default async function TournamentPage({
           )}
         </>
       ) : (
-        <div className="card">
-          <span className="section-label">§01 · ENTRANTS</span>
-          <div className="entrant-grid">
-            {tournament.entrants.map((e) => (
-              <React.Fragment key={e.id}>
-                <span>{e.members.map((m) => m.name).join(" & ")}</span>
-                <span>avg skill {e.avgSkill.toFixed(1)}</span>
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
+        <Card>
+          <CardHeader>
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Entrants
+            </span>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {tournament.entrants.map((e) => (
+                <div
+                  key={e.id}
+                  className="rounded-lg border border-border bg-card p-3"
+                >
+                  <div className="text-sm font-medium">
+                    {e.members.map((m) => m.name).join(" & ")}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    avg skill {e.avgSkill.toFixed(1)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {tournament.structure === "SINGLE_ELIMINATION" &&
-        rounds.map((round, roundIdx) => {
+        rounds.map((round) => {
         const roundMatches = tournament.matches.filter(
           (m) =>
             m.round === round &&
@@ -225,117 +289,135 @@ export default async function TournamentPage({
         if (roundMatches.length === 0) return null;
 
         return (
-        <div className="card" key={round}>
-          <span className="section-label">§{String(roundIdx + 2).padStart(2, "0")} · ROUND {round}</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-            {roundMatches
-              .map((m) => {
-                const isEligible =
-                  m.entrantBId !== null &&
-                  (isAdmin ||
-                    isParticipant(m.entrantAId) ||
-                    isParticipant(m.entrantBId));
-                const isActive = tournament.status === "ACTIVE";
-                const canRecord = isEligible && isActive && !m.winnerId;
-                const canCorrect = isEligible && isActive && !!m.winnerId;
-                const isBye = m.entrantBId === null;
+        <Card key={round}>
+          <CardHeader>
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Round {round}
+            </span>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-3">
+              {roundMatches
+                .map((m) => {
+                  const isEligible =
+                    m.entrantBId !== null &&
+                    (isAdmin ||
+                      isParticipant(m.entrantAId) ||
+                      isParticipant(m.entrantBId));
+                  const isActive = tournament.status === "ACTIVE";
+                  const canRecord = isEligible && isActive && !m.winnerId;
+                  const canCorrect = isEligible && isActive && !!m.winnerId;
+                  const isBye = m.entrantBId === null;
 
-                if (isBye) {
-                  return (
-                    <div key={m.id} className="match-box">
-                      <div className="match-line">
-                        <span>{entrantName(m.entrantAId)}</span>
+                  if (isBye) {
+                    return (
+                      <div
+                        key={m.id}
+                        className="rounded-lg border border-dashed border-border bg-card p-3"
+                      >
+                        <div className="text-sm font-medium">
+                          {entrantName(m.entrantAId)}
+                        </div>
+                        <div className="text-sm text-muted-foreground">vs Bye</div>
                       </div>
-                      <div className="match-line bye">vs Bye</div>
-                    </div>
-                  );
-                }
+                    );
+                  }
 
-                return (
-                  <div key={m.id} className={`match-box${canRecord ? " eligible" : ""}`}>
-                    <div className="match-line">
-                      <span>
+                  return (
+                    <div
+                      key={m.id}
+                      className={cn(
+                        "rounded-lg border border-border bg-card p-3",
+                        canRecord && "border-primary/40",
+                      )}
+                    >
+                      <div className="text-sm font-medium">
                         {entrantName(m.entrantAId)}
                         {m.scoreA !== null ? ` (${m.scoreA})` : ""}
-                      </span>
-                    </div>
-                    <div className="match-line secondary">
-                      <span>
-                        vs {entrantName(m.entrantBId)}
-                        {m.scoreB !== null ? ` (${m.scoreB})` : ""}
-                      </span>
-                      {m.winnerId && (
-                        <span className="badge badge-accent">
-                          WINNER: {entrantName(m.winnerId).toUpperCase()}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                        <span>
+                          vs {entrantName(m.entrantBId)}
+                          {m.scoreB !== null ? ` (${m.scoreB})` : ""}
                         </span>
+                        {m.winnerId && (
+                          <Badge>
+                            WINNER: {entrantName(m.winnerId).toUpperCase()}
+                          </Badge>
+                        )}
+                      </div>
+                      {canRecord && (
+                        <div className="mt-3 flex flex-col gap-2">
+                          <ScoreEntryForm
+                            matchId={m.id}
+                            entrantAName={entrantName(m.entrantAId)}
+                            entrantBName={entrantName(m.entrantBId)}
+                          />
+                          <Link
+                            href={`/clubs/${clubId}/tournaments/${tournament.id}/matches/${m.id}/live`}
+                            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                          >
+                            Live score →
+                          </Link>
+                        </div>
+                      )}
+                      {canCorrect && (
+                        <Collapsible className="mt-3">
+                          <CollapsibleTrigger className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+                            Edit result
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="mt-2">
+                            <ScoreEntryForm
+                              matchId={m.id}
+                              entrantAName={entrantName(m.entrantAId)}
+                              entrantBName={entrantName(m.entrantBId)}
+                              mode="correct"
+                              initialScoreA={m.scoreA ?? undefined}
+                              initialScoreB={m.scoreB ?? undefined}
+                            />
+                          </CollapsibleContent>
+                        </Collapsible>
                       )}
                     </div>
-                    {canRecord && (
-                      <>
-                        <ScoreEntryForm
-                          matchId={m.id}
-                          entrantAName={entrantName(m.entrantAId)}
-                          entrantBName={entrantName(m.entrantBId)}
-                        />
-                        <Link
-                          href={`/clubs/${clubId}/tournaments/${tournament.id}/matches/${m.id}/live`}
-                          className="back-link"
-                        >
-                          Live score →
-                        </Link>
-                      </>
-                    )}
-                    {canCorrect && (
-                      <details>
-                        <summary className="muted">Edit result</summary>
-                        <ScoreEntryForm
-                          matchId={m.id}
-                          entrantAName={entrantName(m.entrantAId)}
-                          entrantBName={entrantName(m.entrantBId)}
-                          mode="correct"
-                          initialScoreA={m.scoreA ?? undefined}
-                          initialScoreB={m.scoreB ?? undefined}
-                        />
-                      </details>
-                    )}
-                  </div>
-                );
-              })}
-          </div>
-        </div>
+                  );
+                })}
+            </div>
+          </CardContent>
+        </Card>
         );
       })}
       {mode === "all" &&
         pendingBracketRounds.map(({ round, matchCount }) => (
-          <div className="card" key={`pending-round-${round}`}>
-            <span className="section-label">
-              §{String(round + 1).padStart(2, "0")} · ROUND {round} · PENDING
-            </span>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-              {Array.from({ length: matchCount }, (_, matchIndex) => {
-                const firstSlot = matchIndex * 2 + 1;
-                return (
-                  <div className="match-box" key={`pending-${round}-${matchIndex}`}>
-                    <div className="match-line">
-                      <span className="muted">
+          <Card key={`pending-round-${round}`}>
+            <CardHeader>
+              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Round {round} · Pending
+              </span>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col gap-3">
+                {Array.from({ length: matchCount }, (_, matchIndex) => {
+                  const firstSlot = matchIndex * 2 + 1;
+                  return (
+                    <div
+                      key={`pending-${round}-${matchIndex}`}
+                      className="rounded-lg border border-dashed border-border bg-card p-3"
+                    >
+                      <div className="text-sm text-muted-foreground">
                         Winner of Round {round - 1}, Match {firstSlot}
-                      </span>
-                    </div>
-                    <div className="match-line secondary">
-                      <span className="muted">
+                      </div>
+                      <div className="text-sm text-muted-foreground">
                         vs Winner of Round {round - 1}, Match {firstSlot + 1}
-                      </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
         ))}
 
       {tournament.structure === "GROUP_KNOCKOUT" && tournament.status !== "ENROLLING" && (() => {
-        let sectionNumber = 1;
-        const nextSection = () => String(++sectionNumber).padStart(2, "0");
         const isActive = tournament.status === "ACTIVE";
 
         const renderMatch = (m: (typeof tournament.matches)[number]) => {
@@ -345,37 +427,43 @@ export default async function TournamentPage({
           const canCorrect = isEligible && isActive;
 
           return (
-            <div key={m.id} className={`match-box${canRecord && !m.winnerId ? " eligible" : ""}`}>
-              <div className="match-line">
-                <span>{entrantName(m.entrantAId)}</span>
-              </div>
-              <div className="match-line secondary">
+            <div
+              key={m.id}
+              className={cn(
+                "rounded-lg border border-border bg-card p-3",
+                canRecord && !m.winnerId && "border-primary/40",
+              )}
+            >
+              <div className="text-sm font-medium">{entrantName(m.entrantAId)}</div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
                 <span>vs {entrantName(m.entrantBId)}</span>
                 {m.winnerId && (
-                  <span className="badge badge-accent">
-                    WINNER: {entrantName(m.winnerId).toUpperCase()}
-                  </span>
+                  <Badge>WINNER: {entrantName(m.winnerId).toUpperCase()}</Badge>
                 )}
               </div>
               {(canRecord || canCorrect) && (
-                <MatchGamesPanel
-                  matchId={m.id}
-                  entrantAName={entrantName(m.entrantAId)}
-                  entrantBName={entrantName(m.entrantBId)}
-                  games={m.games}
-                  winnerId={m.winnerId}
-                  canRecord={canRecord}
-                  canCorrect={canCorrect}
-                />
+                <div className="mt-3">
+                  <MatchGamesPanel
+                    matchId={m.id}
+                    entrantAName={entrantName(m.entrantAId)}
+                    entrantBName={entrantName(m.entrantBId)}
+                    games={m.games}
+                    winnerId={m.winnerId}
+                    canRecord={canRecord}
+                    canCorrect={canCorrect}
+                  />
+                </div>
               )}
               {canRecord && !m.winnerId && m.entrantBId && (
-                <ForfeitButton
-                  matchId={m.id}
-                  entrantAId={m.entrantAId}
-                  entrantAName={entrantName(m.entrantAId)}
-                  entrantBId={m.entrantBId}
-                  entrantBName={entrantName(m.entrantBId)}
-                />
+                <div className="mt-3">
+                  <ForfeitButton
+                    matchId={m.id}
+                    entrantAId={m.entrantAId}
+                    entrantAName={entrantName(m.entrantAId)}
+                    entrantBId={m.entrantBId}
+                    entrantBName={entrantName(m.entrantBId)}
+                  />
+                </div>
               )}
             </div>
           );
@@ -402,27 +490,39 @@ export default async function TournamentPage({
               );
               if (roundMatches.length === 0) return null;
               return (
-                <div className="card" key={`group-${round}`}>
-                  <span className="section-label">§{nextSection()} · GROUP · ROUND {round}</span>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-                    {roundMatches.map(renderMatch)}
-                    {mode === "all" && restingEntrants.length > 0 && (
-                      <p className="muted">
-                        REST ROUND ·{" "}
-                        {restingEntrants
-                          .map((entrant) => entrantName(entrant.id))
-                          .join(", ")}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                <Card key={`group-${round}`}>
+                  <CardHeader>
+                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Group · Round {round}
+                    </span>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col gap-3">
+                      {roundMatches.map(renderMatch)}
+                      {mode === "all" && restingEntrants.length > 0 && (
+                        <p className="text-sm text-muted-foreground">
+                          Rest round ·{" "}
+                          {restingEntrants
+                            .map((entrant) => entrantName(entrant.id))
+                            .join(", ")}
+                        </p>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
               );
             })}
 
-            <div className="card">
-              <span className="section-label">§{nextSection()} · STANDINGS</span>
-              <StandingsTable rows={standings} entrantName={entrantName} />
-            </div>
+            <Card>
+              <CardHeader>
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Standings
+                </span>
+              </CardHeader>
+              <CardContent>
+                <StandingsTable rows={standings} entrantName={entrantName} />
+              </CardContent>
+            </Card>
 
             {knockoutRounds.map((round) => {
               const roundMatches = tournament.matches.filter(
@@ -435,17 +535,23 @@ export default async function TournamentPage({
               );
               if (roundMatches.length === 0) return null;
               return (
-                <div className="card" key={`knockout-${round}`}>
-                  <span className="section-label">§{nextSection()} · KNOCKOUT · ROUND {round}</span>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-                    {roundMatches.map(renderMatch)}
-                  </div>
-                </div>
+                <Card key={`knockout-${round}`}>
+                  <CardHeader>
+                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Knockout · Round {round}
+                    </span>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col gap-3">
+                      {roundMatches.map(renderMatch)}
+                    </div>
+                  </CardContent>
+                </Card>
               );
             })}
           </>
         );
       })()}
-    </div>
+    </main>
   );
 }

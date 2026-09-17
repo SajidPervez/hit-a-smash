@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 type Game = { gameNumber: number; scoreA: number; scoreB: number };
 
@@ -54,9 +61,9 @@ function GameCorrectionForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-      <div className="score-entry-row">
-        <input
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
           id={`gameScoreA-${matchId}-${gameNumber}`}
           aria-label={entrantAName}
           type="number"
@@ -64,9 +71,9 @@ function GameCorrectionForm({
           value={scoreA}
           onChange={(e) => setScoreA(e.target.value)}
           required
-          className="mono"
+          className="w-20 font-mono"
         />
-        <input
+        <Input
           id={`gameScoreB-${matchId}-${gameNumber}`}
           aria-label={entrantBName}
           type="number"
@@ -74,18 +81,13 @@ function GameCorrectionForm({
           value={scoreB}
           onChange={(e) => setScoreB(e.target.value)}
           required
-          className="mono"
+          className="w-20 font-mono"
         />
-        <button
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-          style={{ whiteSpace: "nowrap" }}
-        >
+        <Button type="submit" size="sm" disabled={submitting} aria-busy={submitting}>
           {submitting ? "Saving…" : "Save correction"}
-        </button>
+        </Button>
       </div>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </form>
   );
 }
@@ -134,20 +136,16 @@ function RecordGameForm({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className="button button-secondary score-entry-trigger"
-        onClick={() => setOpen(true)}
-      >
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
         Record game {gameNumber}
-      </button>
+      </Button>
     );
   }
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-      <span className="muted" style={{ fontSize: "0.75rem" }}>Game {gameNumber}</span>
-      <div className="score-entry-row">
-        <input
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <span className="text-xs text-muted-foreground">Game {gameNumber}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
           id={`gameScoreA-${matchId}-new`}
           aria-label={entrantAName}
           type="number"
@@ -156,9 +154,9 @@ function RecordGameForm({
           value={scoreA}
           onChange={(e) => setScoreA(e.target.value)}
           required
-          className="mono"
+          className="w-24 font-mono"
         />
-        <input
+        <Input
           id={`gameScoreB-${matchId}-new`}
           aria-label={entrantBName}
           type="number"
@@ -167,25 +165,22 @@ function RecordGameForm({
           value={scoreB}
           onChange={(e) => setScoreB(e.target.value)}
           required
-          className="mono"
+          className="w-24 font-mono"
         />
-        <button
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-          style={{ whiteSpace: "nowrap" }}
-        >
+        <Button type="submit" size="sm" disabled={submitting} aria-busy={submitting}>
           {submitting ? "Saving…" : "Save result"}
-        </button>
+        </Button>
       </div>
-      {error && <p className="error-text">{error}</p>}
-      <button
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <Button
         type="button"
-        className="button button-secondary"
+        variant="ghost"
+        size="sm"
+        className="self-start"
         onClick={() => setOpen(false)}
       >
         Cancel
-      </button>
+      </Button>
     </form>
   );
 }
@@ -208,24 +203,28 @@ export default function MatchGamesPanel({
   canCorrect: boolean;
 }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+    <div className="flex flex-col gap-2">
       {games.map((g) => (
-        <div key={g.gameNumber}>
-          <div className="match-line secondary">
-            <span>Game {g.gameNumber} — {g.scoreA}:{g.scoreB}</span>
-          </div>
+        <div key={g.gameNumber} className="flex flex-col gap-1">
+          <p className="text-sm text-muted-foreground">
+            Game {g.gameNumber} — {g.scoreA}:{g.scoreB}
+          </p>
           {canCorrect && (
-            <details>
-              <summary className="muted">Edit</summary>
-              <GameCorrectionForm
-                matchId={matchId}
-                gameNumber={g.gameNumber}
-                entrantAName={entrantAName}
-                entrantBName={entrantBName}
-                initialScoreA={g.scoreA}
-                initialScoreB={g.scoreB}
-              />
-            </details>
+            <Collapsible>
+              <CollapsibleTrigger className="self-start text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                Edit
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pt-2">
+                <GameCorrectionForm
+                  matchId={matchId}
+                  gameNumber={g.gameNumber}
+                  entrantAName={entrantAName}
+                  entrantBName={entrantBName}
+                  initialScoreA={g.scoreA}
+                  initialScoreB={g.scoreB}
+                />
+              </CollapsibleContent>
+            </Collapsible>
           )}
         </div>
       ))}

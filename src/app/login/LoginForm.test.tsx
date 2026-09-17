@@ -53,16 +53,13 @@ describe("LoginForm", () => {
     await user.type(screen.getByLabelText(/password/i), "wrong");
     await user.click(screen.getByRole("button", { name: /log in/i }));
 
-    expect(
-      await screen.findByText(/invalid email or password/i),
-    ).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Invalid email or password");
     expect(push).not.toHaveBeenCalled();
   });
 
   it("shows a fallback error when a failed response has no JSON body", async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response("", { status: 500 }),
-    );
+    vi.mocked(fetch).mockResolvedValue(new Response("", { status: 500 }));
 
     render(<LoginForm />);
     const user = userEvent.setup();

@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 type BracketMatch = {
   id: string;
   entrantAName: string;
@@ -16,9 +18,9 @@ type BracketRound = {
 export default function BracketBoard({ rounds }: { rounds: BracketRound[] }) {
   if (rounds.length === 0) {
     return (
-      <div className="empty-state">
-        <p className="empty-state-title">Bracket not generated yet</p>
-        <p className="empty-state-subtitle">
+      <div className="py-12 text-center text-sm text-muted-foreground">
+        <p className="font-medium text-foreground">Bracket not generated yet</p>
+        <p className="mt-1">
           The bracket appears when the tournament reaches knockout play.
         </p>
       </div>
@@ -26,39 +28,48 @@ export default function BracketBoard({ rounds }: { rounds: BracketRound[] }) {
   }
 
   return (
-    <div className="bracket-scroll" aria-label="Tournament bracket">
-      <div className="bracket-board">
+    <div className="overflow-x-auto" aria-label="Tournament bracket">
+      <div className="flex min-w-max gap-6 pb-2">
         {rounds.map((round) => (
-          <section className="bracket-round" key={round.round}>
-            <h2 className="bracket-round-title">{round.label}</h2>
-            <div className="bracket-round-matches">
+          <section className="flex w-56 flex-col gap-3" key={round.round}>
+            <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {round.label}
+            </h2>
+            <div className="flex flex-col gap-3">
               {round.matches.map((match) => (
-                <article className="bracket-match" key={match.id}>
+                <article
+                  className="rounded-md border border-border bg-card p-3 text-sm"
+                  key={match.id}
+                >
                   <div
-                    className={`bracket-entrant${
-                      match.winnerName === match.entrantAName ? " winner" : ""
-                    }`}
+                    className={cn(
+                      "flex items-center justify-between gap-2 rounded px-1 py-0.5",
+                      match.winnerName === match.entrantAName &&
+                        "bg-primary/10 font-medium text-primary",
+                    )}
                   >
                     <span>{match.entrantAName}</span>
-                    <span className="bracket-score">
+                    <span className="font-mono tabular-nums">
                       {match.scoreA ?? "—"}
                     </span>
                   </div>
                   <div
-                    className={`bracket-entrant${
-                      match.winnerName === match.entrantBName ? " winner" : ""
-                    }`}
+                    className={cn(
+                      "flex items-center justify-between gap-2 rounded px-1 py-0.5",
+                      match.winnerName === match.entrantBName &&
+                        "bg-primary/10 font-medium text-primary",
+                    )}
                   >
                     <span>{match.entrantBName}</span>
-                    <span className="bracket-score">
+                    <span className="font-mono tabular-nums">
                       {match.scoreB ?? "—"}
                     </span>
                   </div>
-                  <span className="bracket-status">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     {match.winnerName
                       ? `${match.winnerName} advances`
                       : "Awaiting result"}
-                  </span>
+                  </p>
                 </article>
               ))}
             </div>

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/components/ui/button";
+
 export default function PauseTournamentButton({
   tournamentId,
 }: {
@@ -34,37 +36,37 @@ export default function PauseTournamentButton({
 
   if (!confirming) {
     return (
-      <button
+      <Button
         type="button"
-        className="button-secondary"
+        variant="secondary"
         onClick={() => setConfirming(true)}
       >
         Pause tournament
-      </button>
+      </Button>
     );
   }
 
   return (
-    <span>
-      <span className="muted">Pause scoring? </span>
-      <button
+    <span className="inline-flex items-center gap-2">
+      <span className="text-sm text-muted-foreground">Pause scoring? </span>
+      <Button
         type="button"
-        className="button-secondary"
+        variant="secondary"
         onClick={handleConfirm}
         disabled={submitting}
         aria-busy={submitting}
       >
         {submitting ? "Pausing…" : "Confirm pause"}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="button-secondary"
+        variant="secondary"
         onClick={() => setConfirming(false)}
         disabled={submitting}
       >
         Never mind
-      </button>
-      {error && <p className="error-text">{error}</p>}
+      </Button>
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </span>
   );
 }

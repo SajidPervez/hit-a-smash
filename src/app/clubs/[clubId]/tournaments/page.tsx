@@ -4,6 +4,14 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { ensureActiveClub } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -24,12 +32,18 @@ export default async function ClubTournamentsPage({
   );
   if (!myMembership) {
     return (
-      <div className="page-shell">
-        <div className="card">
-          <h1>{club.name}</h1>
-          <p className="error-text">You are not a member of this club.</p>
-        </div>
-      </div>
+      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{club.name}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-destructive">
+              You are not a member of this club.
+            </p>
+          </CardContent>
+        </Card>
+      </main>
     );
   }
   if (myMembership.status === "PENDING") {
@@ -47,71 +61,85 @@ export default async function ClubTournamentsPage({
   const tournaments = await listTournamentsForClub(clubId);
 
   return (
-    <div className="page-shell">
-      <div className="card">
-        <div className="header-row">
-          <div>
-            <h1>Tournaments</h1>
-            <p className="muted" style={{ marginTop: "0.25rem" }}>
-              {club.name}
-            </p>
-          </div>
-          {canCreate ? (
-            <Link
-              href={`/clubs/${clubId}/tournaments/new`}
-              className="button"
-              style={{ padding: "0.45rem 0.75rem" }}
-            >
-              Create tournament
-            </Link>
-          ) : myMembership.status === "ACTIVE" && myMembership.role === "ADMIN" ? (
-            <span className="muted" style={{ fontSize: "0.75rem" }}>
-              {activeCount}/{MIN_ACTIVE_MEMBERS} active members needed
-            </span>
-          ) : null}
-        </div>
-      </div>
-
-      {tournaments.length === 0 ? (
-        <div className="card">
-          <p className="muted">No tournaments yet.</p>
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-          {tournaments.map((t) => (
-            <div
-              key={t.id}
-              className={`tournament-card${
-                t.status === "COMPLETED" || t.status === "CANCELLED" ? " completed" : ""
-              }`}
-            >
-              <div>
-                <div className="tournament-card-title">{t.title}</div>
-                <div className="muted" style={{ fontSize: "0.75rem", marginTop: "0.25rem" }}>
-                  {t.format}
-                  {t.teamSize ? ` · teams of ${t.teamSize}` : ""} · {t._count.entrants} entrants
-                </div>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
-                <span className={t.status === "ACTIVE" ? "badge badge-success" : "badge"}>
-                  {t.status}
-                </span>
-                <Link
-                  href={
-                    t.status === "ENROLLING"
-                      ? `/clubs/${clubId}/tournaments/${t.id}`
-                      : `/matches?clubId=${clubId}&tournamentId=${t.id}`
-                  }
-                  className="button"
-                  style={{ padding: "0.5rem 0.9rem" }}
-                >
-                  {t.status === "ENROLLING" ? "Enroll / manage" : "Matches"}
-                </Link>
-              </div>
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
+            <div>
+              <CardTitle>Tournaments</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">{club.name}</p>
             </div>
-          ))}
-        </div>
-      )}
-    </div>
+            {canCreate ? (
+              <Button
+                nativeButton={false}
+                render={<Link href={`/clubs/${clubId}/tournaments/new`} />}
+              >
+                Create tournament
+              </Button>
+            ) : myMembership.status === "ACTIVE" && myMembership.role === "ADMIN" ? (
+              <span className="text-xs text-muted-foreground">
+                {activeCount}/{MIN_ACTIVE_MEMBERS} active members needed
+              </span>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        {tournaments.length === 0 ? (
+          <Card>
+            <CardContent className="py-12 text-center text-sm text-muted-foreground">
+              No tournaments yet.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {tournaments.map((t) => {
+              const isFinished = t.status === "COMPLETED" || t.status === "CANCELLED";
+              return (
+                <Card key={t.id} className={isFinished ? "opacity-60" : undefined}>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
+                    <div>
+                      <div className="font-medium text-foreground">{t.title}</div>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {t.format}
+                        {t.teamSize ? ` · teams of ${t.teamSize}` : ""} ·{" "}
+                        {t._count.entrants} entrants
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3.5">
+                      <Badge
+                        variant={t.status === "ACTIVE" ? "outline" : "secondary"}
+                        className={
+                          t.status === "ACTIVE"
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                            : undefined
+                        }
+                      >
+                        {t.status}
+                      </Badge>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        nativeButton={false}
+                        render={
+                          <Link
+                            href={
+                              t.status === "ENROLLING"
+                                ? `/clubs/${clubId}/tournaments/${t.id}`
+                                : `/matches?clubId=${clubId}&tournamentId=${t.id}`
+                            }
+                          />
+                        }
+                      >
+                        {t.status === "ENROLLING" ? "Enroll / manage" : "Matches"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </main>
   );
 }

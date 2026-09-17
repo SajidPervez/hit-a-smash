@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -78,61 +79,81 @@ function LoginFormInner() {
     : "/signup";
 
   return (
-    <div className="auth-page">
-      <div className="auth-shell">
-        <div className="auth-hero">
-          <span className="auth-hero-brand">HIT-A-SMASH</span>
-          <h1 className="auth-hero-headline">
-            Run skill-balanced tournaments your club will actually enjoy.
-          </h1>
-          <p className="auth-hero-sub">
-            Singles, doubles, and team brackets — seeded automatically,
-            scored in real time.
-          </p>
-        </div>
-
-        <div className="auth-form-panel">
-          <Card className="w-full max-w-[380px] border-none p-0 shadow-none">
-            <CardHeader className="px-0">
-              <CardTitle className="text-xl">Log in</CardTitle>
-            </CardHeader>
-            <CardContent className="px-0">
-              <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
-
-                {error && <p className="error-text">{error}</p>}
-
-                <Button type="submit" disabled={submitting} aria-busy={submitting}>
-                  {submitting ? "Logging in…" : "Log in"}
-                </Button>
-                <p className="muted text-center">
-                  No account? <Link href={signupHref}>Sign up</Link>
-                </p>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
+    <main className="mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-5xl grid-cols-1 items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16">
+      <div className="flex flex-col gap-4 lg:pr-8">
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Hit-a-Smash
+        </span>
+        <h1 className="text-3xl font-semibold text-balance sm:text-4xl">
+          Run skill-balanced tournaments your club will actually enjoy.
+        </h1>
+        <p className="text-muted-foreground">
+          Singles, doubles, and team brackets — seeded automatically, scored
+          in real time.
+        </p>
       </div>
-    </div>
+
+      <div className="flex justify-center lg:justify-end">
+        <Card className="w-full max-w-[400px]">
+          <CardHeader>
+            <CardTitle as="h2" className="text-2xl">
+              Log in to your account
+            </CardTitle>
+            <CardDescription>
+              Enter your email and password to continue to Hit-a-Smash.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              {error && (
+                <p
+                  id="login-error"
+                  className="text-sm text-destructive"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  {error}
+                </p>
+              )}
+
+              <Button type="submit" disabled={submitting} aria-busy={submitting}>
+                {submitting ? "Logging in…" : "Log in"}
+              </Button>
+              <p className="text-center text-sm text-muted-foreground">
+                No account?{" "}
+                <Link href={signupHref} className="underline">
+                  Sign up
+                </Link>
+              </p>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </main>
   );
 }

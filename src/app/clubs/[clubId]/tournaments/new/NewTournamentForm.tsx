@@ -3,12 +3,19 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeftIcon } from "lucide-react";
 import {
   getKnockoutCutoffs,
   getMaximumEntrants,
   getPreferredKnockoutCutoff,
   getRequiredMembersForCutoff,
 } from "@/lib/tournamentCapacity";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
 
 type Format = "SINGLES" | "DOUBLES" | "TEAM";
 type Structure = "SINGLE_ELIMINATION" | "GROUP_KNOCKOUT";
@@ -72,7 +79,6 @@ export default function NewTournamentForm({
       ? "SINGLE_ELIMINATION"
       : structure;
 
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -117,138 +123,154 @@ export default function NewTournamentForm({
   }
 
   return (
-    <div className="page-shell">
-      <form className="card" onSubmit={handleSubmit}>
-        <div>
-          <Link href={`/clubs/${clubId}`} className="back-link">
-            ← Back to club
-          </Link>
-          <h1 style={{ marginTop: "0.5rem" }}>Create tournament</h1>
-        </div>
-        <div className="field">
-          <label htmlFor="title">Tournament title</label>
-          <input
-            id="title"
-            name="title"
-            type="text"
-            value={title}
-            maxLength={100}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
-          <span className="muted" style={{ fontSize: "0.75rem" }}>
-            Change the suggested month/year title if you want.
-          </span>
-        </div>
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <Link
+        href={`/clubs/${clubId}`}
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon className="size-4" />
+        Back to club
+      </Link>
 
-        <div className="field">
-          <label id="format-label">Format</label>
-          <div className="format-picker" role="radiogroup" aria-labelledby="format-label">
-            {(["SINGLES", "DOUBLES", "TEAM"] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                role="radio"
-                aria-checked={format === f}
-                className={`format-option${format === f ? " selected" : ""}`}
-                onClick={() => setFormat(f)}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {format === "TEAM" && (
-          <div className="field">
-            <label htmlFor="teamSize">Team size</label>
-            <input
-              id="teamSize"
-              type="number"
-              min={2}
-              value={teamSize}
-              onChange={(e) => setTeamSize(Number(e.target.value))}
-            />
-          </div>
-        )}
-
-        <div className="field">
-          <label id="structure-label">Structure</label>
-          <div className="format-picker" role="radiogroup" aria-labelledby="structure-label">
-            {(
-              [
-                { value: "SINGLE_ELIMINATION", label: "SINGLE ELIMINATION" },
-                { value: "GROUP_KNOCKOUT", label: "GROUP + KNOCKOUT" },
-              ] as const
-            ).map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                role="radio"
-                aria-checked={effectiveStructure === s.value}
-                aria-disabled={
-                  s.value === "GROUP_KNOCKOUT" && cutoffOptions.length === 0
-                }
-                disabled={
-                  s.value === "GROUP_KNOCKOUT" && cutoffOptions.length === 0
-                }
-                className={`format-option${effectiveStructure === s.value ? " selected" : ""}`}
-                onClick={() => setStructure(s.value)}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {cutoffOptions.length === 0 && (
-          <p className="muted" style={{ lineHeight: 1.5 }}>
-            Group + knockout needs at least 2 possible entrants in this
-            format. Add more active members or use single elimination.
-          </p>
-        )}
-
-        {effectiveStructure === "GROUP_KNOCKOUT" && (
-          <div className="field">
-            <label id="cutoff-label">Knockout cutoff</label>
-            <div className="format-picker" role="radiogroup" aria-labelledby="cutoff-label">
-              {cutoffOptions.map((cutoff) => (
-                <button
-                  key={cutoff}
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedKnockoutCutoff === cutoff}
-                  className={`format-option${selectedKnockoutCutoff === cutoff ? " selected" : ""}`}
-                  onClick={() => setKnockoutCutoff(cutoff)}
-                >
-                  {cutoff}
-                </button>
-              ))}
+      <Card>
+        <CardHeader>
+          <h1 className="text-xl font-semibold">Create tournament</h1>
+        </CardHeader>
+        <CardContent>
+          <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="title">Tournament title</Label>
+              <Input
+                id="title"
+                name="title"
+                type="text"
+                value={title}
+                maxLength={100}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+              <span className="text-xs text-muted-foreground">
+                Change the suggested month/year title if you want.
+              </span>
             </div>
-            <span className="muted" style={{ fontSize: "0.75rem", lineHeight: 1.5 }}>
-              With {activeMemberCount} active {format.toLowerCase()} players, this
-              supports up to {maxPossibleEntrants} entrants. Cutoff {selectedKnockoutCutoff}
-              requires at least{" "}
-              {getRequiredMembersForCutoff(selectedKnockoutCutoff, format, teamSize)} enrolled
-              players.
-            </span>
-          </div>
-        )}
 
-        <p className="muted" style={{ lineHeight: 1.5 }}>
-          Active members will enroll themselves once the tournament is
-          created. You finalize it when the roster&apos;s ready — Round 1 is
-          generated at that point, not before.
-          {effectiveStructure === "GROUP_KNOCKOUT" &&
-            ` Entrants play a round-robin group stage first; the top ${selectedKnockoutCutoff} finishers then move into a seeded knockout bracket.`}
-        </p>
+            <div className="flex flex-col gap-1.5">
+              <Label id="format-label">Format</Label>
+              <RadioGroup
+                aria-labelledby="format-label"
+                className="grid grid-cols-3 gap-2"
+                value={format}
+                onValueChange={(value) => setFormat(value as Format)}
+              >
+                {(["SINGLES", "DOUBLES", "TEAM"] as const).map((f) => (
+                  <label
+                    key={f}
+                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border p-3 text-sm has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/5"
+                  >
+                    <RadioGroupItem value={f} />
+                    {f}
+                  </label>
+                ))}
+              </RadioGroup>
+            </div>
 
-        {error && <p className="error-text">{error}</p>}
+            {format === "TEAM" && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="teamSize">Team size</Label>
+                <Input
+                  id="teamSize"
+                  type="number"
+                  min={2}
+                  value={teamSize}
+                  onChange={(e) => setTeamSize(Number(e.target.value))}
+                />
+              </div>
+            )}
 
-        <button type="submit" disabled={submitting} aria-busy={submitting}>
-          {submitting ? "Creating…" : "Create tournament"}
-        </button>
-      </form>
-    </div>
+            <div className="flex flex-col gap-1.5">
+              <Label id="structure-label">Structure</Label>
+              <RadioGroup
+                aria-labelledby="structure-label"
+                className="grid grid-cols-2 gap-2"
+                value={effectiveStructure}
+                onValueChange={(value) => setStructure(value as Structure)}
+              >
+                {(
+                  [
+                    { value: "SINGLE_ELIMINATION", label: "SINGLE ELIMINATION" },
+                    { value: "GROUP_KNOCKOUT", label: "GROUP + KNOCKOUT" },
+                  ] as const
+                ).map((s) => {
+                  const disabled =
+                    s.value === "GROUP_KNOCKOUT" && cutoffOptions.length === 0;
+                  return (
+                    <label
+                      key={s.value}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/5",
+                        disabled && "cursor-not-allowed opacity-50",
+                      )}
+                    >
+                      <RadioGroupItem value={s.value} disabled={disabled} />
+                      {s.label}
+                    </label>
+                  );
+                })}
+              </RadioGroup>
+            </div>
+
+            {cutoffOptions.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Group + knockout needs at least 2 possible entrants in this
+                format. Add more active members or use single elimination.
+              </p>
+            )}
+
+            {effectiveStructure === "GROUP_KNOCKOUT" && (
+              <div className="flex flex-col gap-1.5">
+                <Label id="cutoff-label">Knockout cutoff</Label>
+                <RadioGroup
+                  aria-labelledby="cutoff-label"
+                  className="grid grid-cols-4 gap-2"
+                  value={String(selectedKnockoutCutoff)}
+                  onValueChange={(value) => setKnockoutCutoff(Number(value))}
+                >
+                  {cutoffOptions.map((cutoff) => (
+                    <label
+                      key={cutoff}
+                      className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border p-3 text-sm has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/5"
+                    >
+                      <RadioGroupItem value={String(cutoff)} />
+                      {cutoff}
+                    </label>
+                  ))}
+                </RadioGroup>
+                <span className="text-xs text-muted-foreground">
+                  With {activeMemberCount} active {format.toLowerCase()} players, this
+                  supports up to {maxPossibleEntrants} entrants. Cutoff {selectedKnockoutCutoff}
+                  {" "}requires at least{" "}
+                  {getRequiredMembersForCutoff(selectedKnockoutCutoff, format, teamSize)} enrolled
+                  players.
+                </span>
+              </div>
+            )}
+
+            <p className="text-sm text-muted-foreground">
+              Active members will enroll themselves once the tournament is
+              created. You finalize it when the roster&apos;s ready — Round 1 is
+              generated at that point, not before.
+              {effectiveStructure === "GROUP_KNOCKOUT" &&
+                ` Entrants play a round-robin group stage first; the top ${selectedKnockoutCutoff} finishers then move into a seeded knockout bracket.`}
+            </p>
+
+            {error && <p className="text-sm text-destructive">{error}</p>}
+
+            <Button type="submit" disabled={submitting} aria-busy={submitting}>
+              {submitting ? "Creating…" : "Create tournament"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </main>
   );
 }

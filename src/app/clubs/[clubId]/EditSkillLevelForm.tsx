@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function EditSkillLevelForm({
   membershipId,
@@ -42,27 +49,32 @@ export default function EditSkillLevelForm({
     router.refresh();
   }
 
+  const selectId = `skillLevel-${membershipId}`;
+
   return (
     <form onSubmit={handleSubmit} className="flex items-center gap-2">
-      <Label htmlFor={`skillLevel-${membershipId}`} className="muted font-normal">
+      <Label htmlFor={selectId} className="font-normal text-muted-foreground">
         Skill level
       </Label>
-      <select
-        id={`skillLevel-${membershipId}`}
-        value={skillLevel}
-        onChange={(e) => setSkillLevel(Number(e.target.value))}
-        className="border-input bg-transparent h-9 rounded-md border px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+      <Select
+        value={String(skillLevel)}
+        onValueChange={(value) => setSkillLevel(Number(value))}
       >
-        {[1, 2, 3, 4, 5].map((level) => (
-          <option key={level} value={level}>
-            {level}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id={selectId} size="sm" aria-label="Skill level">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {[1, 2, 3, 4, 5].map((level) => (
+            <SelectItem key={level} value={String(level)}>
+              {level}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <Button type="submit" size="sm" disabled={submitting} aria-busy={submitting}>
         {submitting ? "Saving…" : "Save"}
       </Button>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </form>
   );
 }

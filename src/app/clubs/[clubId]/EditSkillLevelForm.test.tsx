@@ -23,7 +23,8 @@ describe("EditSkillLevelForm", () => {
     render(<EditSkillLevelForm membershipId="mem1" currentSkillLevel={3} />);
     const user = userEvent.setup();
 
-    await user.selectOptions(screen.getByLabelText(/skill level/i), "5");
+    await user.click(screen.getByLabelText(/skill level/i));
+    await user.click(await screen.findByRole("option", { name: "5" }));
     await user.click(screen.getByRole("button", { name: /save/i }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());

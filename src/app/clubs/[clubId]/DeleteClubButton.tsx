@@ -46,7 +46,7 @@ export default function DeleteClubButton({ clubId }: { clubId: string }) {
 
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="muted">Are you sure? </span>
+      <span className="text-sm text-muted-foreground">Are you sure? </span>
       <Button
         type="button"
         variant="destructive"
@@ -65,7 +65,7 @@ export default function DeleteClubButton({ clubId }: { clubId: string }) {
       >
         Cancel
       </Button>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </span>
   );
 }

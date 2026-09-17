@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowLeftIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import {
   getEffectiveActiveClub,
@@ -9,6 +10,10 @@ import {
   getTournamentById,
   listTournamentsForClub,
 } from "@/server/tournaments/tournamentService";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MatchGamesPanel from "../clubs/[clubId]/tournaments/[tournamentId]/MatchGamesPanel";
 import ScoreEntryForm from "../clubs/[clubId]/tournaments/[tournamentId]/ScoreEntryForm";
 
@@ -16,6 +21,12 @@ function formatLabel(format: string) {
   if (format === "DOUBLES") return "Doubles";
   if (format === "TEAM") return "Teams";
   return "Singles";
+}
+
+function statusBadgeClass(status: string) {
+  return status === "ACTIVE"
+    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+    : "";
 }
 
 export default async function MatchesPage({
@@ -37,16 +48,28 @@ export default async function MatchesPage({
 
   if (!club) {
     return (
-      <div className="page-shell">
-        <div className="card empty-state-card">
-          <span className="section-label">MATCHES</span>
-          <h1>No club selected</h1>
-          <p className="muted">Join a club before opening tournament matches.</p>
-          <Link href="/clubs" className="button">
-            Browse clubs
-          </Link>
-        </div>
-      </div>
+      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <Card>
+          <CardHeader>
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Matches
+            </span>
+            <h1 className="font-heading text-xl font-semibold">No club selected</h1>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">
+              Join a club before opening tournament matches.
+            </p>
+            <Button
+              nativeButton={false}
+              render={<Link href="/clubs" />}
+              className="self-start"
+            >
+              Browse clubs
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
     );
   }
 
@@ -61,51 +84,66 @@ export default async function MatchesPage({
 
   if (!tournament) {
     return (
-      <div className="page-shell">
-        <div className="card">
-          <span className="section-label">MATCHES · {club.name.toUpperCase()}</span>
-          <h1>Choose a tournament</h1>
-          <p className="muted">
-            Open a tournament to see the current round and your matches.
-          </p>
-        </div>
+      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Matches · {club.name}
+              </span>
+              <h1 className="font-heading text-xl font-semibold">Choose a tournament</h1>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Open a tournament to see the current round and your matches.
+              </p>
+            </CardContent>
+          </Card>
 
-        {tournaments.length === 0 ? (
-          <div className="card empty-state-card">
-            <p className="empty-state-title">No tournaments yet</p>
-            <p className="empty-state-subtitle">
-              Your club&apos;s matches will appear after a tournament is created.
-            </p>
-            <Link href={`/clubs/${club.id}/tournaments`} className="button">
-              Open tournaments
-            </Link>
-          </div>
-        ) : (
-          <div className="card-grid">
-            {tournaments.map((summary) => (
-              <Link
-                key={summary.id}
-                href={`/matches?clubId=${club.id}&tournamentId=${summary.id}`}
-                className="tournament-card"
-              >
-                <span className="tournament-card-title">
-                  {formatLabel(summary.format)}
-                  {summary.teamSize ? ` · teams of ${summary.teamSize}` : ""}
-                </span>
-                <span
-                  className={
-                    summary.status === "ACTIVE"
-                      ? "badge badge-success"
-                      : "badge"
-                  }
+          {tournaments.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">No tournaments yet</p>
+                <p className="mt-1">
+                  Your club&apos;s matches will appear after a tournament is created.
+                </p>
+                <Button
+                  nativeButton={false}
+                  render={<Link href={`/clubs/${club.id}/tournaments`} />}
+                  className="mt-4"
                 >
-                  {summary.status}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+                  Open tournaments
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {tournaments.map((summary) => (
+                <Link
+                  key={summary.id}
+                  href={`/matches?clubId=${club.id}&tournamentId=${summary.id}`}
+                  className="block"
+                >
+                  <Card className="transition-colors hover:bg-muted/40">
+                    <CardContent className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium">
+                        {formatLabel(summary.format)}
+                        {summary.teamSize ? ` · teams of ${summary.teamSize}` : ""}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={statusBadgeClass(summary.status)}
+                      >
+                        {summary.status}
+                      </Badge>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
     );
   }
 
@@ -142,122 +180,153 @@ export default async function MatchesPage({
   const queryBase = `clubId=${club.id}&tournamentId=${tournament.id}`;
 
   return (
-    <div className="page-shell">
-      <div className="card">
-        <Link href={`/clubs/${club.id}/tournaments`} className="back-link">
-          ← Tournaments
-        </Link>
-        <div className="header-row" style={{ alignItems: "baseline" }}>
-          <div>
-            <span className="section-label">MATCHES · {club.name.toUpperCase()}</span>
-            <h1>{formatLabel(tournament.format)}</h1>
-          </div>
-          <div className="matches-header-actions">
-            <span className={tournament.status === "ACTIVE" ? "badge badge-success" : "badge"}>
-              {tournament.status}
-            </span>
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardContent className="flex flex-col gap-4">
             <Link
-              href={`/clubs/${club.id}/tournaments/${tournament.id}/bracket`}
-              className="button button-secondary"
+              href={`/clubs/${club.id}/tournaments`}
+              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
-              View bracket
+              <ArrowLeftIcon className="size-4" />
+              Tournaments
             </Link>
-          </div>
-        </div>
-        <div className="tab-row" role="tablist" aria-label="Match views">
-          <Link
-            href={`/matches?${queryBase}&view=mine`}
-            className={`tab-link${selectedView === "mine" ? " active" : ""}`}
-            role="tab"
-            aria-selected={selectedView === "mine"}
-          >
-            My Matches
-          </Link>
-          <Link
-            href={`/matches?${queryBase}&view=all`}
-            className={`tab-link${selectedView === "all" ? " active" : ""}`}
-            role="tab"
-            aria-selected={selectedView === "all"}
-          >
-            All Matches
-          </Link>
-        </div>
-      </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Matches · {club.name}
+                </span>
+                <h1 className="font-heading text-xl font-semibold">
+                  {formatLabel(tournament.format)}
+                </h1>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className={statusBadgeClass(tournament.status)}>
+                  {tournament.status}
+                </Badge>
+                <Button
+                  variant="secondary"
+                  nativeButton={false}
+                  render={
+                    <Link href={`/clubs/${club.id}/tournaments/${tournament.id}/bracket`} />
+                  }
+                >
+                  View bracket
+                </Button>
+              </div>
+            </div>
+            <Tabs value={selectedView}>
+              <TabsList aria-label="Match views">
+                <TabsTrigger
+                  value="mine"
+                  nativeButton={false}
+                  render={<Link href={`/matches?${queryBase}&view=mine`} />}
+                >
+                  My Matches
+                </TabsTrigger>
+                <TabsTrigger
+                  value="all"
+                  nativeButton={false}
+                  render={<Link href={`/matches?${queryBase}&view=all`} />}
+                >
+                  All Matches
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </CardContent>
+        </Card>
 
-      <div className="card">
-        <span className="section-label">
-          {currentStage === "GROUP" ? "GROUP" : "ROUND"} {currentRound ?? "—"}
-        </span>
-        {currentRoundMatches.length === 0 ? (
-          <div className="empty-state">
-            <p className="empty-state-title">
-              {selectedView === "mine" ? "No matches for you this round" : "No matches this round"}
-            </p>
-            <p className="empty-state-subtitle">
-              {tournament.status === "ENROLLING"
-                ? "Matches appear after the tournament is finalized"
-                : "The next round will appear when this one is complete"}
-            </p>
-          </div>
-        ) : (
-          <div className="match-list">
-            {currentRoundMatches.map((match) => {
-              const participant = matchHasUser(match);
-              const canRecord = participant && tournament.status === "ACTIVE";
-              const canCorrect = participant && tournament.status === "ACTIVE";
-              return (
-                <article key={match.id} className="match-box">
-                  <div className="match-line">
-                    <span>{entrantName(match.entrantAId)}</span>
-                    {match.scoreA !== null && <span>({match.scoreA})</span>}
-                  </div>
-                  <div className="match-line secondary">
-                    <span>
-                      vs {entrantName(match.entrantBId)}
-                      {match.scoreB !== null && ` (${match.scoreB})`}
-                    </span>
-                    {match.winnerId && (
-                      <span className="badge badge-accent">
-                        WINNER: {entrantName(match.winnerId).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                  {match.stage === "GROUP" || match.stage === "KNOCKOUT" ? (
-                    <MatchGamesPanel
-                      matchId={match.id}
-                      entrantAName={entrantName(match.entrantAId)}
-                      entrantBName={entrantName(match.entrantBId)}
-                      games={match.games}
-                      winnerId={match.winnerId}
-                      canRecord={canRecord}
-                      canCorrect={canCorrect}
-                    />
-                  ) : (
-                    canRecord &&
-                    match.entrantBId &&
-                    (match.winnerId ? (
-                      <ScoreEntryForm
-                        matchId={match.id}
-                        entrantAName={entrantName(match.entrantAId)}
-                        entrantBName={entrantName(match.entrantBId)}
-                        mode="correct"
-                        initialScoreA={match.scoreA ?? undefined}
-                        initialScoreB={match.scoreB ?? undefined}
-                      />
-                    ) : (
-                      <ScoreEntryForm
-                        matchId={match.id}
-                        entrantAName={entrantName(match.entrantAId)}
-                        entrantBName={entrantName(match.entrantBId)}
-                      />
-                    ))
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
+        <Card>
+          <CardHeader>
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {currentStage === "GROUP" ? "Group" : "Round"} {currentRound ?? "—"}
+            </span>
+          </CardHeader>
+          <CardContent>
+            {currentRoundMatches.length === 0 ? (
+              <div className="py-12 text-center text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">
+                  {selectedView === "mine"
+                    ? "No matches for you this round"
+                    : "No matches this round"}
+                </p>
+                <p className="mt-1">
+                  {tournament.status === "ENROLLING"
+                    ? "Matches appear after the tournament is finalized"
+                    : "The next round will appear when this one is complete"}
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {currentRoundMatches.map((match) => {
+                  const participant = matchHasUser(match);
+                  const canRecord = participant && tournament.status === "ACTIVE";
+                  const canCorrect = participant && tournament.status === "ACTIVE";
+                  return (
+                    <article
+                      key={match.id}
+                      className="rounded-lg border border-border bg-card p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-sm">
+                        <span className="font-medium">{entrantName(match.entrantAId)}</span>
+                        {match.scoreA !== null && (
+                          <span className="font-mono tabular-nums">({match.scoreA})</span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                        <span>
+                          vs {entrantName(match.entrantBId)}
+                          {match.scoreB !== null && ` (${match.scoreB})`}
+                        </span>
+                        {match.winnerId && (
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                          >
+                            Winner: {entrantName(match.winnerId)}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="mt-2">
+                        {match.stage === "GROUP" || match.stage === "KNOCKOUT" ? (
+                          <MatchGamesPanel
+                            matchId={match.id}
+                            entrantAName={entrantName(match.entrantAId)}
+                            entrantBName={entrantName(match.entrantBId)}
+                            games={match.games}
+                            winnerId={match.winnerId}
+                            canRecord={canRecord}
+                            canCorrect={canCorrect}
+                          />
+                        ) : (
+                          canRecord &&
+                          match.entrantBId &&
+                          (match.winnerId ? (
+                            <ScoreEntryForm
+                              matchId={match.id}
+                              entrantAName={entrantName(match.entrantAId)}
+                              entrantBName={entrantName(match.entrantBId)}
+                              mode="correct"
+                              initialScoreA={match.scoreA ?? undefined}
+                              initialScoreB={match.scoreB ?? undefined}
+                            />
+                          ) : (
+                            <ScoreEntryForm
+                              matchId={match.id}
+                              entrantAName={entrantName(match.entrantAId)}
+                              entrantBName={entrantName(match.entrantBId)}
+                            />
+                          ))
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
-    </div>
+    </main>
   );
 }

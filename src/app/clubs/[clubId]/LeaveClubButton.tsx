@@ -42,7 +42,7 @@ export default function LeaveClubButton({ clubId }: { clubId: string }) {
       >
         {submitting ? "Leaving…" : "Leave club"}
       </Button>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </span>
   );
 }

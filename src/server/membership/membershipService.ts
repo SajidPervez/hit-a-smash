@@ -57,6 +57,11 @@ export async function listClubsForUser(userId: string) {
       club: { deletedAt: null },
     },
     include: { club: true },
+    // Postgres gives no row-order guarantee without ORDER BY. Callers that
+    // fall back to clubs[0] (getEffectiveActiveClub, profile/home pages)
+    // need a stable "first club joined" order, not whatever order a given
+    // query plan happens to return.
+    orderBy: { createdAt: "asc" },
   });
   return memberships.map((m) => ({
     ...m.club,

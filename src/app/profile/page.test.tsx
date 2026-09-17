@@ -49,11 +49,14 @@ describe("ProfilePage", () => {
 
   it("renders the self-service skill editor for an active membership", async () => {
     render(await ProfilePage());
+    const user = userEvent.setup();
 
     expect(
       screen.getByText("Update skill level"),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Skill level")).toHaveValue("3");
+
+    await user.click(screen.getByText("Update skill level"));
+    expect(screen.getByLabelText(/skill level/i)).toHaveTextContent("3");
   });
 
   it("saves the player's own skill level", async () => {
@@ -65,7 +68,8 @@ describe("ProfilePage", () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByText("Update skill level"));
-    await user.selectOptions(screen.getByLabelText("Skill level"), "5");
+    await user.click(screen.getByLabelText(/skill level/i));
+    await user.click(await screen.findByRole("option", { name: "5" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(fetch).toHaveBeenCalledWith(

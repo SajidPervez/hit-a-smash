@@ -2,6 +2,15 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 const SKILL_LEVELS = [
   { value: 1, label: "Beginner" },
@@ -20,7 +29,10 @@ export default function OnboardingPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (skillLevel === null) return;
+    if (skillLevel === null) {
+      setError("Choose a skill level");
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
@@ -34,9 +46,7 @@ export default function OnboardingPage() {
 
     if (!response.ok) {
       const body = await response.json();
-      setError(
-        typeof body.error === "string" ? body.error : "Could not save",
-      );
+      setError(typeof body.error === "string" ? body.error : "Could not save");
       return;
     }
 
@@ -45,52 +55,60 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="page-shell">
-      <form className="card" onSubmit={handleSubmit}>
-        <h1>What&apos;s your skill level?</h1>
-        <p className="muted">
-          We use this to build balanced pairings and teams for tournaments.
-        </p>
-
-        <div className="field" style={{ gap: "0.625rem" }}>
-          {SKILL_LEVELS.map((level) => (
-            <label
-              key={level.value}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: "0.625rem",
-                textTransform: "none",
-                fontFamily: "var(--font-sans)",
-                fontSize: "0.875rem",
-                color: "#fff",
-                fontWeight: 400,
-              }}
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <Card>
+        <CardHeader>
+          <CardTitle as="h1" className="text-2xl">
+            What&apos;s your skill level?
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            We use this to build balanced pairings and teams for tournaments.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+            <RadioGroup
+              value={skillLevel !== null ? String(skillLevel) : undefined}
+              onValueChange={(value) => setSkillLevel(Number(value))}
             >
-              <input
-                type="radio"
-                name="skillLevel"
-                value={level.value}
-                checked={skillLevel === level.value}
-                onChange={() => setSkillLevel(level.value)}
-                style={{ width: "auto" }}
-              />
-              {level.label}
-              <span className="mono muted">skill {level.value}</span>
-            </label>
-          ))}
-        </div>
+              {SKILL_LEVELS.map((level) => (
+                <div
+                  key={level.value}
+                  className="flex items-center gap-3 rounded-lg border border-border px-4 py-3"
+                >
+                  <RadioGroupItem
+                    value={String(level.value)}
+                    id={`skill-level-${level.value}`}
+                  />
+                  <Label
+                    htmlFor={`skill-level-${level.value}`}
+                    className="flex flex-1 items-center justify-between font-normal"
+                  >
+                    {level.label}
+                    <span className="font-mono text-xs text-muted-foreground">
+                      skill {level.value}
+                    </span>
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
 
-        {error && <p className="error-text">{error}</p>}
+            {error && (
+              <p
+                className="text-sm text-destructive"
+                role="alert"
+                aria-live="polite"
+              >
+                {error}
+              </p>
+            )}
 
-        <button
-          type="submit"
-          disabled={submitting || skillLevel === null}
-          aria-busy={submitting}
-        >
-          {submitting ? "Saving…" : "Finish"}
-        </button>
-      </form>
-    </div>
+            <Button type="submit" disabled={submitting} aria-busy={submitting}>
+              {submitting ? "Saving…" : "Finish"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </main>
   );
 }

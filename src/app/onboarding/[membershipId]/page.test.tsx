@@ -26,7 +26,7 @@ describe("OnboardingPage", () => {
     render(<OnboardingPage />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByLabelText(/intermediate/i));
+    await user.click(screen.getByRole("radio", { name: /intermediate/i }));
     await user.click(screen.getByRole("button", { name: /finish/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/clubs/club-1"));
@@ -47,7 +47,7 @@ describe("OnboardingPage", () => {
     render(<OnboardingPage />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByLabelText(/beginner/i));
+    await user.click(screen.getByRole("radio", { name: /beginner/i }));
     await user.click(screen.getByRole("button", { name: /finish/i }));
 
     expect(

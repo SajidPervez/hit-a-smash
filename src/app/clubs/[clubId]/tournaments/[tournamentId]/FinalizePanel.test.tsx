@@ -47,7 +47,7 @@ describe("FinalizePanel", () => {
     );
 
     await userEvent.setup().click(
-      await screen.findByRole("button", { name: "Finalize tournament" }),
+      await screen.findByRole("button", { name: "Generate schedule & bracket" }),
     );
 
     expect(
@@ -95,7 +95,7 @@ describe("FinalizePanel", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Finalize tournament" }),
+      await screen.findByRole("button", { name: "Generate schedule & bracket" }),
     ).toBeInTheDocument();
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   });

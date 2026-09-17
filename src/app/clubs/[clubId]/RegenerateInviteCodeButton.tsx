@@ -40,14 +40,14 @@ export default function RegenerateInviteCodeButton({
       <Button
         type="button"
         variant="outline"
-        size="pill"
+        size="sm"
         onClick={handleClick}
         disabled={submitting}
         aria-busy={submitting}
       >
         {submitting ? "Regenerating…" : "Regenerate"}
       </Button>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </span>
   );
 }

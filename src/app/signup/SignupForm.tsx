@@ -62,58 +62,88 @@ function SignupFormInner() {
     : "/login";
 
   return (
-    <div className="page-shell">
-      <Card>
-        <CardHeader>
-          <span className="micro-label">HIT-A-SMASH</span>
-          <CardTitle className="mt-1.5 text-xl">Sign up</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </div>
+    <main className="mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-5xl grid-cols-1 items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16">
+      <div className="flex flex-col gap-4 lg:pr-8">
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Hit-a-Smash
+        </span>
+        <h1 className="text-3xl font-semibold text-balance sm:text-4xl">
+          Run skill-balanced tournaments your club will actually enjoy.
+        </h1>
+        <p className="text-muted-foreground">
+          Singles, doubles, and team brackets — seeded automatically, scored
+          in real time.
+        </p>
+      </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
+      <div className="flex justify-center lg:justify-end">
+        <Card className="w-full max-w-[400px]">
+          <CardHeader>
+            <CardTitle as="h2" className="text-2xl">
+              Create your account
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
-              />
-            </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
 
-            {error && <p className="error-text">{error}</p>}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={8}
+                />
+              </div>
 
-            <Button type="submit" disabled={submitting} aria-busy={submitting}>
-              {submitting ? "Signing up…" : "Sign up"}
-            </Button>
-            <p className="muted text-center">
-              Already have an account? <Link href={loginHref}>Log in</Link>
-            </p>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+              {error && (
+                <p
+                  className="text-sm text-destructive"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  {error}
+                </p>
+              )}
+
+              <Button type="submit" disabled={submitting} aria-busy={submitting}>
+                {submitting ? "Signing up…" : "Sign up"}
+              </Button>
+              <p className="text-center text-sm text-muted-foreground">
+                Already have an account?{" "}
+                <Link href={loginHref} className="underline">
+                  Log in
+                </Link>
+              </p>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </main>
   );
 }

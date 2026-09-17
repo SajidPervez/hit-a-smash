@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeftIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
 import { getLiveMatch } from "@/server/tournaments/liveScoreService";
+import { Card, CardContent } from "@/components/ui/card";
 import LiveScoringClient from "./LiveScoringClient";
 
 export default async function LiveScoringPage({
@@ -39,25 +41,36 @@ export default async function LiveScoringPage({
   const live = await getLiveMatch(matchId);
 
   return (
-    <div className="page-shell">
-      <div className="card">
-        <div className="header-row">
-          <Link href={`/clubs/${clubId}/tournaments/${tournamentId}`} className="back-link">
-            ← Back to bracket
-          </Link>
-          {!live.locked && (
-            <span className="live-indicator">
-              <span className="live-dot" />
-              LIVE
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                href={`/clubs/${clubId}/tournaments/${tournamentId}`}
+                className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeftIcon className="size-4" />
+                Back to bracket
+              </Link>
+              {!live.locked && (
+                <span className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
+                    <span className="relative inline-flex size-2 rounded-full bg-destructive" />
+                  </span>
+                  LIVE
+                </span>
+              )}
+            </div>
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              §01 · {tournament.format} · Round {match.round}
             </span>
-          )}
-        </div>
-        <span className="section-label">
-          §01 · {tournament.format} · ROUND {match.round}
-        </span>
-      </div>
+          </CardContent>
+        </Card>
 
-      <LiveScoringClient matchId={matchId} initial={live} />
-    </div>
+        <LiveScoringClient matchId={matchId} initial={live} />
+      </div>
+    </main>
   );
 }

@@ -2,6 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 type EnrolledMember = {
   membershipId: string;
@@ -52,7 +61,9 @@ export default function EnrollmentPanel({
     setPendingId(null);
     if (!response.ok) {
       const body = await response.json();
-      setError(typeof body.error === "string" ? body.error : "Could not enroll");
+      setError(
+        typeof body.error === "string" ? body.error : "Could not enroll",
+      );
       return;
     }
     router.refresh();
@@ -83,118 +94,129 @@ export default function EnrollmentPanel({
   }
 
   return (
-    <div className="card">
-
-      <span className="section-label">§01 · ENROLLMENT</span>
-      <div className="header-row" style={{ marginTop: "0.75rem" }}>
-        <span className="muted">ROSTER</span>
-        <span>{enrolled.length} enrolled</span>
-      </div>
-
-      {enrolled.length === 0 ? (
-        <p className="muted">No one enrolled yet.</p>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-          {enrolled.map((e) => (
-            <div key={e.membershipId} className="header-row">
-              <span>
-                {e.name}
-                {e.enrolledByAdmin && (
-                  <span className="muted" style={{ marginLeft: "0.5rem", fontSize: "0.75rem" }}>
-                    (admin-enrolled)
-                  </span>
+    <Card>
+      <CardHeader>
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          §01 · Enrollment
+        </span>
+        <CardTitle>Roster</CardTitle>
+        <CardDescription>{enrolled.length} enrolled</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {enrolled.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No one enrolled yet.</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {enrolled.map((e) => (
+              <div
+                key={e.membershipId}
+                className="flex items-center justify-between gap-2 text-sm"
+              >
+                <span>
+                  {e.name}
+                  {e.enrolledByAdmin && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      (admin-enrolled)
+                    </span>
+                  )}
+                </span>
+                {(isAdmin || e.membershipId === currentMembershipId) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={pendingId === e.membershipId}
+                    aria-busy={pendingId === e.membershipId}
+                    onClick={() => unenroll(e.membershipId)}
+                  >
+                    {pendingId === e.membershipId
+                      ? e.membershipId === currentMembershipId
+                        ? "Unenrolling…"
+                        : "Removing…"
+                      : e.membershipId === currentMembershipId
+                        ? "Unenroll"
+                        : "Remove"}
+                  </Button>
                 )}
-              </span>
-              {(isAdmin || e.membershipId === currentMembershipId) && (
-                <button
-                  type="button"
-                  className="button-secondary"
-                  disabled={pendingId === e.membershipId}
-                  aria-busy={pendingId === e.membershipId}
-                  onClick={() => unenroll(e.membershipId)}
-                >
-                  {pendingId === e.membershipId
-                    ? e.membershipId === currentMembershipId
-                      ? "Unenrolling…"
-                      : "Removing…"
-                    : e.membershipId === currentMembershipId
-                      ? "Unenroll"
-                      : "Remove"}
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {!iAmEnrolled && currentMembershipId !== null && (
-        <button
-          type="button"
-          disabled={pendingId === "self"}
-          aria-busy={pendingId === "self"}
-          onClick={() => enroll()}
-        >
-          {pendingId === "self" ? "Enrolling…" : "Enroll me"}
-        </button>
-      )}
-
-      {isAdmin && notEnrolled.length > 0 && (
-        <div className="field">
-          <label>Admin-enroll an active member</label>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            {notEnrolled.map((m) => (
-              <div key={m.membershipId} className="header-row">
-                <span>{m.name}</span>
-                <button
-                  type="button"
-                  className="button-secondary"
-                  disabled={pendingId === m.membershipId}
-                  aria-busy={pendingId === m.membershipId}
-                  onClick={() => enroll(m.membershipId)}
-                >
-                  {pendingId === m.membershipId ? "Enrolling…" : "Enroll"}
-                </button>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
 
-      {isAdmin && (
-        <div
-          className="card"
-          style={{
-            marginTop: "1rem",
-            marginBottom: 0,
-            borderColor: rosterReady ? "rgba(126, 147, 255, 0.65)" : undefined,
-          }}
-        >
-          <strong>
-            {rosterReady
-              ? "Next step: review pairings and finalize"
-              : `Next step: enroll at least ${minimumEnrollmentCount} members`}
-          </strong>
-          <p className="muted" style={{ lineHeight: 1.5 }}>
-            {allActiveMembersEnrolled
-              ? "All active club members are enrolled."
-              : "You can stop enrolling when the tournament roster is ready."}{" "}
-            {rosterReady
-              ? "Review the proposed entrants below, adjust them if needed, then finalize the tournament."
-              : `You currently have ${enrolled.length}; the pairing preview will appear once ${minimumEnrollmentCount} members are enrolled.`}
-          </p>
-          {rosterReady && (
-            <a
-              className="button"
-              href="#finalize-tournament"
-              onClick={focusFinalizeSection}
-            >
-              Review pairings ↓
-            </a>
-          )}
-        </div>
-      )}
+        {!iAmEnrolled && currentMembershipId !== null && (
+          <Button
+            type="button"
+            className="self-start"
+            disabled={pendingId === "self"}
+            aria-busy={pendingId === "self"}
+            onClick={() => enroll()}
+          >
+            {pendingId === "self" ? "Enrolling…" : "Enroll me"}
+          </Button>
+        )}
 
-      {error && <p className="error-text">{error}</p>}
-    </div>
+        {isAdmin && notEnrolled.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Admin-enroll an active member
+            </span>
+            <div className="flex flex-col gap-2">
+              {notEnrolled.map((m) => (
+                <div
+                  key={m.membershipId}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span>{m.name}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={pendingId === m.membershipId}
+                    aria-busy={pendingId === m.membershipId}
+                    onClick={() => enroll(m.membershipId)}
+                  >
+                    {pendingId === m.membershipId ? "Enrolling…" : "Enroll"}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {isAdmin && (
+          <Card
+            size="sm"
+            className={cn(rosterReady && "ring-1 ring-ring")}
+          >
+            <CardContent className="flex flex-col gap-2">
+              <strong className="text-sm font-medium">
+                {rosterReady
+                  ? "Next step: review pairings, then lock the roster"
+                  : `Next step: enroll at least ${minimumEnrollmentCount} members`}
+              </strong>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {allActiveMembersEnrolled
+                  ? "All active club members are enrolled."
+                  : "You can stop enrolling when the tournament roster is ready."}{" "}
+                {rosterReady
+                  ? "Review the proposed entrants below, adjust them if needed, then generate the schedule & bracket — that locks the roster, so no more enrolling after that."
+                  : `You currently have ${enrolled.length}; the pairing preview will appear once ${minimumEnrollmentCount} members are enrolled.`}
+              </p>
+              {rosterReady && (
+                <a
+                  className={cn(buttonVariants({ variant: "default" }), "self-start")}
+                  href="#finalize-tournament"
+                  onClick={focusFinalizeSection}
+                >
+                  Review pairings ↓
+                </a>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {error && <p className="text-sm text-destructive">{error}</p>}
+      </CardContent>
+    </Card>
   );
 }

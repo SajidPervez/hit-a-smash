@@ -1,6 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 type Row = {
   membershipId: string;
@@ -29,65 +40,70 @@ export default function LeaderboardPreview({
   const rows = rowsByFormat[format].slice(0, 10);
 
   return (
-    <div className="card">
-      <div className="header-row" style={{ alignItems: "baseline" }}>
-        <span className="section-label">
-          §01 · LEADERBOARD · {clubName.toUpperCase()}
+    <Card>
+      <CardHeader className="flex-row items-baseline justify-between gap-2 space-y-0">
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Leaderboard · {clubName}
         </span>
-      </div>
-
-      <div style={{ display: "flex", gap: "0.375rem", flexWrap: "wrap" }}>
-        {(Object.keys(FORMAT_LABELS) as Format[]).map((f) => (
-          <button
-            key={f}
-            type="button"
-            className={`format-pill${format === f ? " active" : ""}`}
-            onClick={() => setFormat(f)}
-          >
-            {FORMAT_LABELS[f]}
-          </button>
-        ))}
-      </div>
-
-      {rows.length === 0 ? (
-        <div className="empty-state">
-          <p className="empty-state-title">
-            No {FORMAT_LABELS[format].toLowerCase()} records yet
-          </p>
-          <p className="empty-state-subtitle">
-            Leaderboard stats appear after scores are recorded
-          </p>
-        </div>
-      ) : (
-        <div className="leaderboard-table">
-          <div className="leaderboard-row header">
-            <span>#</span>
-            <span>MEMBER</span>
-            <span>W</span>
-            <span>L</span>
-            <span>WIN%</span>
-          </div>
-          {rows.map((row, index) => (
-            <div
-              key={row.membershipId}
-              className={`leaderboard-row${index === 0 ? " rank-1" : ""}`}
-              style={
-                index > 0
-                  ? {
-                      color: `rgba(255,255,255,${Math.max(0.4, 0.7 - index * 0.1)})`,
-                    }
-                  : undefined
-              }
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-1.5">
+          {(Object.keys(FORMAT_LABELS) as Format[]).map((f) => (
+            <Button
+              key={f}
+              type="button"
+              size="sm"
+              variant={format === f ? "default" : "outline"}
+              onClick={() => setFormat(f)}
             >
-              <span>{index + 1}</span>
-              <span>{row.name}</span>
-              <span>{row.wins}</span>
-              <span>{row.losses}</span>
-              <span>{row.winPct === null ? "—" : `${row.winPct}%`}</span>
-            </div>
+              {FORMAT_LABELS[f]}
+            </Button>
           ))}
         </div>
-      )}
-    </div>
+
+        {rows.length === 0 ? (
+          <div className="py-8 text-center">
+            <p className="text-sm font-medium">
+              No {FORMAT_LABELS[format].toLowerCase()} records yet
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Leaderboard stats appear after scores are recorded
+            </p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">#</TableHead>
+                <TableHead>Member</TableHead>
+                <TableHead className="text-right">W</TableHead>
+                <TableHead className="text-right">L</TableHead>
+                <TableHead className="text-right">Win%</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row, index) => (
+                <TableRow key={row.membershipId}>
+                  <TableCell
+                    className={cn(
+                      "font-medium",
+                      index === 0 ? "text-primary" : "text-muted-foreground",
+                    )}
+                  >
+                    {index + 1}
+                  </TableCell>
+                  <TableCell className="font-medium">{row.name}</TableCell>
+                  <TableCell className="text-right">{row.wins}</TableCell>
+                  <TableCell className="text-right">{row.losses}</TableCell>
+                  <TableCell className="text-right">
+                    {row.winPct === null ? "—" : `${row.winPct}%`}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
   );
 }

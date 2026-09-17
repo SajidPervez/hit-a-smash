@@ -4,6 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function ForfeitButton({
   matchId,
@@ -49,16 +56,19 @@ export default function ForfeitButton({
 
   if (!confirming) {
     return (
-      <div className="score-entry-row">
-        <select
-          aria-label="Forfeiting entrant"
+      <div className="flex items-center gap-2">
+        <Select
           value={forfeitingEntrantId}
-          onChange={(e) => setForfeitingEntrantId(e.target.value)}
-          className="border-input bg-transparent h-9 flex-1 min-w-0 rounded-md border px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+          onValueChange={(value) => setForfeitingEntrantId(value as string)}
         >
-          <option value={entrantAId}>{entrantAName}</option>
-          <option value={entrantBId}>{entrantBName}</option>
-        </select>
+          <SelectTrigger aria-label="Forfeiting entrant" className="flex-1">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={entrantAId}>{entrantAName}</SelectItem>
+            <SelectItem value={entrantBId}>{entrantBName}</SelectItem>
+          </SelectContent>
+        </Select>
         <Button
           type="button"
           variant="outline"
@@ -73,7 +83,7 @@ export default function ForfeitButton({
 
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="muted">Are you sure? </span>
+      <span className="text-sm text-muted-foreground">Are you sure? </span>
       <Button
         type="button"
         variant="destructive"
@@ -92,7 +102,7 @@ export default function ForfeitButton({
       >
         Never mind
       </Button>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </span>
   );
 }

@@ -62,7 +62,8 @@ describe("ForfeitButton", () => {
     );
     const user = userEvent.setup();
 
-    await user.selectOptions(screen.getByLabelText(/forfeiting entrant/i), "e2");
+    await user.click(screen.getByLabelText(/forfeiting entrant/i));
+    await user.click(await screen.findByRole("option", { name: "Ben" }));
     await user.click(screen.getByRole("button", { name: /^forfeit$/i }));
     await user.click(screen.getByRole("button", { name: /confirm forfeit/i }));
 

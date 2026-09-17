@@ -31,51 +31,55 @@ export async function consumeAuthAttempt(input: {
   const emailSubject = `email:${normalizeEmail(input.email)}`;
   const ipSubject = `ip:${input.ip || "unknown"}`;
 
-  return prisma.$transaction(async (tx) => {
-    const [ipWindow, emailWindow] = await Promise.all([
-      tx.authAttemptWindow.upsert({
-        where: {
-          routeKey_subjectKey_windowStart: {
-            routeKey: input.routeKey,
-            subjectKey: ipSubject,
-            windowStart,
-          },
-        },
-        create: {
+  // The IP and email windows are independent counters (neither read
+  // reflects the other), so they don't need to run inside a $transaction.
+  // Wrapping them in one previously required a single pooled connection to
+  // be reserved for both round trips within Prisma's default 2s "maxWait",
+  // which a slow/cold connection (e.g. Neon) can miss, failing the whole
+  // login with a P2028 "unable to start a transaction" error.
+  const [ipWindow, emailWindow] = await Promise.all([
+    prisma.authAttemptWindow.upsert({
+      where: {
+        routeKey_subjectKey_windowStart: {
           routeKey: input.routeKey,
           subjectKey: ipSubject,
           windowStart,
-          expiresAt,
-          count: 1,
         },
-        update: { count: { increment: 1 } },
-      }),
-      tx.authAttemptWindow.upsert({
-        where: {
-          routeKey_subjectKey_windowStart: {
-            routeKey: input.routeKey,
-            subjectKey: emailSubject,
-            windowStart,
-          },
-        },
-        create: {
+      },
+      create: {
+        routeKey: input.routeKey,
+        subjectKey: ipSubject,
+        windowStart,
+        expiresAt,
+        count: 1,
+      },
+      update: { count: { increment: 1 } },
+    }),
+    prisma.authAttemptWindow.upsert({
+      where: {
+        routeKey_subjectKey_windowStart: {
           routeKey: input.routeKey,
           subjectKey: emailSubject,
           windowStart,
-          expiresAt,
-          count: 1,
         },
-        update: { count: { increment: 1 } },
-      }),
-    ]);
+      },
+      create: {
+        routeKey: input.routeKey,
+        subjectKey: emailSubject,
+        windowStart,
+        expiresAt,
+        count: 1,
+      },
+      update: { count: { increment: 1 } },
+    }),
+  ]);
 
-    const allowed = ipWindow.count <= IP_LIMIT && emailWindow.count <= EMAIL_LIMIT;
-    return {
-      allowed,
-      retryAfterSeconds: Math.max(
-        1,
-        Math.ceil((expiresAt.getTime() - now.getTime()) / 1000),
-      ),
-    };
-  });
+  const allowed = ipWindow.count <= IP_LIMIT && emailWindow.count <= EMAIL_LIMIT;
+  return {
+    allowed,
+    retryAfterSeconds: Math.max(
+      1,
+      Math.ceil((expiresAt.getTime() - now.getTime()) / 1000),
+    ),
+  };
 }

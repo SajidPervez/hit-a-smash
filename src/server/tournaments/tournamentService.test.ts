@@ -571,6 +571,29 @@ describe("listTournamentsForClub", () => {
     expect(tournaments).toHaveLength(2);
     expect(tournaments[0].id).toBe(second.id);
   });
+
+  it("puts an active tournament ahead of more-recently created enrolling ones", async () => {
+    const { club, memberships } = await createClubWithActiveMembers([
+      5, 3, 4, 2,
+    ]);
+    const requestedByUserId = memberships[0].userId;
+
+    const active = await createAndFinalizeTournament({
+      clubId: club.id,
+      format: "SINGLES",
+      requestedByUserId,
+      memberIds: memberships.map((m) => m.id),
+    });
+    const enrolling = await createTournament({
+      clubId: club.id,
+      format: "DOUBLES",
+      requestedByUserId,
+    });
+
+    const tournaments = await listTournamentsForClub(club.id);
+
+    expect(tournaments.map((t) => t.id)).toEqual([active.id, enrolling.id]);
+  });
 });
 
 describe("getTournamentById", () => {

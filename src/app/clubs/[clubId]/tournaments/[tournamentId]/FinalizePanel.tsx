@@ -2,6 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type Member = { membershipId: string; name: string };
 type Group = { avgSkill: number; members: Member[] };
@@ -123,62 +132,84 @@ export default function FinalizePanel({
   }
 
   return (
-    <div className="card" id="finalize-tournament">
-      <span className="section-label">§02 · NEXT STEP · REVIEW & FINALIZE</span>
+    <Card id="finalize-tournament">
+      <CardHeader>
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          §02 · Next step · Generate schedule &amp; bracket
+        </span>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {loadError && <p className="text-sm text-destructive">{loadError}</p>}
 
-      {loadError && <p className="error-text">{loadError}</p>}
+        {!loadError && !groups && (
+          <p className="text-sm text-muted-foreground">Loading pairing preview…</p>
+        )}
 
-      {!loadError && !groups && <p className="muted">Loading pairing preview…</p>}
-
-      {groups && (
-        <>
-          <p className="muted" style={{ lineHeight: 1.5 }}>
-            Proposed entrants, auto-paired by skill. Reassign a member to a
-            different entrant below if the pairing isn&apos;t right, then
-            finalize.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-            {groups.map((group, groupIdx) => (
-              <div key={groupIdx} className="match-box">
-                <div className="match-line">
-                  <span>Entrant {groupIdx + 1}</span>
-                  <span className="muted" style={{ fontSize: "0.75rem" }}>
-                    avg skill {group.avgSkill.toFixed(1)} · {group.members.length} member(s)
-                  </span>
-                </div>
-                {group.members.map((m) => (
-                  <div key={m.membershipId} className="header-row">
-                    <span>{m.name}</span>
-                    <select
-                      value={groupIdx}
-                      onChange={(e) =>
-                        moveMember(m.membershipId, groupIdx, Number(e.target.value))
-                      }
-                    >
-                      {groups.map((_, targetIdx) => (
-                        <option key={targetIdx} value={targetIdx}>
-                          Entrant {targetIdx + 1}
-                        </option>
-                      ))}
-                    </select>
+        {groups && (
+          <>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Proposed entrants, auto-paired by skill. Reassign a member to a
+              different entrant below if the pairing isn&apos;t right. Generating
+              locks the roster — no more enrolling or removing members after
+              this point.
+            </p>
+            <div className="flex flex-col gap-3">
+              {groups.map((group, groupIdx) => (
+                <div
+                  key={groupIdx}
+                  className="rounded-lg border border-border bg-card p-3"
+                >
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="font-medium">Entrant {groupIdx + 1}</span>
+                    <span className="text-xs text-muted-foreground">
+                      avg skill {group.avgSkill.toFixed(1)} · {group.members.length} member(s)
+                    </span>
                   </div>
-                ))}
-              </div>
-            ))}
-          </div>
+                  <div className="mt-2 flex flex-col gap-2">
+                    {group.members.map((m) => (
+                      <div
+                        key={m.membershipId}
+                        className="flex items-center justify-between gap-2 text-sm"
+                      >
+                        <span>{m.name}</span>
+                        <Select
+                          value={String(groupIdx)}
+                          onValueChange={(value) =>
+                            moveMember(m.membershipId, groupIdx, Number(value))
+                          }
+                        >
+                          <SelectTrigger size="sm">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {groups.map((_, targetIdx) => (
+                              <SelectItem key={targetIdx} value={String(targetIdx)}>
+                                Entrant {targetIdx + 1}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
 
-          {submitError && <p className="error-text">{submitError}</p>}
+            {submitError && <p className="text-sm text-destructive">{submitError}</p>}
 
-          <button
-            type="button"
-            disabled={submitting}
-            aria-busy={submitting}
-            onClick={handleFinalize}
-          >
-            {submitting ? "Finalizing…" : "Finalize tournament"}
-          </button>
-        </>
-      )}
-    </div>
+            <Button
+              type="button"
+              className="self-start"
+              disabled={submitting}
+              aria-busy={submitting}
+              onClick={handleFinalize}
+            >
+              {submitting ? "Generating…" : "Generate schedule & bracket"}
+            </Button>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

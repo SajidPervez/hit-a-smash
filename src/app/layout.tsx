@@ -1,28 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, JetBrains_Mono, Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+
 import "./globals.css";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getEffectiveActiveClub } from "@/server/membership/membershipService";
 import AppNav from "./AppNav";
+import { cn } from "@/lib/utils";
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+
+const geistMono = Geist_Mono({
+  variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
 });
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
 export const metadata: Metadata = {
   title: "Hit-a-Smash",
   description: "Badminton club tournaments with skill-balanced pairing",
@@ -31,7 +21,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0a0a0c",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -43,7 +32,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${inter.variable}`}
+      className={cn("dark", "antialiased", geistMono.variable, "font-sans", geist.variable)}
     >
       <body>
         {user && <AppNav activeClubId={activeClub?.id ?? null} />}

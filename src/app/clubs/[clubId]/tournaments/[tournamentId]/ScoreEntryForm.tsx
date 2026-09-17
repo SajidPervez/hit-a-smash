@@ -53,19 +53,20 @@ export default function ScoreEntryForm({
   }
   if (mode === "record" && !open) {
     return (
-      <button
+      <Button
         type="button"
-        className="button button-secondary score-entry-trigger"
+        variant="secondary"
+        size="sm"
         onClick={() => setOpen(true)}
       >
         Record score
-      </button>
+      </Button>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-      <div className="score-entry-row">
+      <div className="flex flex-wrap items-center gap-2">
         <Input
           id={`scoreA-${matchId}-${mode}`}
           aria-label={entrantAName}
@@ -101,15 +102,16 @@ export default function ScoreEntryForm({
               : "Save result"}
         </Button>
       </div>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
       {mode === "record" && (
-        <button
+        <Button
           type="button"
-          className="button button-secondary"
+          variant="secondary"
+          size="sm"
           onClick={() => setOpen(false)}
         >
           Cancel
-        </button>
+        </Button>
       )}
     </form>
   );

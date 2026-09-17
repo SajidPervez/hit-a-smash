@@ -60,7 +60,7 @@ describe("ClubTournamentsPage", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: "Enroll / manage" }),
+      screen.getByRole("button", { name: "Enroll / manage" }),
     ).toHaveAttribute(
       "href",
       "/clubs/club-1/tournaments/tournament-1",

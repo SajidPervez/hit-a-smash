@@ -43,7 +43,7 @@ export default function RemoveMemberButton({
       <Button
         type="button"
         variant="outline"
-        size="pill"
+        size="sm"
         className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
         onClick={handleClick}
         disabled={submitting}
@@ -51,7 +51,7 @@ export default function RemoveMemberButton({
       >
         {submitting ? "Removing…" : "Remove"}
       </Button>
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </span>
   );
 }
