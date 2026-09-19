@@ -13,12 +13,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
 type Format = "SINGLES" | "DOUBLES" | "TEAM";
 type Structure = "SINGLE_ELIMINATION" | "GROUP_KNOCKOUT";
+
+const FORMAT_HINTS: Record<Format, string> = {
+  SINGLES: "1 member per entrant",
+  DOUBLES: "Pairs, auto-paired by skill",
+  TEAM: "Squads of equal size",
+};
 
 async function getCreateTournamentError(response: Response): Promise<string> {
   try {
@@ -123,7 +129,7 @@ export default function NewTournamentForm({
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
       <Link
         href={`/clubs/${clubId}`}
         className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -133,13 +139,18 @@ export default function NewTournamentForm({
       </Link>
 
       <Card>
-        <CardHeader>
-          <h1 className="text-xl font-semibold">Create tournament</h1>
+        <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+          <span className="eyebrow text-primary">NEW EVENT</span>
+          <CardTitle as="h1" className="text-2xl">
+            Create tournament
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="title">Tournament title</Label>
+          <form className="flex flex-col gap-6 pt-6" onSubmit={handleSubmit}>
+            <div className="flex flex-col gap-2">
+              <Label className="eyebrow" htmlFor="title">
+                Tournament title
+              </Label>
               <Input
                 id="title"
                 name="title"
@@ -154,44 +165,58 @@ export default function NewTournamentForm({
               </span>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label id="format-label">Format</Label>
+            <div className="flex flex-col gap-2">
+              <Label className="eyebrow" id="format-label">
+                Format
+              </Label>
               <RadioGroup
                 aria-labelledby="format-label"
-                className="grid grid-cols-3 gap-2"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-3"
                 value={format}
                 onValueChange={(value) => setFormat(value as Format)}
               >
                 {(["SINGLES", "DOUBLES", "TEAM"] as const).map((f) => (
-                  <label
+                  <div
                     key={f}
-                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border p-3 text-sm has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/5"
+                    className="flex flex-col gap-1 rounded-lg border border-border bg-elevated p-3.5 transition-colors hover:border-primary/40 has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/10"
                   >
-                    <RadioGroupItem value={f} />
-                    {f}
-                  </label>
+                    <label className="flex cursor-pointer items-center gap-3">
+                      <RadioGroupItem value={f} />
+                      <span className="font-mono text-[0.8125rem] font-bold tracking-[0.06em]">
+                        {f}
+                      </span>
+                    </label>
+                    <span className="pl-7 text-xs text-muted-foreground">
+                      {FORMAT_HINTS[f]}
+                    </span>
+                  </div>
                 ))}
               </RadioGroup>
             </div>
 
             {format === "TEAM" && (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="teamSize">Team size</Label>
+              <div className="flex flex-col gap-2">
+                <Label className="eyebrow" htmlFor="teamSize">
+                  Team size
+                </Label>
                 <Input
                   id="teamSize"
                   type="number"
                   min={2}
                   value={teamSize}
                   onChange={(e) => setTeamSize(Number(e.target.value))}
+                  className="w-24 font-mono"
                 />
               </div>
             )}
 
-            <div className="flex flex-col gap-1.5">
-              <Label id="structure-label">Structure</Label>
+            <div className="flex flex-col gap-2">
+              <Label className="eyebrow" id="structure-label">
+                Structure
+              </Label>
               <RadioGroup
                 aria-labelledby="structure-label"
-                className="grid grid-cols-2 gap-2"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2"
                 value={effectiveStructure}
                 onValueChange={(value) => setStructure(value as Structure)}
               >
@@ -207,7 +232,7 @@ export default function NewTournamentForm({
                     <label
                       key={s.value}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/5",
+                        "flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-elevated p-3.5 font-mono text-[0.8125rem] font-bold tracking-[0.06em] transition-colors hover:border-primary/40 has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/10",
                         disabled && "cursor-not-allowed opacity-50",
                       )}
                     >
@@ -227,8 +252,10 @@ export default function NewTournamentForm({
             )}
 
             {effectiveStructure === "GROUP_KNOCKOUT" && (
-              <div className="flex flex-col gap-1.5">
-                <Label id="cutoff-label">Knockout cutoff</Label>
+              <div className="flex flex-col gap-2">
+                <Label className="eyebrow" id="cutoff-label">
+                  Knockout cutoff
+                </Label>
                 <RadioGroup
                   aria-labelledby="cutoff-label"
                   className="grid grid-cols-4 gap-2"
@@ -238,7 +265,7 @@ export default function NewTournamentForm({
                   {cutoffOptions.map((cutoff) => (
                     <label
                       key={cutoff}
-                      className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border p-3 text-sm has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/5"
+                      className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-elevated p-3 font-mono text-sm font-bold transition-colors hover:border-primary/40 has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/10"
                     >
                       <RadioGroupItem value={String(cutoff)} />
                       {cutoff}
@@ -255,7 +282,7 @@ export default function NewTournamentForm({
               </div>
             )}
 
-            <p className="text-sm text-muted-foreground">
+            <p className="rounded-lg border border-border bg-elevated p-3.5 text-sm leading-relaxed text-muted-foreground">
               Active members will enroll themselves once the tournament is
               created. You finalize it when the roster&apos;s ready — Round 1 is
               generated at that point, not before.
@@ -265,7 +292,12 @@ export default function NewTournamentForm({
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
-            <Button type="submit" disabled={submitting} aria-busy={submitting}>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={submitting}
+              aria-busy={submitting}
+            >
               {submitting ? "Creating…" : "Create tournament"}
             </Button>
           </form>

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeftIcon, TrophyIcon } from "lucide-react";
+import { TrophyIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
@@ -19,6 +19,7 @@ import { getPendingBracketRounds } from "./pendingBracketRounds";
 import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import LiveBadge from "@/components/LiveBadge";
 import {
   Collapsible,
   CollapsibleContent,
@@ -28,20 +29,13 @@ import { cn } from "@/lib/utils";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "ACTIVE") {
-    return (
-      <Badge
-        variant="outline"
-        className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
-      >
-        {status}
-      </Badge>
-    );
+    return <LiveBadge label="LIVE" />;
   }
   if (status === "PAUSED") {
     return (
       <Badge
         variant="outline"
-        className="border-amber-500/30 bg-amber-500/10 text-amber-500"
+        className="border-gold/40 bg-gold/10 text-gold"
       >
         {status}
       </Badge>
@@ -148,6 +142,33 @@ export default async function TournamentPage({
         )
       : 4;
 
+  /** Broadcast-style match card: rows with big score numerals on the right. */
+  const renderScoreRow = (
+    name: string,
+    score: number | null,
+    isWinner: boolean,
+    muted: boolean,
+  ) => (
+    <div
+      className={cn(
+        "flex items-center justify-between gap-3 py-1",
+        muted ? "text-foreground/55" : "text-foreground",
+      )}
+    >
+      <span className={cn("text-sm", isWinner && "font-semibold text-primary")}>
+        {name}
+      </span>
+      <span
+        className={cn(
+          "font-heading text-xl font-bold tabular-nums tracking-tight",
+          isWinner ? "text-primary" : muted ? "text-muted-foreground" : "text-foreground",
+        )}
+      >
+        {score ?? "–"}
+      </span>
+    </div>
+  );
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <div>
@@ -155,34 +176,37 @@ export default async function TournamentPage({
           href={`/clubs/${clubId}`}
           className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeftIcon className="size-4" />
-          Back to club
+          ← Back to club
         </Link>
 
         <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="text-xl font-semibold">{tournament.title}</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <span className="eyebrow text-primary">
                   {tournament.format}
-                  {tournament.teamSize ? ` · teams of ${tournament.teamSize}` : ""}
-                </p>
+                  {tournament.teamSize ? ` · TEAMS OF ${tournament.teamSize}` : ""}
+                </span>
+                <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight">
+                  {tournament.title}
+                </h1>
               </div>
               <StatusBadge status={tournament.status} />
             </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="pt-1 text-sm text-muted-foreground">
               {tournament.structure === "SINGLE_ELIMINATION"
                 ? "Single elimination — winners advance; an unmatched entrant receives a knockout bye."
                 : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance.`}
             </p>
-
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 pt-6">
             {tournament.status === "COMPLETED" && finalMatch?.winnerId && (
-              <p className="flex items-center gap-2 text-sm">
-                <TrophyIcon className="size-4 text-amber-500" />
-                Champion: <strong>{entrantName(finalMatch.winnerId)}</strong>
+              <p className="flex items-center gap-2 rounded-lg border border-gold/40 bg-gold/10 px-4 py-2.5 text-sm text-gold">
+                <TrophyIcon className="size-4" />
+                <span className="eyebrow text-gold">CHAMPION</span>
+                <strong className="font-heading text-base font-bold">
+                  {entrantName(finalMatch.winnerId)}
+                </strong>
               </p>
             )}
 
@@ -206,12 +230,12 @@ export default async function TournamentPage({
             )}
 
             {userIsEntrant && (
-              <div className="inline-flex w-fit items-center gap-1 rounded-lg bg-muted p-[3px]">
+              <div className="inline-flex w-fit items-center gap-1 rounded-lg border border-white/5 bg-black/25 p-1">
                 <Link
                   href={`/clubs/${clubId}/tournaments/${tournamentId}?view=mine`}
                   className={cn(
-                    "rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors",
-                    mode === "mine" && "bg-background text-foreground shadow-sm",
+                    "rounded-md px-3.5 py-1.5 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:text-foreground",
+                    mode === "mine" && "bg-elevated text-foreground",
                   )}
                 >
                   My matches
@@ -219,8 +243,8 @@ export default async function TournamentPage({
                 <Link
                   href={`/clubs/${clubId}/tournaments/${tournamentId}?view=all`}
                   className={cn(
-                    "rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors",
-                    mode === "all" && "bg-background text-foreground shadow-sm",
+                    "rounded-md px-3.5 py-1.5 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:text-foreground",
+                    mode === "all" && "bg-elevated text-foreground",
                   )}
                 >
                   All matches
@@ -253,21 +277,19 @@ export default async function TournamentPage({
       ) : (
         <Card>
           <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Entrants
-            </span>
+            <span className="eyebrow">ENTRANTS ({tournament.entrants.length})</span>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {tournament.entrants.map((e) => (
                 <div
                   key={e.id}
-                  className="rounded-lg border border-border bg-card p-3"
+                  className="rounded-lg border border-border bg-elevated px-3.5 py-3"
                 >
                   <div className="text-sm font-medium">
                     {e.members.map((m) => m.name).join(" & ")}
                   </div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="mt-0.5 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                     avg skill {e.avgSkill.toFixed(1)}
                   </div>
                 </div>
@@ -291,9 +313,7 @@ export default async function TournamentPage({
         return (
         <Card key={round}>
           <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Round {round}
-            </span>
+            <span className="eyebrow">ROUND {round}</span>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-3">
@@ -313,41 +333,50 @@ export default async function TournamentPage({
                     return (
                       <div
                         key={m.id}
-                        className="rounded-lg border border-dashed border-border bg-card p-3"
+                        className="rounded-lg border border-dashed border-border bg-elevated p-3.5"
                       >
                         <div className="text-sm font-medium">
                           {entrantName(m.entrantAId)}
                         </div>
-                        <div className="text-sm text-muted-foreground">vs Bye</div>
+                        <div className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                          advances via bye
+                        </div>
                       </div>
                     );
                   }
+
+                  const winnerIsA = m.winnerId === m.entrantAId;
+                  const winnerIsB = m.winnerId === m.entrantBId;
 
                   return (
                     <div
                       key={m.id}
                       className={cn(
-                        "rounded-lg border border-border bg-card p-3",
-                        canRecord && "border-primary/40",
+                        "rounded-lg border border-border bg-elevated p-3.5",
+                        canRecord && "border-primary/40 bg-primary/5",
                       )}
                     >
-                      <div className="text-sm font-medium">
-                        {entrantName(m.entrantAId)}
-                        {m.scoreA !== null ? ` (${m.scoreA})` : ""}
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-                        <span>
-                          vs {entrantName(m.entrantBId)}
-                          {m.scoreB !== null ? ` (${m.scoreB})` : ""}
-                        </span>
-                        {m.winnerId && (
-                          <Badge>
-                            WINNER: {entrantName(m.winnerId).toUpperCase()}
-                          </Badge>
+                      <div className="divide-y divide-border/60">
+                        {renderScoreRow(
+                          entrantName(m.entrantAId),
+                          m.scoreA,
+                          winnerIsA,
+                          m.winnerId !== null && !winnerIsA,
+                        )}
+                        {renderScoreRow(
+                          entrantName(m.entrantBId),
+                          m.scoreB,
+                          winnerIsB,
+                          m.winnerId !== null && !winnerIsB,
                         )}
                       </div>
+                      {m.winnerId && (
+                        <div className="mt-2.5">
+                          <Badge>WINNER: {entrantName(m.winnerId).toUpperCase()}</Badge>
+                        </div>
+                      )}
                       {canRecord && (
-                        <div className="mt-3 flex flex-col gap-2">
+                        <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
                           <ScoreEntryForm
                             matchId={m.id}
                             entrantAName={entrantName(m.entrantAId)}
@@ -355,16 +384,16 @@ export default async function TournamentPage({
                           />
                           <Link
                             href={`/clubs/${clubId}/tournaments/${tournament.id}/matches/${m.id}/live`}
-                            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                            className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold tracking-[0.06em] text-primary hover:underline"
                           >
-                            Live score →
+                            LIVE SCORE →
                           </Link>
                         </div>
                       )}
                       {canCorrect && (
-                        <Collapsible className="mt-3">
-                          <CollapsibleTrigger className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
-                            Edit result
+                        <Collapsible className="mt-3 border-t border-border pt-3">
+                          <CollapsibleTrigger className="cursor-pointer font-mono text-xs text-muted-foreground hover:text-foreground">
+                            EDIT RESULT
                           </CollapsibleTrigger>
                           <CollapsibleContent className="mt-2">
                             <ScoreEntryForm
@@ -390,8 +419,8 @@ export default async function TournamentPage({
         pendingBracketRounds.map(({ round, matchCount }) => (
           <Card key={`pending-round-${round}`}>
             <CardHeader>
-              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Round {round} · Pending
+              <span className="eyebrow">
+                ROUND {round} · PENDING
               </span>
             </CardHeader>
             <CardContent>
@@ -401,12 +430,12 @@ export default async function TournamentPage({
                   return (
                     <div
                       key={`pending-${round}-${matchIndex}`}
-                      className="rounded-lg border border-dashed border-border bg-card p-3"
+                      className="rounded-lg border border-dashed border-border bg-elevated p-3.5"
                     >
-                      <div className="text-sm text-muted-foreground">
+                      <div className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                         Winner of Round {round - 1}, Match {firstSlot}
                       </div>
-                      <div className="text-sm text-muted-foreground">
+                      <div className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                         vs Winner of Round {round - 1}, Match {firstSlot + 1}
                       </div>
                     </div>
@@ -425,24 +454,38 @@ export default async function TournamentPage({
             isAdmin || isParticipant(m.entrantAId) || isParticipant(m.entrantBId);
           const canRecord = isEligible && isActive;
           const canCorrect = isEligible && isActive;
+          const gamesWonA = m.games.filter((g) => g.winnerSide === "A").length;
+          const gamesWonB = m.games.filter((g) => g.winnerSide === "B").length;
 
           return (
             <div
               key={m.id}
               className={cn(
-                "rounded-lg border border-border bg-card p-3",
-                canRecord && !m.winnerId && "border-primary/40",
+                "rounded-lg border border-border bg-elevated p-3.5",
+                canRecord && !m.winnerId && "border-primary/40 bg-primary/5",
               )}
             >
-              <div className="text-sm font-medium">{entrantName(m.entrantAId)}</div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-                <span>vs {entrantName(m.entrantBId)}</span>
-                {m.winnerId && (
-                  <Badge>WINNER: {entrantName(m.winnerId).toUpperCase()}</Badge>
+              <div className="divide-y divide-border/60">
+                {renderScoreRow(
+                  entrantName(m.entrantAId),
+                  m.games.length > 0 ? gamesWonA : null,
+                  m.winnerId === m.entrantAId,
+                  m.winnerId !== null && m.winnerId !== m.entrantAId,
+                )}
+                {renderScoreRow(
+                  entrantName(m.entrantBId),
+                  m.games.length > 0 ? gamesWonB : null,
+                  m.winnerId === m.entrantBId,
+                  m.winnerId !== null && m.winnerId !== m.entrantBId,
                 )}
               </div>
+              {m.winnerId && (
+                <div className="mt-2.5">
+                  <Badge>WINNER: {entrantName(m.winnerId).toUpperCase()}</Badge>
+                </div>
+              )}
               {(canRecord || canCorrect) && (
-                <div className="mt-3">
+                <div className="mt-3 border-t border-border pt-3">
                   <MatchGamesPanel
                     matchId={m.id}
                     entrantAName={entrantName(m.entrantAId)}
@@ -492,16 +535,14 @@ export default async function TournamentPage({
               return (
                 <Card key={`group-${round}`}>
                   <CardHeader>
-                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Group · Round {round}
-                    </span>
+                    <span className="eyebrow">GROUP · ROUND {round}</span>
                   </CardHeader>
                   <CardContent>
                     <div className="flex flex-col gap-3">
                       {roundMatches.map(renderMatch)}
                       {mode === "all" && restingEntrants.length > 0 && (
-                        <p className="text-sm text-muted-foreground">
-                          Rest round ·{" "}
+                        <p className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                          REST ROUND ·{" "}
                           {restingEntrants
                             .map((entrant) => entrantName(entrant.id))
                             .join(", ")}
@@ -515,9 +556,7 @@ export default async function TournamentPage({
 
             <Card>
               <CardHeader>
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Standings
-                </span>
+                <span className="eyebrow">GROUP STANDINGS</span>
               </CardHeader>
               <CardContent>
                 <StandingsTable rows={standings} entrantName={entrantName} />
@@ -537,9 +576,7 @@ export default async function TournamentPage({
               return (
                 <Card key={`knockout-${round}`}>
                   <CardHeader>
-                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Knockout · Round {round}
-                    </span>
+                    <span className="eyebrow">KNOCKOUT · ROUND {round}</span>
                   </CardHeader>
                   <CardContent>
                     <div className="flex flex-col gap-3">

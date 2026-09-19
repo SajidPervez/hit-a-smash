@@ -30,25 +30,66 @@ export default async function ProfilePage() {
       )
     : null;
 
+  const initials = user.name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Card>
-        <CardHeader>
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Hit-a-Smash
-          </span>
-          <CardTitle className="text-2xl">{user.name}</CardTitle>
+        <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+          <div className="flex items-center gap-4">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 font-heading text-base font-bold text-primary">
+              {initials || "PL"}
+            </div>
+            <div>
+              <span className="eyebrow text-primary">PLAYER PROFILE</span>
+              <CardTitle as="h1" className="mt-0.5 text-2xl">
+                {user.name}
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">{user.email}</p>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">{user.email}</p>
-        </CardContent>
       </Card>
+
+      {activeClub && stats && (
+        <Card>
+          <CardHeader>
+            <span className="eyebrow">{activeClub.name} · ALL-TIME</span>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="stat-tile">
+                <div className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+                  {stats.wins + stats.losses}
+                </div>
+                <div className="eyebrow mt-1">Matches</div>
+              </div>
+              <div className="stat-tile">
+                <div className="font-heading text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+                  {stats.wins}–{stats.losses}
+                </div>
+                <div className="eyebrow mt-1">W–L</div>
+              </div>
+              <div className="stat-tile">
+                <div className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+                  {stats.winPct === null ? "—" : `${stats.winPct}%`}
+                </div>
+                <div className="eyebrow mt-1">Win%</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Club memberships ({clubs.length})
-          </span>
+          <span className="eyebrow">CLUB MEMBERSHIPS ({clubs.length})</span>
         </CardHeader>
         <CardContent>
           {clubs.length === 0 ? (
@@ -58,17 +99,19 @@ export default async function ProfilePage() {
           ) : (
             <ul className="divide-y divide-border">
               {clubs.map((club) => (
-                <li key={club.id} className="flex flex-col gap-2 py-3">
-                  <div className="flex items-center justify-between gap-2">
+                <li key={club.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{club.name}</span>
-                    <Badge variant={club.role === "ADMIN" ? "default" : "secondary"}>
+                    <Badge
+                      variant={club.role === "ADMIN" ? "default" : "secondary"}
+                    >
                       {club.role} · {club.status}
-                      {club.skillLevel ? ` · skill ${club.skillLevel}` : ""}
+                      {club.skillLevel ? ` · SKILL ${club.skillLevel}` : ""}
                     </Badge>
                   </div>
                   {club.status === "ACTIVE" && (
                     <Collapsible>
-                      <CollapsibleTrigger className="text-left text-sm text-muted-foreground hover:text-foreground">
+                      <CollapsibleTrigger className="w-fit font-mono text-xs text-muted-foreground hover:text-foreground">
                         Update skill level
                       </CollapsibleTrigger>
                       <CollapsibleContent className="pt-2">
@@ -85,44 +128,6 @@ export default async function ProfilePage() {
           )}
         </CardContent>
       </Card>
-
-      {activeClub && stats && (
-        <Card>
-          <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {activeClub.name} · All-time
-            </span>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-lg border border-border p-4 text-center">
-                <div className="text-2xl font-semibold">
-                  {stats.wins + stats.losses}
-                </div>
-                <div className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
-                  Matches
-                </div>
-              </div>
-              <div className="rounded-lg border border-border p-4 text-center">
-                <div className="text-2xl font-semibold text-primary">
-                  {stats.wins}–{stats.losses}
-                </div>
-                <div className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
-                  W–L
-                </div>
-              </div>
-              <div className="rounded-lg border border-border p-4 text-center">
-                <div className="text-2xl font-semibold">
-                  {stats.winPct === null ? "—" : `${stats.winPct}%`}
-                </div>
-                <div className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
-                  Win%
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </main>
   );
 }

@@ -206,12 +206,12 @@ export default function MatchGamesPanel({
     <div className="flex flex-col gap-2">
       {games.map((g) => (
         <div key={g.gameNumber} className="flex flex-col gap-1">
-          <p className="text-sm text-muted-foreground">
+          <p className="w-fit rounded-md border border-border bg-black/25 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-foreground/80">
             Game {g.gameNumber} — {g.scoreA}:{g.scoreB}
           </p>
           {canCorrect && (
             <Collapsible>
-              <CollapsibleTrigger className="self-start text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+              <CollapsibleTrigger className="self-start font-mono text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
                 Edit
               </CollapsibleTrigger>
               <CollapsibleContent className="pt-2">

@@ -134,9 +134,7 @@ export default function FinalizePanel({
   return (
     <Card id="finalize-tournament">
       <CardHeader>
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          §02 · Next step · Generate schedule &amp; bracket
-        </span>
+        <span className="eyebrow">§02 · FINALIZE</span>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {loadError && <p className="text-sm text-destructive">{loadError}</p>}
@@ -157,11 +155,13 @@ export default function FinalizePanel({
               {groups.map((group, groupIdx) => (
                 <div
                   key={groupIdx}
-                  className="rounded-lg border border-border bg-card p-3"
+                  className="rounded-lg border border-border bg-elevated p-3.5"
                 >
                   <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="font-medium">Entrant {groupIdx + 1}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="font-mono text-[0.8125rem] font-bold tracking-[0.06em]">
+                      ENTRANT {groupIdx + 1}
+                    </span>
+                    <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                       avg skill {group.avgSkill.toFixed(1)} · {group.members.length} member(s)
                     </span>
                   </div>
@@ -200,6 +200,7 @@ export default function FinalizePanel({
 
             <Button
               type="button"
+              size="lg"
               className="self-start"
               disabled={submitting}
               aria-busy={submitting}

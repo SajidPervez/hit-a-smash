@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 type LivePoint = {
   id: string;
@@ -29,6 +30,40 @@ type LiveState = {
 };
 
 const POLL_INTERVAL_MS = 3000;
+
+function ScoreboardSide({
+  name,
+  score,
+  leading,
+  dimmed,
+}: {
+  name: string;
+  score: number;
+  leading: boolean;
+  dimmed: boolean;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-2">
+      <span
+        className={cn(
+          "max-w-full truncate text-sm font-medium",
+          dimmed ? "text-muted-foreground" : "text-foreground",
+          leading && "text-foreground",
+        )}
+      >
+        {name}
+      </span>
+      <span
+        className={cn(
+          "font-heading text-6xl font-extrabold leading-none tracking-tight tabular-nums sm:text-7xl",
+          leading ? "text-primary" : "text-muted-foreground",
+        )}
+      >
+        {score}
+      </span>
+    </div>
+  );
+}
 
 export default function LiveScoringClient({
   matchId,
@@ -79,49 +114,58 @@ export default function LiveScoringClient({
     }
   }
 
+  const leaderIsA = live.scoreA >= live.scoreB;
+
   return (
     <>
       <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-6">
-          <div className="grid w-full grid-cols-2 gap-4 text-center">
-            <div className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-muted-foreground">
-                {live.entrantAName}
+        <CardContent className="flex flex-col items-center gap-5 py-8">
+          <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4">
+            <ScoreboardSide
+              name={live.entrantAName}
+              score={live.scoreA}
+              leading={leaderIsA}
+              dimmed={live.locked && live.winnerName !== live.entrantAName}
+            />
+            <div className="flex flex-col items-center gap-1">
+              <span className="font-mono text-[0.625rem] font-bold tracking-[0.2em] text-muted-foreground">
+                VS
               </span>
-              <span className="text-5xl font-bold tabular-nums">{live.scoreA}</span>
+              <div
+                className={cn(
+                  "h-px w-8",
+                  live.locked ? "bg-transparent" : "bg-destructive/60",
+                )}
+              />
             </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-sm font-medium text-muted-foreground">
-                {live.entrantBName}
-              </span>
-              <span className="text-5xl font-bold tabular-nums">{live.scoreB}</span>
-            </div>
+            <ScoreboardSide
+              name={live.entrantBName}
+              score={live.scoreB}
+              leading={!leaderIsA}
+              dimmed={live.locked && live.winnerName !== live.entrantBName}
+            />
           </div>
           {live.locked && live.winnerName && (
-            <Badge
-              variant="outline"
-              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
-            >
-              Winner: {live.winnerName}
-            </Badge>
+            <Badge variant="default">WINNER: {live.winnerName.toUpperCase()}</Badge>
           )}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            §02 · Live point log
-          </span>
+          <span className="eyebrow">§02 · LIVE POINT LOG</span>
         </CardHeader>
         <CardContent>
-          <ul className="max-h-64 space-y-1 overflow-y-auto text-sm text-muted-foreground">
+          <ul className="max-h-64 space-y-1 overflow-y-auto font-mono text-[0.8125rem] text-muted-foreground">
             {live.points.length === 0 && <li>No points yet.</li>}
             {[...live.points]
               .sort((a, b) => b.sequence - a.sequence)
               .map((p) => (
-                <li key={p.id}>
-                  {p.scoreA}-{p.scoreB} → {p.scoringEntrantName} point
+                <li key={p.id} className="flex items-baseline gap-2">
+                  <span className="w-12 shrink-0 font-semibold tabular-nums text-foreground/80">
+                    {p.scoreA}-{p.scoreB}
+                  </span>
+                  <span>→ {p.scoringEntrantName} point</span>
                 </li>
               ))}
           </ul>
@@ -132,10 +176,11 @@ export default function LiveScoringClient({
         <Card>
           <CardContent className="flex flex-col gap-3">
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <div className="flex flex-wrap gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Button
                 type="button"
                 size="lg"
+                className="h-12 font-heading text-base font-bold"
                 disabled={submitting}
                 aria-busy={submitting}
                 onClick={() => awardPoint("A")}
@@ -146,6 +191,7 @@ export default function LiveScoringClient({
                 type="button"
                 variant="outline"
                 size="lg"
+                className="h-12 font-heading text-base font-bold"
                 disabled={submitting}
                 aria-busy={submitting}
                 onClick={() => awardPoint("B")}

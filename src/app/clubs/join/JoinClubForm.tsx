@@ -51,34 +51,45 @@ export default function JoinClubForm() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6">
       <Card>
-        <CardHeader>
+        <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
           <Link
             href="/clubs"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <ArrowLeftIcon className="size-4" />
             All your clubs
           </Link>
-          <CardTitle className="mt-2 text-xl">Join a club</CardTitle>
+          <span className="eyebrow text-primary">INVITE CODE</span>
+          <CardTitle as="h1" className="text-2xl">
+            Join a club
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="inviteCode">Invite code</Label>
+          <form className="flex flex-col gap-5 pt-6" onSubmit={handleSubmit}>
+            <div className="flex flex-col gap-2">
+              <Label className="eyebrow" htmlFor="inviteCode">
+                Invite code
+              </Label>
               <Input
                 id="inviteCode"
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                className="font-mono text-[0.9375rem] tracking-[0.1em]"
+                className="h-11 text-center font-mono text-lg font-semibold tracking-[0.2em] uppercase"
+                placeholder="5M752D"
                 required
               />
             </div>
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
-            <Button type="submit" disabled={submitting} aria-busy={submitting}>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={submitting}
+              aria-busy={submitting}
+            >
               {submitting ? "Joining…" : "Join club"}
             </Button>
           </form>

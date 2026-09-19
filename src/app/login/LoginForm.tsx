@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ZapIcon } from "lucide-react";
 import { getSafeNextPath } from "@/lib/safeNavigation";
 
 async function getLoginError(response: Response): Promise<string> {
@@ -79,23 +80,39 @@ function LoginFormInner() {
     : "/signup";
 
   return (
-    <main className="mx-auto grid min-h-[calc(100vh-4rem)] w-full max-w-5xl grid-cols-1 items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16">
-      <div className="flex flex-col gap-4 lg:pr-8">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Hit-a-Smash
+    <main className="mx-auto grid min-h-[calc(100svh-3.5rem)] w-full max-w-5xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-16">
+      <div className="flex flex-col gap-5 lg:pr-8">
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-[0.14em] text-primary">
+          <ZapIcon className="size-3.5" />
+          HIT-A-SMASH
         </span>
-        <h1 className="text-3xl font-semibold text-balance sm:text-4xl">
+        <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           Run skill-balanced tournaments your club will actually enjoy.
         </h1>
-        <p className="text-muted-foreground">
+        <p className="max-w-md text-muted-foreground">
           Singles, doubles, and team brackets — seeded automatically, scored
-          in real time.
+          in real time, with live scoreboards for every match.
         </p>
+        <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
+          <li className="flex items-center gap-2.5">
+            <span className="size-1.5 rounded-full bg-primary" />
+            Snake-draft pairing by skill level
+          </li>
+          <li className="flex items-center gap-2.5">
+            <span className="size-1.5 rounded-full bg-primary" />
+            Round-robin groups feeding a seeded knockout
+          </li>
+          <li className="flex items-center gap-2.5">
+            <span className="size-1.5 rounded-full bg-primary" />
+            Point-by-point live scoring
+          </li>
+        </ul>
       </div>
 
       <div className="flex justify-center lg:justify-end">
-        <Card className="w-full max-w-[400px]">
-          <CardHeader>
+        <Card className="w-full max-w-[420px]">
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <span className="eyebrow text-primary">MATCH CONTROL</span>
             <CardTitle as="h2" className="text-2xl">
               Log in to your account
             </CardTitle>
@@ -104,9 +121,11 @@ function LoginFormInner() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+            <form className="flex flex-col gap-5 pt-6" onSubmit={handleSubmit}>
               <div className="flex flex-col gap-2">
-                <Label htmlFor="email">Email</Label>
+                <Label className="eyebrow" htmlFor="email">
+                  Email
+                </Label>
                 <Input
                   id="email"
                   type="email"
@@ -119,7 +138,9 @@ function LoginFormInner() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="password">Password</Label>
+                <Label className="eyebrow" htmlFor="password">
+                  Password
+                </Label>
                 <Input
                   id="password"
                   type="password"
@@ -141,12 +162,20 @@ function LoginFormInner() {
                 </p>
               )}
 
-              <Button type="submit" disabled={submitting} aria-busy={submitting}>
+              <Button
+                type="submit"
+                size="lg"
+                disabled={submitting}
+                aria-busy={submitting}
+              >
                 {submitting ? "Logging in…" : "Log in"}
               </Button>
               <p className="text-center text-sm text-muted-foreground">
                 No account?{" "}
-                <Link href={signupHref} className="underline">
+                <Link
+                  href={signupHref}
+                  className="font-medium text-primary hover:underline"
+                >
                   Sign up
                 </Link>
               </p>

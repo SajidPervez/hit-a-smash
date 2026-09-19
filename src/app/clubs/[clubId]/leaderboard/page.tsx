@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 export default async function LeaderboardPage({
   params,
@@ -49,13 +50,15 @@ export default async function LeaderboardPage({
       </Link>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Leaderboard</CardTitle>
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            All-time · {club.name}
+        <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+          <span className="eyebrow text-primary">
+            ALL-TIME · {club.name}
           </span>
+          <CardTitle as="h1" className="text-2xl">
+            Leaderboard
+          </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           {rows.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               No matches played yet.
@@ -66,30 +69,45 @@ export default async function LeaderboardPage({
                 <TableRow>
                   <TableHead>#</TableHead>
                   <TableHead>Member</TableHead>
-                  <TableHead>W</TableHead>
-                  <TableHead>L</TableHead>
-                  <TableHead>Win%</TableHead>
+                  <TableHead className="text-right">W</TableHead>
+                  <TableHead className="text-right">L</TableHead>
+                  <TableHead className="text-right">Win%</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((r, i) => (
-                  <TableRow
-                    key={r.membershipId}
-                    className={
-                      i === 0 && r.wins > 0
-                        ? "font-medium text-foreground"
-                        : "text-muted-foreground"
-                    }
-                  >
-                    <TableCell>{i + 1}</TableCell>
-                    <TableCell>{r.name}</TableCell>
-                    <TableCell>{r.wins}</TableCell>
-                    <TableCell>{r.losses}</TableCell>
-                    <TableCell>
-                      {r.winPct === null ? "—" : `${r.winPct}%`}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {rows.map((r, i) => {
+                  const isGold = i === 0 && r.wins > 0;
+                  return (
+                    <TableRow key={r.membershipId}>
+                      <TableCell
+                        className={cn(
+                          "font-mono text-sm font-bold tabular-nums",
+                          isGold ? "text-gold" : "text-muted-foreground",
+                        )}
+                      >
+                        {i + 1}
+                      </TableCell>
+                      <TableCell
+                        className={cn(
+                          "font-medium",
+                          isGold && "text-gold",
+                          !isGold && i > 0 && "text-foreground/85",
+                        )}
+                      >
+                        {r.name}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {r.wins}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
+                        {r.losses}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {r.winPct === null ? "—" : `${r.winPct}%`}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}

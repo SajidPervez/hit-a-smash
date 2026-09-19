@@ -12,6 +12,7 @@ import EditSkillLevelForm from "./EditSkillLevelForm";
 import RegenerateInviteCodeButton from "./RegenerateInviteCodeButton";
 import DeleteClubButton from "./DeleteClubButton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -81,16 +82,43 @@ export default async function ClubDashboardPage({
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
         <Card>
-          <CardHeader>
-            <CardTitle>{club.name}</CardTitle>
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <Link
+              href="/clubs"
+              className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              ← All your clubs
+            </Link>
+            <CardTitle as="h1" className="text-2xl">
+              {club.name}
+            </CardTitle>
+            {myMembership.role === "ADMIN" && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="eyebrow">Invite code</span>
+                <code className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-sm font-bold tracking-[0.15em] text-primary">
+                  {club.inviteCode}
+                </code>
+                <RegenerateInviteCodeButton clubId={club.id} />
+              </div>
+            )}
           </CardHeader>
+          <CardContent className="pt-6">
+            <div className="grid grid-cols-2 gap-3">
+              {stats.map((s) => (
+                <div key={s.label} className="stat-tile">
+                  <div className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+                    {s.value}
+                  </div>
+                  <div className="eyebrow mt-1 uppercase">{s.label}</div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Members ({visibleMembers.length})
-            </span>
+            <span className="eyebrow">MEMBERS ({visibleMembers.length})</span>
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border">
@@ -99,13 +127,19 @@ export default async function ClubDashboardPage({
                   m.status === "ACTIVE" &&
                   (m.userId === user.id || myMembership.role === "ADMIN");
                 return (
-                  <li key={m.id} className="flex flex-col gap-2 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm text-foreground">{m.name}</span>
-                      <div className="flex items-center gap-2">
-                        <Badge variant={m.role === "ADMIN" ? "default" : "secondary"}>
+                  <li key={m.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-foreground">
+                        {m.name}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge
+                          variant={
+                            m.role === "ADMIN" ? "default" : "secondary"
+                          }
+                        >
                           {m.role} · {m.status}
-                          {m.skillLevel ? ` · skill ${m.skillLevel}` : ""}
+                          {m.skillLevel ? ` · SKILL ${m.skillLevel}` : ""}
                         </Badge>
                         {myMembership.role === "ADMIN" &&
                           m.role !== "ADMIN" &&
@@ -122,7 +156,7 @@ export default async function ClubDashboardPage({
                     </div>
                     {canEditSkill && (
                       <Collapsible>
-                        <CollapsibleTrigger className="group/skill-trigger flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                        <CollapsibleTrigger className="group/skill-trigger inline-flex w-fit items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground">
                           <ChevronDownIcon className="size-3.5 transition-transform group-aria-expanded/skill-trigger:rotate-180" />
                           Edit skill level
                         </CollapsibleTrigger>
@@ -147,46 +181,50 @@ export default async function ClubDashboardPage({
         </Card>
 
         <Card>
-          <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Club info
-            </span>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+          <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
+            <span className="eyebrow">TOURNAMENTS</span>
             {myMembership.role === "ADMIN" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-muted-foreground">Invite code:</span>
-                <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm">
-                  {club.inviteCode}
-                </code>
-                <RegenerateInviteCodeButton clubId={club.id} />
-                <span className="text-[0.625rem] tracking-wide text-muted-foreground uppercase">
-                  Admin only
-                </span>
-              </div>
+              <Button
+                size="sm"
+                nativeButton={false}
+                render={
+                  <Link
+                    href={`/clubs/${club.id}/tournaments`}
+                  />
+                }
+              >
+                Manage tournaments
+              </Button>
             )}
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {stats.map((s) => (
-                <div
-                  key={s.label}
-                  className="rounded-lg border border-border bg-card p-4"
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {activeTournamentCount === 0 && tournaments.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No tournaments yet.
+              </p>
+            ) : (
+              tournaments.slice(0, 4).map((t) => (
+                <Link
+                  key={t.id}
+                  href={`/clubs/${club.id}/tournaments/${t.id}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-elevated px-4 py-3 transition-colors hover:border-primary/40"
                 >
-                  <div className="text-2xl font-semibold">{s.value}</div>
-                  <div className="text-xs text-muted-foreground">{s.label}</div>
-                </div>
-              ))}
-            </div>
-
-            <Link
-              href={`/clubs/${club.id}/tournaments`}
-              className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-              Tournaments →
-            </Link>
-
+                  <span className="font-medium">{t.title}</span>
+                  <Badge
+                    variant="secondary"
+                    className={
+                      t.status === "ACTIVE"
+                        ? "border-success/40 bg-success/10 text-success"
+                        : undefined
+                    }
+                  >
+                    {t.status}
+                  </Badge>
+                </Link>
+              ))
+            )}
             {myMembership.role === "ADMIN" && (
-              <div>
+              <div className="border-t border-border pt-4">
                 <DeleteClubButton clubId={club.id} />
               </div>
             )}

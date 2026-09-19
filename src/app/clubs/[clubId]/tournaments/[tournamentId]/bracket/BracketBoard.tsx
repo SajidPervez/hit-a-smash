@@ -15,11 +15,48 @@ type BracketRound = {
   matches: BracketMatch[];
 };
 
+function BracketRow({
+  name,
+  score,
+  isWinner,
+  decided,
+}: {
+  name: string;
+  score: number | null;
+  isWinner: boolean;
+  decided: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center justify-between gap-3 px-2.5 py-1.5 text-[0.8125rem]",
+        isWinner
+          ? "font-semibold text-primary"
+          : decided
+            ? "text-muted-foreground"
+            : "text-foreground",
+      )}
+    >
+      <span className="min-w-0 truncate">{name}</span>
+      <span
+        className={cn(
+          "font-heading text-base font-bold tabular-nums tracking-tight",
+          isWinner ? "text-primary" : "text-muted-foreground",
+        )}
+      >
+        {score ?? "–"}
+      </span>
+    </div>
+  );
+}
+
 export default function BracketBoard({ rounds }: { rounds: BracketRound[] }) {
   if (rounds.length === 0) {
     return (
       <div className="py-12 text-center text-sm text-muted-foreground">
-        <p className="font-medium text-foreground">Bracket not generated yet</p>
+        <p className="font-heading text-base font-semibold text-foreground">
+          Bracket not generated yet
+        </p>
         <p className="mt-1">
           The bracket appears when the tournament reaches knockout play.
         </p>
@@ -30,48 +67,52 @@ export default function BracketBoard({ rounds }: { rounds: BracketRound[] }) {
   return (
     <div className="overflow-x-auto" aria-label="Tournament bracket">
       <div className="flex min-w-max gap-6 pb-2">
-        {rounds.map((round) => (
-          <section className="flex w-56 flex-col gap-3" key={round.round}>
-            <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {round.label}
-            </h2>
-            <div className="flex flex-col gap-3">
-              {round.matches.map((match) => (
-                <article
-                  className="rounded-md border border-border bg-card p-3 text-sm"
-                  key={match.id}
-                >
-                  <div
+        {rounds.map((round, roundIndex) => (
+          <section className="flex w-60 flex-col gap-3" key={round.round}>
+            <div className="flex items-center justify-between">
+              <h2 className="eyebrow">{round.label}</h2>
+              <span className="font-mono text-[0.625rem] text-muted-foreground">
+                R{roundIndex + 1}
+              </span>
+            </div>
+            <div className="flex flex-col justify-around gap-3">
+              {round.matches.map((match) => {
+                const decided = match.winnerName !== null;
+                const winnerIsA = match.winnerName === match.entrantAName;
+                const winnerIsB = match.winnerName === match.entrantBName;
+                return (
+                  <article
                     className={cn(
-                      "flex items-center justify-between gap-2 rounded px-1 py-0.5",
-                      match.winnerName === match.entrantAName &&
-                        "bg-primary/10 font-medium text-primary",
+                      "divide-y divide-border/60 overflow-hidden rounded-lg border bg-elevated",
+                      decided ? "border-border" : "border-border border-dashed",
                     )}
+                    key={match.id}
                   >
-                    <span>{match.entrantAName}</span>
-                    <span className="font-mono tabular-nums">
-                      {match.scoreA ?? "—"}
-                    </span>
-                  </div>
-                  <div
-                    className={cn(
-                      "flex items-center justify-between gap-2 rounded px-1 py-0.5",
-                      match.winnerName === match.entrantBName &&
-                        "bg-primary/10 font-medium text-primary",
-                    )}
-                  >
-                    <span>{match.entrantBName}</span>
-                    <span className="font-mono tabular-nums">
-                      {match.scoreB ?? "—"}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {match.winnerName
-                      ? `${match.winnerName} advances`
-                      : "Awaiting result"}
-                  </p>
-                </article>
-              ))}
+                    <BracketRow
+                      name={match.entrantAName}
+                      score={match.scoreA}
+                      isWinner={winnerIsA}
+                      decided={decided}
+                    />
+                    <BracketRow
+                      name={match.entrantBName}
+                      score={match.scoreB}
+                      isWinner={winnerIsB}
+                      decided={decided}
+                    />
+                    <p
+                      className={cn(
+                        "px-2.5 py-1.5 font-mono text-[0.625rem] uppercase tracking-[0.08em]",
+                        decided ? "text-primary" : "text-muted-foreground",
+                      )}
+                    >
+                      {match.winnerName
+                        ? `${match.winnerName} advances`
+                        : "Awaiting result"}
+                    </p>
+                  </article>
+                );
+              })}
             </div>
           </section>
         ))}

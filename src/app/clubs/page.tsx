@@ -22,10 +22,13 @@ export default async function ClubsIndexPage() {
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
         <Card>
-          <CardHeader>
-            <CardTitle>Clubs</CardTitle>
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <span className="eyebrow text-primary">CLUB HQ</span>
+            <CardTitle as="h1" className="text-2xl">
+              Clubs
+            </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
+          <CardContent className="flex flex-wrap gap-2 pt-6">
             <Button nativeButton={false} render={<Link href="/clubs/new" />}>
               <PlusIcon className="size-4" data-icon="inline-start" />
               Create a club
@@ -42,9 +45,7 @@ export default async function ClubsIndexPage() {
 
         <Card>
           <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Your clubs ({clubs.length})
-            </span>
+            <span className="eyebrow">YOUR CLUBS ({clubs.length})</span>
           </CardHeader>
           <CardContent>
             {clubs.length === 0 ? (
@@ -56,16 +57,18 @@ export default async function ClubsIndexPage() {
                 {clubs.map((club) => (
                   <li
                     key={club.id}
-                    className="flex items-center justify-between py-3"
+                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
                   >
                     <Link
                       href={`/clubs/${club.id}`}
-                      className="flex items-center gap-2 font-medium text-foreground hover:underline"
+                      className="flex items-center gap-2.5 font-medium text-foreground hover:text-primary"
                     >
                       <UsersIcon className="size-4 text-muted-foreground" />
                       {club.name}
                     </Link>
-                    <Badge variant={club.role === "ADMIN" ? "default" : "secondary"}>
+                    <Badge
+                      variant={club.role === "ADMIN" ? "default" : "secondary"}
+                    >
                       {club.role} · {club.status}
                     </Badge>
                   </li>

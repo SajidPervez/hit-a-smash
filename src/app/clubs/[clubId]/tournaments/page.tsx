@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import LiveBadge from "@/components/LiveBadge";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -52,7 +53,9 @@ export default async function ClubTournamentsPage({
 
   await ensureActiveClub(user.id, club.id);
 
-  const activeCount = club.memberships.filter((m) => m.status === "ACTIVE").length;
+  const activeCount = club.memberships.filter(
+    (m) => m.status === "ACTIVE",
+  ).length;
   const canCreate =
     myMembership.status === "ACTIVE" &&
     myMembership.role === "ADMIN" &&
@@ -64,58 +67,69 @@ export default async function ClubTournamentsPage({
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
         <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
-            <div>
-              <CardTitle>Tournaments</CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">{club.name}</p>
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="eyebrow text-primary">{club.name}</span>
+                <CardTitle as="h1" className="mt-1 text-2xl">
+                  Tournaments
+                </CardTitle>
+              </div>
+              {canCreate ? (
+                <Button
+                  nativeButton={false}
+                  render={<Link href={`/clubs/${clubId}/tournaments/new`} />}
+                >
+                  Create tournament
+                </Button>
+              ) : myMembership.status === "ACTIVE" &&
+                myMembership.role === "ADMIN" ? (
+                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                  {activeCount}/{MIN_ACTIVE_MEMBERS} active members needed
+                </span>
+              ) : null}
             </div>
-            {canCreate ? (
-              <Button
-                nativeButton={false}
-                render={<Link href={`/clubs/${clubId}/tournaments/new`} />}
-              >
-                Create tournament
-              </Button>
-            ) : myMembership.status === "ACTIVE" && myMembership.role === "ADMIN" ? (
-              <span className="text-xs text-muted-foreground">
-                {activeCount}/{MIN_ACTIVE_MEMBERS} active members needed
-              </span>
-            ) : null}
-          </CardContent>
+          </CardHeader>
         </Card>
 
         {tournaments.length === 0 ? (
           <Card>
-            <CardContent className="py-12 text-center text-sm text-muted-foreground">
-              No tournaments yet.
+            <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-sm text-muted-foreground">
+              <p className="font-heading text-lg font-semibold text-foreground">
+                No tournaments yet
+              </p>
+              {canCreate
+                ? "Kick off your first tournament with the button above."
+                : "Tournaments will appear here once an admin creates one."}
             </CardContent>
           </Card>
         ) : (
           <div className="flex flex-col gap-3">
             {tournaments.map((t) => {
-              const isFinished = t.status === "COMPLETED" || t.status === "CANCELLED";
+              const isFinished =
+                t.status === "COMPLETED" || t.status === "CANCELLED";
               return (
-                <Card key={t.id} className={isFinished ? "opacity-60" : undefined}>
-                  <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
+                <Card
+                  key={t.id}
+                  className={isFinished ? "opacity-60" : undefined}
+                >
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
                     <div>
-                      <div className="font-medium text-foreground">{t.title}</div>
-                      <div className="mt-1 text-xs text-muted-foreground">
+                      <div className="font-heading font-bold tracking-tight">
+                        {t.title}
+                      </div>
+                      <div className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                         {t.format}
-                        {t.teamSize ? ` · teams of ${t.teamSize}` : ""} ·{" "}
-                        {t._count.entrants} entrants
+                        {t.teamSize ? ` · TEAMS OF ${t.teamSize}` : ""} ·{" "}
+                        {t._count.entrants} ENTRANTS
                       </div>
                     </div>
                     <div className="flex items-center gap-3.5">
-                      <Badge
-                        variant={t.status === "ACTIVE" ? "outline" : "secondary"}
-                        className={
-                          t.status === "ACTIVE"
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
-                            : undefined
-                        }
-                      >
-                        {t.status}
-                      </Badge>
+                      {t.status === "ACTIVE" ? (
+                        <LiveBadge />
+                      ) : (
+                        <Badge variant="secondary">{t.status}</Badge>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"

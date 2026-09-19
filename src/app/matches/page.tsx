@@ -14,19 +14,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import LiveBadge from "@/components/LiveBadge";
 import MatchGamesPanel from "../clubs/[clubId]/tournaments/[tournamentId]/MatchGamesPanel";
 import ScoreEntryForm from "../clubs/[clubId]/tournaments/[tournamentId]/ScoreEntryForm";
+import { cn } from "@/lib/utils";
 
 function formatLabel(format: string) {
   if (format === "DOUBLES") return "Doubles";
   if (format === "TEAM") return "Teams";
   return "Singles";
-}
-
-function statusBadgeClass(status: string) {
-  return status === "ACTIVE"
-    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
-    : "";
 }
 
 export default async function MatchesPage({
@@ -51,10 +47,10 @@ export default async function MatchesPage({
       <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <Card>
           <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Matches
-            </span>
-            <h1 className="font-heading text-xl font-semibold">No club selected</h1>
+            <span className="eyebrow">MATCHES</span>
+            <h1 className="font-heading text-xl font-bold tracking-tight">
+              No club selected
+            </h1>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
@@ -87,24 +83,24 @@ export default async function MatchesPage({
       <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-6">
           <Card>
-            <CardHeader>
-              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Matches · {club.name}
-              </span>
-              <h1 className="font-heading text-xl font-semibold">Choose a tournament</h1>
-            </CardHeader>
-            <CardContent>
+            <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+              <span className="eyebrow text-primary">MATCHES · {club.name}</span>
+              <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight">
+                Choose a tournament
+              </h1>
               <p className="text-sm text-muted-foreground">
                 Open a tournament to see the current round and your matches.
               </p>
-            </CardContent>
+            </CardHeader>
           </Card>
 
           {tournaments.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">No tournaments yet</p>
-                <p className="mt-1">
+              <CardContent className="flex flex-col items-center gap-1 py-12 text-center text-sm text-muted-foreground">
+                <p className="font-heading text-lg font-semibold text-foreground">
+                  No tournaments yet
+                </p>
+                <p>
                   Your club&apos;s matches will appear after a tournament is created.
                 </p>
                 <Button
@@ -124,18 +120,17 @@ export default async function MatchesPage({
                   href={`/matches?clubId=${club.id}&tournamentId=${summary.id}`}
                   className="block"
                 >
-                  <Card className="transition-colors hover:bg-muted/40">
+                  <Card className="transition-colors hover:ring-primary/40">
                     <CardContent className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium">
+                      <span className="font-heading font-bold tracking-tight">
                         {formatLabel(summary.format)}
                         {summary.teamSize ? ` · teams of ${summary.teamSize}` : ""}
                       </span>
-                      <Badge
-                        variant="outline"
-                        className={statusBadgeClass(summary.status)}
-                      >
-                        {summary.status}
-                      </Badge>
+                      {summary.status === "ACTIVE" ? (
+                        <LiveBadge />
+                      ) : (
+                        <Badge variant="secondary">{summary.status}</Badge>
+                      )}
                     </CardContent>
                   </Card>
                 </Link>
@@ -183,69 +178,72 @@ export default async function MatchesPage({
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
         <Card>
-          <CardContent className="flex flex-col gap-4">
-            <Link
-              href={`/clubs/${club.id}/tournaments`}
-              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeftIcon className="size-4" />
-              Tournaments
-            </Link>
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div>
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Matches · {club.name}
-                </span>
-                <h1 className="font-heading text-xl font-semibold">
-                  {formatLabel(tournament.format)}
-                </h1>
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <div className="flex flex-col gap-3">
+              <Link
+                href={`/clubs/${club.id}/tournaments`}
+                className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeftIcon className="size-4" />
+                Tournaments
+              </Link>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="eyebrow text-primary">MATCHES · {club.name}</span>
+                  <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight">
+                    {formatLabel(tournament.format)}
+                  </h1>
+                </div>
+                <div className="flex items-center gap-3">
+                  {tournament.status === "ACTIVE" ? (
+                    <LiveBadge />
+                  ) : (
+                    <Badge variant="secondary">{tournament.status}</Badge>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    nativeButton={false}
+                    render={
+                      <Link href={`/clubs/${club.id}/tournaments/${tournament.id}/bracket`} />
+                    }
+                  >
+                    View bracket
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className={statusBadgeClass(tournament.status)}>
-                  {tournament.status}
-                </Badge>
-                <Button
-                  variant="secondary"
-                  nativeButton={false}
-                  render={
-                    <Link href={`/clubs/${club.id}/tournaments/${tournament.id}/bracket`} />
-                  }
-                >
-                  View bracket
-                </Button>
-              </div>
+              <Tabs value={selectedView}>
+                <TabsList aria-label="Match views">
+                  <TabsTrigger
+                    value="mine"
+                    nativeButton={false}
+                    render={<Link href={`/matches?${queryBase}&view=mine`} />}
+                  >
+                    My Matches
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="all"
+                    nativeButton={false}
+                    render={<Link href={`/matches?${queryBase}&view=all`} />}
+                  >
+                    All Matches
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
-            <Tabs value={selectedView}>
-              <TabsList aria-label="Match views">
-                <TabsTrigger
-                  value="mine"
-                  nativeButton={false}
-                  render={<Link href={`/matches?${queryBase}&view=mine`} />}
-                >
-                  My Matches
-                </TabsTrigger>
-                <TabsTrigger
-                  value="all"
-                  nativeButton={false}
-                  render={<Link href={`/matches?${queryBase}&view=all`} />}
-                >
-                  All Matches
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </CardContent>
+          </CardHeader>
         </Card>
 
         <Card>
           <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="eyebrow">
               {currentStage === "GROUP" ? "Group" : "Round"} {currentRound ?? "—"}
             </span>
           </CardHeader>
           <CardContent>
             {currentRoundMatches.length === 0 ? (
               <div className="py-12 text-center text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">
+                <p className="font-heading text-lg font-semibold text-foreground">
                   {selectedView === "mine"
                     ? "No matches for you this round"
                     : "No matches this round"}
@@ -262,32 +260,80 @@ export default async function MatchesPage({
                   const participant = matchHasUser(match);
                   const canRecord = participant && tournament.status === "ACTIVE";
                   const canCorrect = participant && tournament.status === "ACTIVE";
+                  const winnerIsA = match.winnerId === match.entrantAId;
+                  const winnerIsB = match.winnerId === match.entrantBId;
                   return (
                     <article
                       key={match.id}
-                      className="rounded-lg border border-border bg-card p-3"
+                      className={cn(
+                        "rounded-lg border border-border bg-elevated p-3.5",
+                        canRecord && !match.winnerId && "border-primary/40 bg-primary/5",
+                      )}
                     >
-                      <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="font-medium">{entrantName(match.entrantAId)}</span>
-                        {match.scoreA !== null && (
-                          <span className="font-mono tabular-nums">({match.scoreA})</span>
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-                        <span>
-                          vs {entrantName(match.entrantBId)}
-                          {match.scoreB !== null && ` (${match.scoreB})`}
-                        </span>
-                        {match.winnerId && (
-                          <Badge
-                            variant="outline"
-                            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                      <div className="divide-y divide-border/60">
+                        <div
+                          className={cn(
+                            "flex items-center justify-between gap-3 py-1",
+                            match.winnerId && !winnerIsA
+                              ? "text-muted-foreground"
+                              : "text-foreground",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "text-sm",
+                              winnerIsA && "font-semibold text-primary",
+                            )}
                           >
-                            Winner: {entrantName(match.winnerId)}
-                          </Badge>
-                        )}
+                            {entrantName(match.entrantAId)}
+                          </span>
+                          {match.scoreA !== null && (
+                            <span
+                              className={cn(
+                                "font-heading text-xl font-bold tabular-nums tracking-tight",
+                                winnerIsA ? "text-primary" : "text-muted-foreground",
+                              )}
+                            >
+                              {match.scoreA}
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className={cn(
+                            "flex items-center justify-between gap-3 py-1",
+                            match.winnerId && !winnerIsB
+                              ? "text-muted-foreground"
+                              : "text-foreground",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "text-sm",
+                              winnerIsB && "font-semibold text-primary",
+                            )}
+                          >
+                            vs {entrantName(match.entrantBId)}
+                          </span>
+                          {match.scoreB !== null && (
+                            <span
+                              className={cn(
+                                "font-heading text-xl font-bold tabular-nums tracking-tight",
+                                winnerIsB ? "text-primary" : "text-muted-foreground",
+                              )}
+                            >
+                              {match.scoreB}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="mt-2">
+                      {match.winnerId && (
+                        <div className="mt-2.5">
+                          <Badge>
+                            WINNER: {entrantName(match.winnerId).toUpperCase()}
+                          </Badge>
+                        </div>
+                      )}
+                      <div className={cn(match.winnerId || canRecord ? "mt-3" : "mt-3")}>
                         {match.stage === "GROUP" || match.stage === "KNOCKOUT" ? (
                           <MatchGamesPanel
                             matchId={match.id}

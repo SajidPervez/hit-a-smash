@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, UsersIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
 import LeaderboardPreview from "./LeaderboardPreview";
+import LiveBadge from "@/components/LiveBadge";
 import LoginForm from "./login/LoginForm";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export default async function Home() {
   const user = await getCurrentUserFromCookies();
@@ -26,27 +28,26 @@ export default async function Home() {
 
   if (clubs.length === 0) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
         <Card>
-          <CardHeader>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Hit-a-Smash
-            </span>
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <span className="eyebrow text-primary">HIT-A-SMASH</span>
             <CardTitle as="h1" className="text-2xl">
               Welcome, {user.name}
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+          <CardContent className="flex flex-col gap-4 pt-6">
             <p className="text-sm text-muted-foreground">
-              You haven&apos;t joined a club yet.
+              You haven&apos;t joined a club yet. Create one for your crew, or
+              join with an invite code.
             </p>
-            <div className="flex flex-wrap gap-2">
-              <Link href="/clubs/new" className={buttonVariants()}>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Link href="/clubs/new" className={buttonVariants({ size: "lg" })}>
                 Create a club
               </Link>
               <Link
                 href="/clubs/join"
-                className={buttonVariants({ variant: "secondary" })}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
               >
                 Join a club
               </Link>
@@ -59,32 +60,140 @@ export default async function Home() {
 
   const activeClub = clubs.find((c) => c.id === user.activeClubId) ?? clubs[0];
 
-  const [tournaments, singles, doubles, team] = await Promise.all([
+  const [tournaments, overall, singles, doubles, team] = await Promise.all([
     listTournamentsForClub(activeClub.id),
+    getClubLeaderboard(activeClub.id),
     getClubLeaderboard(activeClub.id, "SINGLES"),
     getClubLeaderboard(activeClub.id, "DOUBLES"),
     getClubLeaderboard(activeClub.id, "TEAM"),
   ]);
+  const myRow = overall.find(
+    (row) => row.membershipId === activeClub.membershipId,
+  );
+  const myRank = overall
+    .filter((row) => row.wins + row.losses > 0)
+    .findIndex((row) => row.membershipId === activeClub.membershipId);
   const activeTournaments = tournaments.filter((t) => t.status === "ACTIVE");
   const featuredTournament = activeTournaments[0] ?? tournaments[0] ?? null;
+  const isFeaturedLive = featuredTournament?.status === "ACTIVE";
+
+  const stats = [
+    {
+      label: "YOUR RANK",
+      value: myRank >= 0 ? `#${myRank + 1}` : "—",
+      accent: myRank >= 0,
+    },
+    {
+      label: "SEASON W–L",
+      value:
+        myRow && myRow.wins + myRow.losses > 0
+          ? `${myRow.wins}–${myRow.losses}`
+          : "—",
+      accent: false,
+    },
+    {
+      label: "WIN RATE",
+      value:
+        myRow && myRow.winPct !== null && myRow.wins + myRow.losses > 0
+          ? `${myRow.winPct}%`
+          : "—",
+      accent: false,
+    },
+  ];
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Card>
-        <CardContent className="flex items-start justify-between gap-4">
-          <div>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Hit-a-Smash
-            </span>
-            <h1 className="mt-1.5 text-2xl font-semibold">
-              Welcome, {user.name}
-            </h1>
+        <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span className="eyebrow text-primary">
+                {activeClub.name} · BADMINTON
+              </span>
+              <CardTitle as="h1" className="mt-1 text-2xl sm:text-3xl">
+                Welcome, {user.name}
+              </CardTitle>
+            </div>
+            {activeClub.skillLevel != null && (
+              <Badge variant="secondary" className="mt-1">
+                SKILL {activeClub.skillLevel}
+              </Badge>
+            )}
           </div>
-          {activeClub.skillLevel != null && (
-            <Badge variant="secondary" className="mt-1">
-              Skill {activeClub.skillLevel}
-            </Badge>
+        </CardHeader>
+
+        <CardContent className="pt-6">
+          <div className="grid grid-cols-3 gap-3">
+            {stats.map((s) => (
+              <div key={s.label} className="stat-tile">
+                <div
+                  className={cn(
+                    "font-heading text-2xl font-bold tracking-tight sm:text-3xl",
+                    s.accent && "text-primary",
+                  )}
+                >
+                  {s.value}
+                </div>
+                <div className="eyebrow mt-1">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
+          <span className="eyebrow">MATCH CENTER</span>
+          {isFeaturedLive ? (
+            <LiveBadge />
+          ) : (
+            featuredTournament && (
+              <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                {featuredTournament.status}
+              </span>
+            )
           )}
+        </CardHeader>
+        <CardContent>
+          {featuredTournament ? (
+            <Link
+              href={`/clubs/${activeClub.id}/tournaments/${featuredTournament.id}`}
+              className="group flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-elevated px-4 py-4 transition-colors hover:border-primary/40"
+            >
+              <div>
+                <div className="font-heading text-lg font-bold tracking-tight sm:text-xl">
+                  {featuredTournament.title ?? featuredTournament.format}
+                </div>
+                <div className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                  {featuredTournament.format}
+                  {featuredTournament.teamSize
+                    ? ` · TEAMS OF ${featuredTournament.teamSize}`
+                    : ""}{" "}
+                  · {featuredTournament._count?.entrants ?? 0} ENTRANTS
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-[0.06em] text-primary transition-transform group-hover:translate-x-0.5">
+                OPEN
+                <ArrowRightIcon className="size-3.5" />
+              </span>
+            </Link>
+          ) : (
+            <div className="py-8 text-center">
+              <p className="font-heading text-lg font-semibold">
+                No tournaments yet
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Your club&apos;s tournaments will appear here
+              </p>
+            </div>
+          )}
+          <Link
+            href={`/clubs/${activeClub.id}/tournaments`}
+            className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          >
+            All tournaments
+            <ArrowRightIcon className="size-4" />
+          </Link>
         </CardContent>
       </Card>
 
@@ -98,50 +207,34 @@ export default async function Home() {
       />
 
       <Card>
-        <CardHeader className="flex-row items-baseline justify-between gap-2 space-y-0">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {featuredTournament?.status === "ACTIVE" ? "Active" : "Latest"}{" "}
-            tournament
-          </span>
-          <Link
-            href={`/clubs/${activeClub.id}/tournaments`}
-            className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-          >
-            Tournaments
-            <ArrowRightIcon className="size-4" />
-          </Link>
+        <CardHeader>
+          <span className="eyebrow">YOUR CLUBS ({clubs.length})</span>
         </CardHeader>
         <CardContent>
-          {featuredTournament ? (
-            <Link
-              href={`/clubs/${activeClub.id}/tournaments/${featuredTournament.id}`}
-              className="flex items-center justify-between rounded-lg border border-border px-4 py-3 transition-colors hover:bg-muted"
-            >
-              <span className="text-sm font-medium">
-                {featuredTournament.format}
-                {featuredTournament.teamSize
-                  ? ` (teams of ${featuredTournament.teamSize})`
-                  : ""}
-              </span>
-              {featuredTournament.status === "ACTIVE" ? (
-                <Badge
-                  variant="outline"
-                  className="border-success/30 bg-success/10 text-success"
+          <ul className="divide-y divide-border">
+            {clubs.map((club) => (
+              <li
+                key={club.id}
+                className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+              >
+                <Link
+                  href={`/clubs/${club.id}`}
+                  className="flex min-w-0 items-center gap-2.5 font-medium text-foreground hover:text-primary"
                 >
-                  {featuredTournament.status}
+                  <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{club.name}</span>
+                  {club.id === activeClub.id && (
+                    <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-muted-foreground">
+                      · current
+                    </span>
+                  )}
+                </Link>
+                <Badge variant={club.role === "ADMIN" ? "default" : "secondary"}>
+                  {club.role} · {club.status}
                 </Badge>
-              ) : (
-                <Badge variant="secondary">{featuredTournament.status}</Badge>
-              )}
-            </Link>
-          ) : (
-            <div className="py-8 text-center">
-              <p className="text-sm font-medium">No tournaments yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Your club&apos;s tournaments will appear here
-              </p>
-            </div>
-          )}
+              </li>
+            ))}
+          </ul>
         </CardContent>
       </Card>
     </main>

@@ -42,9 +42,7 @@ export default function LeaderboardPreview({
   return (
     <Card>
       <CardHeader className="flex-row items-baseline justify-between gap-2 space-y-0">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Leaderboard · {clubName}
-        </span>
+        <span className="eyebrow">ALL-TIME · {clubName}</span>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-1.5">
@@ -63,7 +61,7 @@ export default function LeaderboardPreview({
 
         {rows.length === 0 ? (
           <div className="py-8 text-center">
-            <p className="text-sm font-medium">
+            <p className="font-heading text-base font-semibold">
               No {FORMAT_LABELS[format].toLowerCase()} records yet
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -86,16 +84,29 @@ export default function LeaderboardPreview({
                 <TableRow key={row.membershipId}>
                   <TableCell
                     className={cn(
-                      "font-medium",
-                      index === 0 ? "text-primary" : "text-muted-foreground",
+                      "font-mono text-sm font-bold tabular-nums",
+                      index === 0 ? "text-gold" : "text-muted-foreground",
                     )}
                   >
                     {index + 1}
                   </TableCell>
-                  <TableCell className="font-medium">{row.name}</TableCell>
-                  <TableCell className="text-right">{row.wins}</TableCell>
-                  <TableCell className="text-right">{row.losses}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell
+                    className={cn(
+                      "font-medium",
+                      index === 0 && "text-gold",
+                      index === 1 && "text-foreground",
+                      index > 1 && "text-foreground/80",
+                    )}
+                  >
+                    {row.name}
+                  </TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
+                    {row.wins}
+                  </TableCell>
+                  <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
+                    {row.losses}
+                  </TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
                     {row.winPct === null ? "—" : `${row.winPct}%`}
                   </TableCell>
                 </TableRow>

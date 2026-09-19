@@ -76,7 +76,7 @@ export default function ScoreEntryForm({
           value={scoreA}
           onChange={(e) => setScoreA(e.target.value)}
           required
-          className="font-mono"
+          className="h-10 w-24 text-center font-mono text-base font-bold"
         />
         <Input
           id={`scoreB-${matchId}-${mode}`}
@@ -87,7 +87,7 @@ export default function ScoreEntryForm({
           value={scoreB}
           onChange={(e) => setScoreB(e.target.value)}
           required
-          className="font-mono"
+          className="h-10 w-24 text-center font-mono text-base font-bold"
         />
         <Button
           type="submit"
@@ -106,8 +106,9 @@ export default function ScoreEntryForm({
       {mode === "record" && (
         <Button
           type="button"
-          variant="secondary"
+          variant="ghost"
           size="sm"
+          className="self-start"
           onClick={() => setOpen(false)}
         >
           Cancel

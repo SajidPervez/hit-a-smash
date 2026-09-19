@@ -47,7 +47,7 @@ export default function NewClubPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
       <Link
         href="/clubs"
         className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -57,13 +57,18 @@ export default function NewClubPage() {
       </Link>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Create a club</CardTitle>
+        <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+          <span className="eyebrow text-primary">NEW CLUB</span>
+          <CardTitle as="h1" className="text-2xl">
+            Create a club
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="name">Club name</Label>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5 pt-6">
+            <div className="flex flex-col gap-2">
+              <Label className="eyebrow" htmlFor="name">
+                Club name
+              </Label>
               <Input
                 id="name"
                 value={name}
@@ -76,9 +81,9 @@ export default function NewClubPage() {
 
             <Button
               type="submit"
+              size="lg"
               disabled={submitting}
               aria-busy={submitting}
-              className="self-start"
             >
               {submitting ? "Creating…" : "Create club"}
             </Button>

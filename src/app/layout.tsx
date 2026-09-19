@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import "./globals.css";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
@@ -7,11 +7,16 @@ import { getEffectiveActiveClub } from "@/server/membership/membershipService";
 import AppNav from "./AppNav";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
-const geistMono = Geist_Mono({
-  variable: "--font-mono",
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
+  variable: "--font-display",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
 });
 export const metadata: Metadata = {
   title: "Hit-a-Smash",
@@ -32,9 +37,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={cn("dark", "antialiased", geistMono.variable, "font-sans", geist.variable)}
+      className={cn(
+        "dark",
+        "antialiased",
+        jetbrainsMono.variable,
+        spaceGrotesk.variable,
+        "font-sans",
+        inter.variable,
+      )}
     >
-      <body>
+      <body className="min-h-svh">
         {user && <AppNav activeClubId={activeClub?.id ?? null} />}
         {children}
       </body>

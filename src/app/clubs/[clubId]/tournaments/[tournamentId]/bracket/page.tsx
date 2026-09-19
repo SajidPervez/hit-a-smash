@@ -5,7 +5,8 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import LiveBadge from "@/components/LiveBadge";
 import BracketBoard from "./BracketBoard";
 import BracketLiveRefresh from "./BracketLiveRefresh";
 
@@ -13,12 +14,6 @@ function formatLabel(format: string) {
   if (format === "DOUBLES") return "Doubles";
   if (format === "TEAM") return "Teams";
   return "Singles";
-}
-
-function statusBadgeClass(status: string) {
-  return status === "ACTIVE"
-    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
-    : "";
 }
 
 export default async function BracketPage({
@@ -88,31 +83,33 @@ export default async function BracketPage({
       <BracketLiveRefresh />
       <div className="flex flex-col gap-6">
         <Card>
-          <CardContent className="flex flex-col gap-3">
-            <Link
-              href={`/matches?clubId=${clubId}&tournamentId=${tournamentId}`}
-              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeftIcon className="size-4" />
-              Matches
-            </Link>
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Bracket · {club.name}
+                <Link
+                  href={`/matches?clubId=${clubId}&tournamentId=${tournamentId}`}
+                  className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowLeftIcon className="size-4" />
+                  Matches
+                </Link>
+                <span className="eyebrow mt-3 block text-primary">
+                  {club.name} · KNOCKOUT
                 </span>
-                <h1 className="font-heading text-xl font-semibold">
+                <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight">
                   {formatLabel(tournament.format)} Knockout
                 </h1>
               </div>
-              <Badge variant="outline" className={statusBadgeClass(tournament.status)}>
-                {tournament.status}
-              </Badge>
+              {tournament.status === "ACTIVE" ? (
+                <LiveBadge />
+              ) : (
+                <Badge variant="secondary">{tournament.status}</Badge>
+              )}
             </div>
             <p className="text-sm text-muted-foreground">
               Updates automatically as results are recorded.
             </p>
-          </CardContent>
+          </CardHeader>
         </Card>
 
         <Card>

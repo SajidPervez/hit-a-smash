@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const SKILL_LEVELS = [
   { value: 1, label: "Beginner" },
@@ -55,9 +56,10 @@ export default function OnboardingPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6">
       <Card>
-        <CardHeader>
+        <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+          <span className="eyebrow text-primary">PLAYER SETUP</span>
           <CardTitle as="h1" className="text-2xl">
             What&apos;s your skill level?
           </CardTitle>
@@ -66,15 +68,19 @@ export default function OnboardingPage() {
           </p>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+          <form className="flex flex-col gap-5 pt-6" onSubmit={handleSubmit}>
             <RadioGroup
+              className="flex flex-col gap-2"
               value={skillLevel !== null ? String(skillLevel) : undefined}
               onValueChange={(value) => setSkillLevel(Number(value))}
             >
               {SKILL_LEVELS.map((level) => (
-                <div
+                <label
                   key={level.value}
-                  className="flex items-center gap-3 rounded-lg border border-border px-4 py-3"
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-elevated px-4 py-3 transition-colors hover:border-primary/40",
+                    "has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/10",
+                  )}
                 >
                   <RadioGroupItem
                     value={String(level.value)}
@@ -82,14 +88,16 @@ export default function OnboardingPage() {
                   />
                   <Label
                     htmlFor={`skill-level-${level.value}`}
-                    className="flex flex-1 items-center justify-between font-normal"
+                    className="flex flex-1 cursor-pointer items-center justify-between font-normal"
                   >
-                    {level.label}
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      {level.label}
+                    </span>
+                    <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                       skill {level.value}
                     </span>
                   </Label>
-                </div>
+                </label>
               ))}
             </RadioGroup>
 
@@ -103,7 +111,12 @@ export default function OnboardingPage() {
               </p>
             )}
 
-            <Button type="submit" disabled={submitting} aria-busy={submitting}>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={submitting}
+              aria-busy={submitting}
+            >
               {submitting ? "Saving…" : "Finish"}
             </Button>
           </form>

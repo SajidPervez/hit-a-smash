@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 type EnrolledMember = {
   membershipId: string;
@@ -96,11 +97,18 @@ export default function EnrollmentPanel({
   return (
     <Card>
       <CardHeader>
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          §01 · Enrollment
-        </span>
-        <CardTitle>Roster</CardTitle>
-        <CardDescription>{enrolled.length} enrolled</CardDescription>
+        <span className="eyebrow">§01 · ENROLLMENT</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <CardTitle className="text-xl">Roster</CardTitle>
+          <Badge variant={rosterReady ? "default" : "secondary"}>
+            {enrolled.length}/{minimumEnrollmentCount} ENROLLED
+          </Badge>
+        </div>
+        <CardDescription>
+          {rosterReady
+            ? "Roster is ready to finalize."
+            : `Enroll at least ${minimumEnrollmentCount} members to unlock finalization.`}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {enrolled.length === 0 ? (
@@ -110,13 +118,13 @@ export default function EnrollmentPanel({
             {enrolled.map((e) => (
               <div
                 key={e.membershipId}
-                className="flex items-center justify-between gap-2 text-sm"
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-elevated px-3.5 py-2.5 text-sm"
               >
-                <span>
+                <span className="flex items-center gap-2 font-medium">
                   {e.name}
                   {e.enrolledByAdmin && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      (admin-enrolled)
+                    <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-muted-foreground">
+                      admin-enrolled
                     </span>
                   )}
                 </span>
@@ -146,6 +154,7 @@ export default function EnrollmentPanel({
         {!iAmEnrolled && currentMembershipId !== null && (
           <Button
             type="button"
+            size="lg"
             className="self-start"
             disabled={pendingId === "self"}
             aria-busy={pendingId === "self"}
@@ -157,16 +166,14 @@ export default function EnrollmentPanel({
 
         {isAdmin && notEnrolled.length > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Admin-enroll an active member
-            </span>
+            <span className="eyebrow">Admin-enroll an active member</span>
             <div className="flex flex-col gap-2">
               {notEnrolled.map((m) => (
                 <div
                   key={m.membershipId}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border px-3.5 py-2.5 text-sm"
                 >
-                  <span>{m.name}</span>
+                  <span className="text-muted-foreground">{m.name}</span>
                   <Button
                     type="button"
                     variant="outline"
@@ -186,10 +193,13 @@ export default function EnrollmentPanel({
         {isAdmin && (
           <Card
             size="sm"
-            className={cn(rosterReady && "ring-1 ring-ring")}
+            className={cn(
+              "rounded-lg",
+              rosterReady && "border-primary/50 bg-primary/5 ring-primary/30",
+            )}
           >
             <CardContent className="flex flex-col gap-2">
-              <strong className="text-sm font-medium">
+              <strong className="text-sm font-semibold text-foreground">
                 {rosterReady
                   ? "Next step: review pairings, then lock the roster"
                   : `Next step: enroll at least ${minimumEnrollmentCount} members`}
@@ -204,7 +214,10 @@ export default function EnrollmentPanel({
               </p>
               {rosterReady && (
                 <a
-                  className={cn(buttonVariants({ variant: "default" }), "self-start")}
+                  className={cn(
+                    buttonVariants({ variant: "secondary", size: "sm" }),
+                    "self-start",
+                  )}
                   href="#finalize-tournament"
                   onClick={focusFinalizeSection}
                 >
