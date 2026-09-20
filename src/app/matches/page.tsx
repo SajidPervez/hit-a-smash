@@ -179,6 +179,11 @@ export default async function MatchesPage({
   };
   const matchHasUser = (match: (typeof tournament.matches)[number]) =>
     isParticipant(match.entrantAId) || isParticipant(match.entrantBId);
+  // Club admins can record or correct any match (same rule as the
+  // tournament page); otherwise only the match's own players can.
+  const userIsAdmin = club.role === "ADMIN";
+  const canUseMatch = (match: (typeof tournament.matches)[number]) =>
+    tournament.status === "ACTIVE" && (userIsAdmin || matchHasUser(match));
   const playableMatches = tournament.matches.filter(
     (match) => match.entrantBId !== null,
   );
@@ -279,9 +284,10 @@ export default async function MatchesPage({
             ) : (
               <div className="flex flex-col gap-3">
                 {currentRoundMatches.map((match) => {
-                  const participant = matchHasUser(match);
-                  const canRecord = participant && tournament.status === "ACTIVE";
-                  const canCorrect = participant && tournament.status === "ACTIVE";
+                  const canRecord = canUseMatch(match) && !match.winnerId;
+                  const canCorrect = canUseMatch(match) && !!match.winnerId;
+                  const isWaiting =
+                    !canRecord && !canCorrect && !match.winnerId && match.entrantBId !== null;
                   const winnerIsA = match.winnerId === match.entrantAId;
                   const winnerIsB = match.winnerId === match.entrantBId;
                   const [displayScoreA, displayScoreB] = displayScores(match);
@@ -415,6 +421,11 @@ export default async function MatchesPage({
                           ))
                         )}
                       </div>
+                      {isWaiting && (
+                        <p className="mt-3 border-t border-border pt-3 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                          Waiting for result — a player in this match or a club admin records it
+                        </p>
+                      )}
                     </article>
                   );
                 })}
