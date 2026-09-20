@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import ClubDefaultButton from "./ClubDefaultButton";
 
 export default async function ClubsIndexPage() {
   const user = await getCurrentUserFromCookies();
@@ -57,20 +58,30 @@ export default async function ClubsIndexPage() {
                 {clubs.map((club) => (
                   <li
                     key={club.id}
-                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
+                    className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                   >
                     <Link
                       href={`/clubs/${club.id}`}
-                      className="flex items-center gap-2.5 font-medium text-foreground hover:text-primary"
+                      className="flex min-w-0 items-center gap-2.5 font-medium text-foreground hover:text-primary"
                     >
-                      <UsersIcon className="size-4 text-muted-foreground" />
-                      {club.name}
+                      <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{club.name}</span>
+                      {club.id === user.activeClubId && clubs.length > 1 && (
+                        <Badge variant="default">DEFAULT</Badge>
+                      )}
                     </Link>
-                    <Badge
-                      variant={club.role === "ADMIN" ? "default" : "secondary"}
-                    >
-                      {club.role} · {club.status}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      {clubs.length > 1 &&
+                        club.id !== user.activeClubId &&
+                        club.status === "ACTIVE" && (
+                          <ClubDefaultButton clubId={club.id} />
+                        )}
+                      <Badge
+                        variant={club.role === "ADMIN" ? "default" : "secondary"}
+                      >
+                        {club.role} · {club.status}
+                      </Badge>
+                    </div>
                   </li>
                 ))}
               </ul>

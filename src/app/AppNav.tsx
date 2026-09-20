@@ -3,7 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDownIcon, LogOutIcon, UserIcon, ZapIcon } from "lucide-react";
+import {
+  BuildingIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  LogOutIcon,
+  UserIcon,
+  ZapIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -11,17 +18,35 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 export default function AppNav({
-  activeClubId,
+  activeClubId = null,
+  clubs = [],
 }: {
   activeClubId: string | null;
+  clubs?: { id: string; name: string }[];
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [switchingClub, setSwitchingClub] = useState(false);
+
+  const activeClub = clubs.find((c) => c.id === activeClubId) ?? null;
+
+  async function switchClub(clubId: string) {
+    if (clubId === activeClubId || switchingClub) return;
+    setSwitchingClub(true);
+    await fetch("/api/clubs/active", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ clubId }),
+    });
+    setSwitchingClub(false);
+    router.refresh();
+  }
 
   const tournamentsHref = activeClubId
     ? `/clubs/${activeClubId}/tournaments`
@@ -64,6 +89,49 @@ export default function AppNav({
           <ZapIcon className="size-3.5" />
           HIT-A-SMASH
         </span>
+
+        {clubs.length > 1 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label="Switch club"
+                  className="shrink-0 gap-1.5 font-mono text-[0.6875rem] font-semibold tracking-[0.06em]"
+                  disabled={switchingClub}
+                >
+                  <BuildingIcon className="size-3.5 text-muted-foreground" />
+                  <span className="max-w-32 truncate">
+                    {activeClub?.name ?? "Select club"}
+                  </span>
+                  <ChevronDownIcon className="size-3.5 text-muted-foreground" />
+                </Button>
+              }
+            >
+              <DropdownMenuContent align="start" className="min-w-44">
+                <DropdownMenuLabel>Default club</DropdownMenuLabel>
+                {clubs.map((club) => (
+                  <DropdownMenuItem
+                    key={club.id}
+                    onClick={() => switchClub(club.id)}
+                    className={cn(
+                      "gap-2",
+                      club.id === activeClubId && "text-primary",
+                    )}
+                  >
+                    {club.id === activeClubId ? (
+                      <CheckIcon className="size-3.5" />
+                    ) : (
+                      <span className="inline-block size-3.5" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{club.name}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenuTrigger>
+          </DropdownMenu>
+        )}
 
         <div className="relative flex min-w-0 flex-1 items-center">
           <div className="flex items-center gap-0.5 overflow-x-auto">

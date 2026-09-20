@@ -3,7 +3,7 @@ import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import "./globals.css";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
-import { getEffectiveActiveClub } from "@/server/membership/membershipService";
+import { listClubsForUser } from "@/server/membership/membershipService";
 import AppNav from "./AppNav";
 import { cn } from "@/lib/utils";
 
@@ -30,8 +30,9 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUserFromCookies();
+  const clubs = user ? await listClubsForUser(user.id) : [];
   const activeClub = user
-    ? await getEffectiveActiveClub(user.id, user.activeClubId)
+    ? (clubs.find((c) => c.id === user.activeClubId) ?? clubs[0] ?? null)
     : null;
 
   return (
@@ -47,7 +48,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="min-h-svh">
-        {user && <AppNav activeClubId={activeClub?.id ?? null} />}
+        {user && (
+          <AppNav
+            activeClubId={activeClub?.id ?? null}
+            clubs={clubs.map((c) => ({ id: c.id, name: c.name }))}
+          />
+        )}
         {children}
       </body>
     </html>
