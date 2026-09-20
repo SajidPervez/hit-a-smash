@@ -17,11 +17,11 @@ import MatchGamesPanel from "./MatchGamesPanel";
 import ForfeitButton from "./ForfeitButton";
 import { getPendingBracketRounds } from "./pendingBracketRounds";
 import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
-import { entrantColorOf } from "@/lib/entrantColors";
+import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import LiveBadge from "@/components/LiveBadge";
-import ColorChip from "@/components/ColorChip";
+import EntrantBadge from "@/components/EntrantBadge";
 import {
   Collapsible,
   CollapsibleContent,
@@ -90,15 +90,17 @@ export default async function TournamentPage({
     .filter((m) => m.status === "ACTIVE" && !enrolledIds.has(m.id))
     .map((m) => ({ membershipId: m.id, name: m.name }));
 
-  const colorsByEntrant = new Map(
-    tournament.entrants.map((e) => [e.id, entrantColorOf(e)]),
-  );
+  const badgesByEntrant = assignEntrantBadges(tournament.entrants);
 
   const entrantName = (entrantId: string | null) => {
     if (!entrantId) return "Bye";
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
-    return entrant?.members.map((m) => m.name).join(" & ") ?? "Unknown";
+    return entrant
+      ? formatEntrantLabel(entrant.members)
+      : "Unknown";
   };
+  const entrantBadge = (entrantId: string | null) =>
+    entrantId ? badgesByEntrant.get(entrantId) : undefined;
 
   const isParticipant = (entrantId: string | null) => {
     if (!entrantId) return false;
@@ -154,7 +156,7 @@ export default async function TournamentPage({
     score: number | null,
     isWinner: boolean,
     muted: boolean,
-    color?: string,
+    badge?: { color: string; colorName: string; number: number },
   ) => (
     <div
       className={cn(
@@ -163,11 +165,15 @@ export default async function TournamentPage({
       )}
     >
       <span className="flex min-w-0 items-center gap-2 text-sm">
-        {color && <ColorChip color={color} />}
+        {badge && <EntrantBadge badge={badge} />}
         <span
           className={cn("truncate", isWinner && "font-semibold")}
           style={
-            isWinner && color ? { color } : isWinner ? { color: "var(--primary)" } : undefined
+            isWinner && badge
+              ? { color: badge.color }
+              : isWinner
+                ? { color: "var(--primary)" }
+                : undefined
           }
         >
           {name}
@@ -178,7 +184,7 @@ export default async function TournamentPage({
           "font-heading text-xl font-bold tabular-nums tracking-tight",
           isWinner ? "" : muted ? "text-muted-foreground" : "text-foreground",
         )}
-        style={isWinner && color ? { color } : undefined}
+        style={isWinner && badge ? { color: badge.color } : undefined}
       >
         {score ?? "–"}
       </span>
@@ -297,22 +303,30 @@ export default async function TournamentPage({
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {tournament.entrants.map((e) => (
-                <div
-                  key={e.id}
-                  className="flex items-center gap-2.5 rounded-lg border border-border bg-elevated px-3.5 py-3"
-                >
-                  <ColorChip color={colorsByEntrant.get(e.id) ?? "#5b7fff"} />
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">
-                      {e.members.map((m) => m.name).join(" & ")}
+              {tournament.entrants.map((e) => {
+                const badge = badgesByEntrant.get(e.id);
+                return (
+                  <div
+                    key={e.id}
+                    className="rounded-lg border border-border bg-elevated px-3.5 py-3"
+                    style={
+                      badge
+                        ? { borderLeft: `3px solid ${badge.color}` }
+                        : undefined
+                    }
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      {badge && <EntrantBadge badge={badge} showColorName />}
+                      <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                        avg {e.avgSkill.toFixed(1)}
+                      </span>
                     </div>
-                    <div className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
-                      avg skill {e.avgSkill.toFixed(1)}
+                    <div className="mt-1.5 truncate text-sm font-medium">
+                      {formatEntrantLabel(e.members)}
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </CardContent>
         </Card>
@@ -381,14 +395,14 @@ export default async function TournamentPage({
                           m.scoreA,
                           winnerIsA,
                           m.winnerId !== null && !winnerIsA,
-                          colorsByEntrant.get(m.entrantAId ?? ""),
+                          entrantBadge(m.entrantAId),
                         )}
                         {renderScoreRow(
                           entrantName(m.entrantBId),
                           m.scoreB,
                           winnerIsB,
                           m.winnerId !== null && !winnerIsB,
-                          colorsByEntrant.get(m.entrantBId ?? ""),
+                          entrantBadge(m.entrantBId),
                         )}
                       </div>
                       {m.winnerId && (
@@ -492,14 +506,14 @@ export default async function TournamentPage({
                   m.games.length > 0 ? gamesWonA : null,
                   m.winnerId === m.entrantAId,
                   m.winnerId !== null && m.winnerId !== m.entrantAId,
-                  colorsByEntrant.get(m.entrantAId ?? ""),
+                  entrantBadge(m.entrantAId),
                 )}
                 {renderScoreRow(
                   entrantName(m.entrantBId),
                   m.games.length > 0 ? gamesWonB : null,
                   m.winnerId === m.entrantBId,
                   m.winnerId !== null && m.winnerId !== m.entrantBId,
-                  colorsByEntrant.get(m.entrantBId ?? ""),
+                  entrantBadge(m.entrantBId),
                 )}
               </div>
               {m.winnerId && (
@@ -585,9 +599,7 @@ export default async function TournamentPage({
                 <StandingsTable
                   rows={standings}
                   entrantName={entrantName}
-                  colorByEntrant={(entrantId) =>
-                    colorsByEntrant.get(entrantId)
-                  }
+                  badgeByEntrant={(entrantId) => badgesByEntrant.get(entrantId)}
                 />
               </CardContent>
             </Card>

@@ -1,26 +1,30 @@
 /**
- * Deterministic player/team colors for tournaments.
+ * Player/team colors for tournaments.
  *
- * A member's color is derived from their membershipId (stable across
- * tournaments and devices); an entrant's color is derived from the sorted
- * membershipIds it contains, so singles entrants share their player's color
- * and pairs/teams keep one stable color for the whole tournament. The same
- * membership colors are shown on leaderboards.
+ * Tournament entrants get ASSIGNED distinct colors: the Nth entrant (in the
+ * tournament's stable entrant order) takes the Nth palette entry, so every
+ * entrant in a tournament up to the palette size has a completely different
+ * color, plus a memorable number and color name ("1 · Blue", "2 · Red").
+ *
+ * Individual members (leaderboards, enrollment roster) use a deterministic
+ * color derived from their membershipId instead — there are more members
+ * than entrants, so identity there is per-member rather than distinct.
  */
 
-/** Palette tuned for the dark broadcast theme — distinct at chip sizes. */
-export const PLAYER_COLORS = [
-  "#5b7fff", // blue
-  "#ff4d4d", // red
-  "#4ade80", // green
-  "#f2b705", // gold
-  "#c084fc", // purple
-  "#22d3ee", // cyan
-  "#fb923c", // orange
-  "#f472b6", // pink
-  "#a3e635", // lime
-  "#2dd4bf", // teal
-] as const;
+export const ENTRANT_COLORS: { name: string; hex: string }[] = [
+  { name: "Blue", hex: "#5b7fff" },
+  { name: "Red", hex: "#ff4d4d" },
+  { name: "Green", hex: "#4ade80" },
+  { name: "Gold", hex: "#f2b705" },
+  { name: "Purple", hex: "#c084fc" },
+  { name: "Cyan", hex: "#22d3ee" },
+  { name: "Orange", hex: "#fb923c" },
+  { name: "Pink", hex: "#f472b6" },
+  { name: "Lime", hex: "#a3e635" },
+  { name: "Teal", hex: "#2dd4bf" },
+  { name: "White", hex: "#f2f4f8" },
+  { name: "Silver", hex: "#9aa3b2" },
+];
 
 /** FNV-1a 32-bit — tiny, stable, good-enough spread for id strings. */
 function hashId(id: string): number {
@@ -32,20 +36,47 @@ function hashId(id: string): number {
   return hash >>> 0;
 }
 
-/** Stable color for a single member (used on leaderboards and rosters). */
+/** Stable per-member color (used on leaderboards and the enrollment roster). */
 export function membershipColor(membershipId: string): string {
-  return PLAYER_COLORS[hashId(membershipId) % PLAYER_COLORS.length];
+  return ENTRANT_COLORS[hashId(membershipId) % ENTRANT_COLORS.length].hex;
 }
 
-/** Stable color for an entrant (singles = the player's color; pair = pair color). */
-export function entrantColor(membershipIds: string[]): string {
-  const key = [...membershipIds].sort().join("|");
-  return PLAYER_COLORS[hashId(key) % PLAYER_COLORS.length];
+export type EntrantBadge = {
+  /** Entrant's assigned color. */
+  color: string;
+  /** Human-rememberable color name, e.g. "Blue". */
+  colorName: string;
+  /** 1-based entrant number, stable for the tournament. */
+  number: number;
+};
+
+/**
+ * Assign distinct color+number badges to entrants. Entrants arrive in the
+ * tournament's stable order (server orders by id), so list position N gets
+ * palette entry N — completely different colors for up to the whole palette.
+ */
+export function assignEntrantBadges<T extends { id: string }>(
+  entrants: T[],
+): Map<string, EntrantBadge> {
+  const map = new Map<string, EntrantBadge>();
+  entrants.forEach((entrant, index) => {
+    const entry = ENTRANT_COLORS[index % ENTRANT_COLORS.length];
+    map.set(entrant.id, {
+      color: entry.hex,
+      colorName: entry.name,
+      number: index + 1,
+    });
+  });
+  return map;
 }
 
-type EntrantLike = { members: { membershipId: string }[] };
+type EntrantMemberLike = { name: string; skillLevel?: number | null };
 
-/** Entrant color from any entrant-shaped object carrying members. */
-export function entrantColorOf(entrant: EntrantLike): string {
-  return entrantColor(entrant.members.map((m) => m.membershipId));
+/** "Blake Ramirez (3.0) & Nico Bergstrom (2.0)" — skills in brackets. */
+export function formatEntrantLabel(members: EntrantMemberLike[]): string {
+  return members
+    .map((m) =>
+      m.skillLevel != null ? `${m.name} (${m.skillLevel.toFixed(1)})` : m.name,
+    )
+    .join(" & ");
 }

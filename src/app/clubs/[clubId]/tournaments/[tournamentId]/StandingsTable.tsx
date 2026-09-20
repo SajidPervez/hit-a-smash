@@ -6,7 +6,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import ColorChip from "@/components/ColorChip";
+import EntrantBadge from "@/components/EntrantBadge";
+import type { EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
 import { cn } from "@/lib/utils";
 
 type StandingsRowProps = {
@@ -20,11 +21,11 @@ type StandingsRowProps = {
 export default function StandingsTable({
   rows,
   entrantName,
-  colorByEntrant,
+  badgeByEntrant,
 }: {
   rows: StandingsRowProps[];
   entrantName: (entrantId: string) => string;
-  colorByEntrant?: (entrantId: string) => string | undefined;
+  badgeByEntrant?: (entrantId: string) => EntrantBadgeType | undefined;
 }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground">No group results yet.</p>;
@@ -43,7 +44,7 @@ export default function StandingsTable({
       </TableHeader>
       <TableBody>
         {rows.map((r) => {
-          const color = colorByEntrant?.(r.entrantId);
+          const badge = badgeByEntrant?.(r.entrantId);
           return (
             <TableRow key={r.entrantId}>
               <TableCell
@@ -56,9 +57,10 @@ export default function StandingsTable({
               </TableCell>
               <TableCell className="font-medium">
                 <span className="flex items-center gap-2">
-                  {color && <ColorChip color={color} />}
+                  {badge && <EntrantBadge badge={badge} />}
                   <span
                     className={cn(
+                      "min-w-0 truncate",
                       r.rank === 1 && r.wins > 0 && "text-gold",
                     )}
                   >

@@ -7,7 +7,7 @@ import { getTournamentById } from "@/server/tournaments/tournamentService";
 import { getLiveMatch } from "@/server/tournaments/liveScoreService";
 import { Card, CardHeader } from "@/components/ui/card";
 import LiveBadge from "@/components/LiveBadge";
-import { entrantColorOf } from "@/lib/entrantColors";
+import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
 import LiveScoringClient from "./LiveScoringClient";
 
 export default async function LiveScoringPage({
@@ -41,9 +41,12 @@ export default async function LiveScoringPage({
   if (!canScore) notFound();
 
   const live = await getLiveMatch(matchId);
-  const colorsByEntrant = new Map(
-    tournament.entrants.map((entrant) => [entrant.id, entrantColorOf(entrant)]),
-  );
+  const badgesByEntrant = assignEntrantBadges(tournament.entrants);
+  const labelFor = (entrantId: string | null) => {
+    if (!entrantId) return null;
+    const entrant = tournament.entrants.find((e) => e.id === entrantId);
+    return entrant ? formatEntrantLabel(entrant.members) : null;
+  };
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
@@ -69,12 +72,14 @@ export default async function LiveScoringPage({
         <LiveScoringClient
           matchId={matchId}
           initial={live}
-          entrantAColor={
-            match.entrantAId ? colorsByEntrant.get(match.entrantAId) : undefined
+          entrantABadge={
+            match.entrantAId ? badgesByEntrant.get(match.entrantAId) : undefined
           }
-          entrantBColor={
-            match.entrantBId ? colorsByEntrant.get(match.entrantBId) : undefined
+          entrantBBadge={
+            match.entrantBId ? badgesByEntrant.get(match.entrantBId) : undefined
           }
+          entrantALabel={labelFor(match.entrantAId)}
+          entrantBLabel={labelFor(match.entrantBId)}
         />
       </div>
     </main>

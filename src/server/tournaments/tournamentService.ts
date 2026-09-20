@@ -427,6 +427,8 @@ export async function getTournamentById(tournamentId: string) {
     where: { id: tournamentId },
     include: {
       entrants: {
+        // Stable order: entrant colors/numbers are assigned by list position.
+        orderBy: { id: "asc" },
         include: { members: { include: { membership: { include: { user: true } } } } },
       },
       matches: {
@@ -445,6 +447,7 @@ export async function getTournamentById(tournamentId: string) {
         membershipId: m.membershipId,
         name: m.membership.user.name,
         userId: m.membership.userId,
+        skillLevel: m.membership.skillLevel,
       })),
     })),
   };

@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LiveBadge from "@/components/LiveBadge";
-import ColorChip from "@/components/ColorChip";
-import { entrantColorOf } from "@/lib/entrantColors";
+import EntrantBadge from "@/components/EntrantBadge";
+import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
 import MatchGamesPanel from "../clubs/[clubId]/tournaments/[tournamentId]/MatchGamesPanel";
 import ScoreEntryForm from "../clubs/[clubId]/tournaments/[tournamentId]/ScoreEntryForm";
 import { cn } from "@/lib/utils";
@@ -147,16 +147,11 @@ export default async function MatchesPage({
   const entrantName = (entrantId: string | null) => {
     if (!entrantId) return "Bye";
     const entrant = tournament.entrants.find((candidate) => candidate.id === entrantId);
-    return entrant?.members.map((member) => member.name).join(" & ") ?? "Unknown";
+    return entrant ? formatEntrantLabel(entrant.members) : "Unknown";
   };
-  const colorsByEntrant = new Map(
-    tournament.entrants.map((entrant) => [entrant.id, entrantColorOf(entrant)]),
-  );
-  const entrantChip = (entrantId: string | null) => {
-    if (!entrantId) return null;
-    const color = colorsByEntrant.get(entrantId);
-    return color ? <ColorChip color={color} /> : null;
-  };
+  const badgesByEntrant = assignEntrantBadges(tournament.entrants);
+  const entrantBadge = (entrantId: string | null) =>
+    entrantId ? badgesByEntrant.get(entrantId) : undefined;
   const isParticipant = (entrantId: string | null) => {
     if (!entrantId) return false;
     return (
@@ -289,15 +284,15 @@ export default async function MatchesPage({
                               : "text-foreground",
                           )}
                         >
-                          <span
-                            className={cn("flex min-w-0 items-center gap-2 text-sm")}
-                          >
-                            {entrantChip(match.entrantAId)}
+                          <span className="flex min-w-0 items-center gap-2 text-sm">
+                            {entrantBadge(match.entrantAId) && (
+                              <EntrantBadge badge={entrantBadge(match.entrantAId)!} />
+                            )}
                             <span
                               className={cn("truncate", winnerIsA && "font-semibold")}
                               style={
-                                winnerIsA && match.entrantAId
-                                  ? { color: colorsByEntrant.get(match.entrantAId) }
+                                winnerIsA && entrantBadge(match.entrantAId)
+                                  ? { color: entrantBadge(match.entrantAId)!.color }
                                   : undefined
                               }
                             >
@@ -311,8 +306,8 @@ export default async function MatchesPage({
                                 winnerIsA ? "" : "text-muted-foreground",
                               )}
                               style={
-                                winnerIsA && match.entrantAId
-                                  ? { color: colorsByEntrant.get(match.entrantAId) }
+                                winnerIsA && entrantBadge(match.entrantAId)
+                                  ? { color: entrantBadge(match.entrantAId)!.color }
                                   : undefined
                               }
                             >
@@ -328,15 +323,15 @@ export default async function MatchesPage({
                               : "text-foreground",
                           )}
                         >
-                          <span
-                            className={cn("flex min-w-0 items-center gap-2 text-sm")}
-                          >
-                            {entrantChip(match.entrantBId)}
+                          <span className="flex min-w-0 items-center gap-2 text-sm">
+                            {entrantBadge(match.entrantBId) && (
+                              <EntrantBadge badge={entrantBadge(match.entrantBId)!} />
+                            )}
                             <span
                               className={cn("truncate", winnerIsB && "font-semibold")}
                               style={
-                                winnerIsB && match.entrantBId
-                                  ? { color: colorsByEntrant.get(match.entrantBId) }
+                                winnerIsB && entrantBadge(match.entrantBId)
+                                  ? { color: entrantBadge(match.entrantBId)!.color }
                                   : undefined
                               }
                             >
@@ -350,8 +345,8 @@ export default async function MatchesPage({
                                 winnerIsB ? "" : "text-muted-foreground",
                               )}
                               style={
-                                winnerIsB && match.entrantBId
-                                  ? { color: colorsByEntrant.get(match.entrantBId) }
+                                winnerIsB && entrantBadge(match.entrantBId)
+                                  ? { color: entrantBadge(match.entrantBId)!.color }
                                   : undefined
                               }
                             >

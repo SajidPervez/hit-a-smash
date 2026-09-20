@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import ColorChip from "@/components/ColorChip";
+import EntrantBadge from "@/components/EntrantBadge";
+import type { EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
 import { cn } from "@/lib/utils";
 
 type LivePoint = {
@@ -35,13 +36,13 @@ const POLL_INTERVAL_MS = 3000;
 function ScoreboardSide({
   name,
   score,
-  color,
+  badge,
   leading,
   dimmed,
 }: {
   name: string;
   score: number;
-  color?: string;
+  badge?: EntrantBadgeType;
   leading: boolean;
   dimmed: boolean;
 }) {
@@ -54,7 +55,7 @@ function ScoreboardSide({
           leading && "text-foreground",
         )}
       >
-        {color && <ColorChip color={color} />}
+        {badge && <EntrantBadge badge={badge} />}
         <span className="truncate">{name}</span>
       </span>
       <span
@@ -62,7 +63,7 @@ function ScoreboardSide({
           "font-heading text-6xl font-extrabold leading-none tracking-tight tabular-nums sm:text-7xl",
           leading ? "" : "text-muted-foreground",
         )}
-        style={leading && color ? { color } : undefined}
+        style={leading && badge ? { color: badge.color } : undefined}
       >
         {score}
       </span>
@@ -73,13 +74,17 @@ function ScoreboardSide({
 export default function LiveScoringClient({
   matchId,
   initial,
-  entrantAColor,
-  entrantBColor,
+  entrantABadge,
+  entrantBBadge,
+  entrantALabel,
+  entrantBLabel,
 }: {
   matchId: string;
   initial: LiveState;
-  entrantAColor?: string;
-  entrantBColor?: string;
+  entrantABadge?: EntrantBadgeType;
+  entrantBBadge?: EntrantBadgeType;
+  entrantALabel?: string | null;
+  entrantBLabel?: string | null;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(initial);
@@ -131,9 +136,9 @@ export default function LiveScoringClient({
         <CardContent className="flex flex-col items-center gap-5 py-8">
           <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4">
             <ScoreboardSide
-              name={live.entrantAName}
+              name={entrantALabel ?? live.entrantAName}
               score={live.scoreA}
-              color={entrantAColor}
+              badge={entrantABadge}
               leading={leaderIsA}
               dimmed={live.locked && live.winnerName !== live.entrantAName}
             />
@@ -149,9 +154,9 @@ export default function LiveScoringClient({
               />
             </div>
             <ScoreboardSide
-              name={live.entrantBName}
+              name={entrantBLabel ?? live.entrantBName}
               score={live.scoreB}
-              color={entrantBColor}
+              badge={entrantBBadge}
               leading={!leaderIsA}
               dimmed={live.locked && live.winnerName !== live.entrantBName}
             />

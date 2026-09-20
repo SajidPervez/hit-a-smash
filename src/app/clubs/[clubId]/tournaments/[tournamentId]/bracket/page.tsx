@@ -7,7 +7,7 @@ import { getTournamentById } from "@/server/tournaments/tournamentService";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import LiveBadge from "@/components/LiveBadge";
-import { entrantColorOf } from "@/lib/entrantColors";
+import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
 import BracketBoard from "./BracketBoard";
 import BracketLiveRefresh from "./BracketLiveRefresh";
 
@@ -39,11 +39,9 @@ export default async function BracketPage({
   const entrantName = (entrantId: string | null) => {
     if (!entrantId) return "Bye";
     const entrant = tournament.entrants.find((candidate) => candidate.id === entrantId);
-    return entrant?.members.map((member) => member.name).join(" & ") ?? "Unknown";
+    return entrant ? formatEntrantLabel(entrant.members) : "Unknown";
   };
-  const colorsByEntrant = new Map(
-    tournament.entrants.map((entrant) => [entrant.id, entrantColorOf(entrant)]),
-  );
+  const badgesByEntrant = assignEntrantBadges(tournament.entrants);
   const bracketMatches = tournament.matches.filter((match) =>
     tournament.structure === "SINGLE_ELIMINATION"
       ? match.stage === null
@@ -69,8 +67,12 @@ export default async function BracketPage({
         id: match.id,
         entrantAName: entrantName(match.entrantAId),
         entrantBName: entrantName(match.entrantBId),
-        colorA: match.entrantAId ? colorsByEntrant.get(match.entrantAId) : undefined,
-        colorB: match.entrantBId ? colorsByEntrant.get(match.entrantBId) : undefined,
+        badgeA: match.entrantAId
+          ? badgesByEntrant.get(match.entrantAId)
+          : undefined,
+        badgeB: match.entrantBId
+          ? badgesByEntrant.get(match.entrantBId)
+          : undefined,
         scoreA:
           match.stage === null
             ? match.scoreA

@@ -1,12 +1,13 @@
 import { cn } from "@/lib/utils";
-import ColorChip from "@/components/ColorChip";
+import EntrantBadge from "@/components/EntrantBadge";
+import type { EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
 
 type BracketMatch = {
   id: string;
   entrantAName: string;
   entrantBName: string;
-  colorA?: string;
-  colorB?: string;
+  badgeA?: EntrantBadgeType;
+  badgeB?: EntrantBadgeType;
   scoreA: number | null;
   scoreB: number | null;
   winnerName: string | null;
@@ -21,13 +22,13 @@ type BracketRound = {
 function BracketRow({
   name,
   score,
-  color,
+  badge,
   isWinner,
   decided,
 }: {
   name: string;
   score: number | null;
-  color?: string;
+  badge?: EntrantBadgeType;
   isWinner: boolean;
   decided: boolean;
 }) {
@@ -41,10 +42,10 @@ function BracketRow({
             ? "text-muted-foreground"
             : "text-foreground",
       )}
-      style={isWinner && color ? { color } : undefined}
+      style={isWinner && badge ? { color: badge.color } : undefined}
     >
       <span className="flex min-w-0 items-center gap-2">
-        {color && <ColorChip color={color} />}
+        {badge && <EntrantBadge badge={badge} />}
         <span className="min-w-0 truncate">{name}</span>
       </span>
       <span
@@ -52,7 +53,7 @@ function BracketRow({
           "font-heading text-base font-bold tabular-nums tracking-tight",
           !isWinner && "text-muted-foreground",
         )}
-        style={isWinner && color ? { color } : undefined}
+        style={isWinner && badge ? { color: badge.color } : undefined}
       >
         {score ?? "–"}
       </span>
@@ -101,14 +102,14 @@ export default function BracketBoard({ rounds }: { rounds: BracketRound[] }) {
                     <BracketRow
                       name={match.entrantAName}
                       score={match.scoreA}
-                      color={match.colorA}
+                      badge={match.badgeA}
                       isWinner={winnerIsA}
                       decided={decided}
                     />
                     <BracketRow
                       name={match.entrantBName}
                       score={match.scoreB}
-                      color={match.colorB}
+                      badge={match.badgeB}
                       isWinner={winnerIsB}
                       decided={decided}
                     />
