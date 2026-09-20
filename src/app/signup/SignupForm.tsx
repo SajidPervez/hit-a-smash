@@ -76,8 +76,8 @@ function SignupFormInner({
     : "/login";
 
   return (
-    <main className="mx-auto grid min-h-[calc(100svh-3.5rem)] w-full max-w-5xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-16">
-      <div className="flex flex-col gap-5 lg:pr-8">
+    <main className="mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-3xl flex-col justify-center gap-10 px-4 py-10 sm:px-6">
+      <div className="flex flex-col gap-5">
         <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-[0.14em] text-primary">
           <ZapIcon className="size-3.5" />
           HIT-A-SMASH
@@ -105,7 +105,7 @@ function SignupFormInner({
         </ul>
       </div>
 
-      <div className="flex justify-center lg:justify-end">
+      <div className="flex justify-center">
         <Card className="w-full max-w-[420px]">
           <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
             <span className="eyebrow text-primary">NEW PLAYER</span>

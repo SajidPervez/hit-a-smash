@@ -90,7 +90,7 @@ export default function AppNav({
 
   return (
     <nav className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-4 px-4 sm:px-6">
         <span
           aria-hidden="true"
           className="hidden shrink-0 items-center gap-1.5 font-mono text-xs font-bold tracking-[0.14em] text-primary sm:inline-flex"

@@ -6,7 +6,7 @@ import {
 } from "@/server/activity/activityService";
 import { ensureActiveClub } from "@/server/membership/membershipService";
 import ActivityFeed from "@/app/clubs/[clubId]/activity/ActivityFeed";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default async function ActivityPage({
   params,
@@ -40,9 +40,9 @@ export default async function ActivityPage({
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
         <Card>
-          <div className="panel-header -mx-5 -mt-5 rounded-t-xl px-5 py-6">
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
             <span className="eyebrow text-primary">CLUB ACTIVITY</span>
-          </div>
+          </CardHeader>
         </Card>
         <ActivityFeed
           initialItems={page.items}

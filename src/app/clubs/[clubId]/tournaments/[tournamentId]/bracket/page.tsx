@@ -100,7 +100,7 @@ export default async function BracketPage({
   });
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <BracketLiveRefresh />
       <div className="flex flex-col gap-6">
         <Card>
