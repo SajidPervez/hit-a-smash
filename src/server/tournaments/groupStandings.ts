@@ -16,6 +16,8 @@ export type StandingsRow = {
   wins: number;
   losses: number;
   pointRatio: number;
+  pointsWon: number;
+  pointsLost: number;
   resolvedBy: TiebreakLevel;
 };
 
@@ -182,6 +184,8 @@ export function computeGroupStandings(input: {
         wins: w,
         losses: losses.get(o.id)!,
         pointRatio: pointRatio(o.id),
+        pointsWon: pointsWon.get(o.id)!,
+        pointsLost: pointsLost.get(o.id)!,
         resolvedBy: o.resolvedBy,
       });
     }

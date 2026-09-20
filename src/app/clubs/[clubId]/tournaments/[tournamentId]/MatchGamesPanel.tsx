@@ -9,7 +9,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-
 type Game = { gameNumber: number; scoreA: number; scoreB: number };
 
 function GameCorrectionForm({
@@ -19,6 +18,7 @@ function GameCorrectionForm({
   entrantBName,
   initialScoreA,
   initialScoreB,
+  onSaved,
 }: {
   matchId: string;
   gameNumber: number;
@@ -26,6 +26,7 @@ function GameCorrectionForm({
   entrantBName: string;
   initialScoreA: number;
   initialScoreB: number;
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const [scoreA, setScoreA] = useState(initialScoreA.toString());
@@ -57,6 +58,7 @@ function GameCorrectionForm({
       return;
     }
 
+    onSaved?.();
     router.refresh();
   }
 
@@ -97,11 +99,13 @@ function RecordGameForm({
   gameNumber,
   entrantAName,
   entrantBName,
+  onSaved,
 }: {
   matchId: string;
   gameNumber: number;
   entrantAName: string;
   entrantBName: string;
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -131,6 +135,10 @@ function RecordGameForm({
       return;
     }
 
+    setScoreA("");
+    setScoreB("");
+    setOpen(false);
+    onSaved?.();
     router.refresh();
   }
 
@@ -205,6 +213,7 @@ export default function MatchGamesPanel({
   bestOf3?: boolean;
 }) {
   const maxGames = bestOf3 ? 3 : 1;
+  const [editingGame, setEditingGame] = useState<number | null>(null);
 
   return (
     <div className="flex flex-col gap-2">
@@ -221,9 +230,12 @@ export default function MatchGamesPanel({
             Game {g.gameNumber} — {g.scoreA}:{g.scoreB}
           </p>
           {canCorrect && (
-            <Collapsible>
+            <Collapsible
+              open={editingGame === g.gameNumber}
+              onOpenChange={(open) => setEditingGame(open ? g.gameNumber : null)}
+            >
               <CollapsibleTrigger className="self-start font-mono text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-                Edit
+                {editingGame === g.gameNumber ? "Close" : "Edit"}
               </CollapsibleTrigger>
               <CollapsibleContent className="pt-2">
                 <GameCorrectionForm
@@ -233,6 +245,7 @@ export default function MatchGamesPanel({
                   entrantBName={entrantBName}
                   initialScoreA={g.scoreA}
                   initialScoreB={g.scoreB}
+                  onSaved={() => setEditingGame(null)}
                 />
               </CollapsibleContent>
             </Collapsible>
