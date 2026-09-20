@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { fireWinConfetti } from "@/lib/confetti";
 
 export default function ScoreEntryForm({
   matchId,
@@ -13,6 +14,7 @@ export default function ScoreEntryForm({
   mode = "record",
   initialScoreA,
   initialScoreB,
+  userSide,
 }: {
   matchId: string;
   entrantAName: string;
@@ -20,6 +22,8 @@ export default function ScoreEntryForm({
   mode?: "record" | "correct";
   initialScoreA?: number;
   initialScoreB?: number;
+  /** Which side the current user is on — drives the win confetti. */
+  userSide?: "A" | "B" | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(mode === "correct");
@@ -47,6 +51,20 @@ export default function ScoreEntryForm({
         typeof body.error === "string" ? body.error : "Could not save result",
       );
       return;
+    }
+
+    if (mode === "record" && userSide) {
+      const body = await response.json();
+      const decidedMatch = body?.match;
+      const winnerSide =
+        decidedMatch?.winnerId === decidedMatch?.entrantAId
+          ? "A"
+          : decidedMatch?.winnerId === decidedMatch?.entrantBId
+            ? "B"
+            : null;
+      if (winnerSide && winnerSide === userSide) {
+        fireWinConfetti();
+      }
     }
 
     router.refresh();

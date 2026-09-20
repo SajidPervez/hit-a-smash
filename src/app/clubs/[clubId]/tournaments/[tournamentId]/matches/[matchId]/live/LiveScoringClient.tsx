@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import EntrantBadge from "@/components/EntrantBadge";
 import type { EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
+import { fireWinConfetti } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
 
 type LivePoint = {
@@ -78,6 +79,8 @@ export default function LiveScoringClient({
   entrantBBadge,
   entrantALabel,
   entrantBLabel,
+  userSide,
+  entrantAWins,
 }: {
   matchId: string;
   initial: LiveState;
@@ -85,6 +88,10 @@ export default function LiveScoringClient({
   entrantBBadge?: EntrantBadgeType;
   entrantALabel?: string | null;
   entrantBLabel?: string | null;
+  /** Which side the current scorer is on — drives the win confetti. */
+  userSide?: "A" | "B" | null;
+  /** Meaningful once locked: whether entrant A is the winner. */
+  entrantAWins: boolean;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(initial);
@@ -124,6 +131,12 @@ export default function LiveScoringClient({
     const body = await response.json();
     setLive(body.live);
     if (body.live.locked) {
+      if (
+        userSide &&
+        ((entrantAWins && userSide === "A") || (!entrantAWins && userSide === "B"))
+      ) {
+        fireWinConfetti();
+      }
       router.refresh();
     }
   }

@@ -107,6 +107,8 @@ export default async function TournamentPage({
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
     return entrant?.members.some((m) => m.userId === user.id) ?? false;
   };
+  const userSideOf = (m: (typeof tournament.matches)[number]) =>
+    isParticipant(m.entrantAId) ? "A" : isParticipant(m.entrantBId) ? "B" : null;
 
   const userIsEntrant = tournament.entrants.some((e) =>
     e.members.some((m) => m.userId === user.id),
@@ -419,6 +421,7 @@ export default async function TournamentPage({
                             matchId={m.id}
                             entrantAName={entrantName(m.entrantAId)}
                             entrantBName={entrantName(m.entrantBId)}
+                            userSide={userSideOf(m)}
                           />
                           <Link
                             href={`/clubs/${clubId}/tournaments/${tournament.id}/matches/${m.id}/live`}
@@ -548,6 +551,7 @@ export default async function TournamentPage({
                     canRecord={canRecord}
                     canCorrect={canCorrect}
                     bestOf3={tournament.bestOf3}
+                    userSide={userSideOf(m)}
                   />
                 </div>
               )}

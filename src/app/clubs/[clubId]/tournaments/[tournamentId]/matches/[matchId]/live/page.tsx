@@ -80,6 +80,14 @@ export default async function LiveScoringPage({
           }
           entrantALabel={labelFor(match.entrantAId)}
           entrantBLabel={labelFor(match.entrantBId)}
+          userSide={
+            isParticipant(match.entrantAId)
+              ? "A"
+              : isParticipant(match.entrantBId)
+                ? "B"
+                : null
+          }
+          entrantAWins={match.winnerId === match.entrantAId}
         />
       </div>
     </main>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { fireWinConfetti } from "@/lib/confetti";
 import {
   Collapsible,
   CollapsibleContent,
@@ -99,12 +100,14 @@ function RecordGameForm({
   gameNumber,
   entrantAName,
   entrantBName,
+  userSide,
   onSaved,
 }: {
   matchId: string;
   gameNumber: number;
   entrantAName: string;
   entrantBName: string;
+  userSide?: "A" | "B" | null;
   onSaved?: () => void;
 }) {
   const router = useRouter();
@@ -133,6 +136,18 @@ function RecordGameForm({
         typeof body.error === "string" ? body.error : "Could not save result",
       );
       return;
+    }
+
+    const body = await response.json();
+    const decidedMatch = body?.match;
+    const winnerSide =
+      decidedMatch?.winnerId === decidedMatch?.entrantAId
+        ? "A"
+        : decidedMatch?.winnerId === decidedMatch?.entrantBId
+          ? "B"
+          : null;
+    if (winnerSide && userSide && winnerSide === userSide) {
+      fireWinConfetti();
     }
 
     setScoreA("");
@@ -202,6 +217,7 @@ export default function MatchGamesPanel({
   canRecord,
   canCorrect,
   bestOf3 = false,
+  userSide,
 }: {
   matchId: string;
   entrantAName: string;
@@ -211,6 +227,7 @@ export default function MatchGamesPanel({
   canRecord: boolean;
   canCorrect: boolean;
   bestOf3?: boolean;
+  userSide?: "A" | "B" | null;
 }) {
   const maxGames = bestOf3 ? 3 : 1;
   const [editingGame, setEditingGame] = useState<number | null>(null);
@@ -258,6 +275,7 @@ export default function MatchGamesPanel({
           gameNumber={games.length + 1}
           entrantAName={entrantAName}
           entrantBName={entrantBName}
+          userSide={userSide}
         />
       )}
     </div>

@@ -179,6 +179,12 @@ export default async function MatchesPage({
   };
   const matchHasUser = (match: (typeof tournament.matches)[number]) =>
     isParticipant(match.entrantAId) || isParticipant(match.entrantBId);
+  const userSideOf = (match: (typeof tournament.matches)[number]) =>
+    isParticipant(match.entrantAId)
+      ? "A"
+      : isParticipant(match.entrantBId)
+        ? "B"
+        : null;
   // Club admins can record or correct any match (same rule as the
   // tournament page); otherwise only the match's own players can.
   const userIsAdmin = club.role === "ADMIN";
@@ -399,6 +405,7 @@ export default async function MatchesPage({
                             canRecord={canRecord}
                             canCorrect={canCorrect}
                             bestOf3={tournament.bestOf3}
+                            userSide={userSideOf(match)}
                           />
                         ) : (
                           canRecord &&
@@ -417,6 +424,7 @@ export default async function MatchesPage({
                               matchId={match.id}
                               entrantAName={entrantName(match.entrantAId)}
                               entrantBName={entrantName(match.entrantBId)}
+                              userSide={userSideOf(match)}
                             />
                           ))
                         )}
