@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ZapIcon } from "lucide-react";
 import { getSafeNextPath } from "@/lib/safeNavigation";
+import AsciiSmashLogo from "@/components/AsciiSmashLogo";
 
 async function getLoginError(response: Response): Promise<string> {
   try {
@@ -82,6 +83,7 @@ function LoginFormInner() {
   return (
     <main className="mx-auto grid min-h-[calc(100svh-3.5rem)] w-full max-w-5xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-16">
       <div className="flex flex-col gap-5 lg:pr-8">
+        <AsciiSmashLogo className="-ml-2" />
         <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-[0.14em] text-primary">
           <ZapIcon className="size-3.5" />
           HIT-A-SMASH
