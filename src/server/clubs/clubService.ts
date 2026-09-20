@@ -50,6 +50,16 @@ export async function joinClub(input: { userId: string; inviteCode: string }) {
     throw new ClubNotFoundError(input.inviteCode);
   }
 
+  // A user holds at most one membership per club (unique constraint).
+  // Returning the existing one keeps double-submits and stale forms from
+  // surfacing a raw unique-constraint 500 to the join form.
+  const existing = await prisma.membership.findUnique({
+    where: { userId_clubId: { userId: input.userId, clubId: club.id } },
+  });
+  if (existing) {
+    return existing;
+  }
+
   return prisma.membership.create({
     data: {
       userId: input.userId,

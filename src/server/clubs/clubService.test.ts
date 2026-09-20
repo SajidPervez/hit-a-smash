@@ -72,6 +72,39 @@ describe("joinClub", () => {
       joinClub({ userId: joiner.id, inviteCode: "NOTREAL" }),
     ).rejects.toThrow(ClubNotFoundError);
   });
+
+  it("returns the existing membership when the user joins twice", async () => {
+    const owner = await signUp({
+      email: "owner3@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+    const { club } = await createClub({ userId: owner.id, name: "Club C" });
+
+    const joiner = await signUp({
+      email: "rejoiner@example.com",
+      password: "password123",
+      name: "Rejoiner",
+    });
+
+    const first = await joinClub({
+      userId: joiner.id,
+      inviteCode: club.inviteCode,
+    });
+    const second = await joinClub({
+      userId: joiner.id,
+      inviteCode: club.inviteCode,
+    });
+
+    // Double-submits and stale forms must not surface a unique-constraint
+    // 500 — rejoining resolves to the same single membership.
+    expect(second.id).toBe(first.id);
+    expect(second.status).toBe("PENDING");
+    const count = await prisma.membership.count({
+      where: { userId: joiner.id, clubId: club.id },
+    });
+    expect(count).toBe(1);
+  });
 });
 
 describe("getClubDetail", () => {
