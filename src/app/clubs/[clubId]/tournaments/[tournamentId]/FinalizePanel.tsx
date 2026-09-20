@@ -178,8 +178,11 @@ export default function FinalizePanel({
                             moveMember(m.membershipId, groupIdx, Number(value))
                           }
                         >
-                          <SelectTrigger size="sm">
-                            <SelectValue />
+                          <SelectTrigger size="sm" aria-label={`Move ${m.name}`}>
+                            {/* Render the label ourselves — the raw value is an index. */}
+                            <SelectValue>
+                              {(value: string) => `Entrant ${Number(value) + 1}`}
+                            </SelectValue>
                           </SelectTrigger>
                           <SelectContent>
                             {groups.map((_, targetIdx) => (

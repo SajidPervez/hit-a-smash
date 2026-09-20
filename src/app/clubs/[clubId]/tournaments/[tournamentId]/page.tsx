@@ -542,6 +542,8 @@ export default async function TournamentPage({
                     entrantAName={entrantName(m.entrantAId)}
                     entrantBId={m.entrantBId}
                     entrantBName={entrantName(m.entrantBId)}
+                    entrantABadge={entrantBadge(m.entrantAId)}
+                    entrantBBadge={entrantBadge(m.entrantBId)}
                   />
                 </div>
               )}

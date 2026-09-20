@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import EntrantBadge from "@/components/EntrantBadge";
+import type { EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
 import {
   Select,
   SelectContent,
@@ -18,12 +20,16 @@ export default function ForfeitButton({
   entrantAName,
   entrantBId,
   entrantBName,
+  entrantABadge,
+  entrantBBadge,
 }: {
   matchId: string;
   entrantAId: string;
   entrantAName: string;
   entrantBId: string;
   entrantBName: string;
+  entrantABadge?: EntrantBadgeType;
+  entrantBBadge?: EntrantBadgeType;
 }) {
   const router = useRouter();
   const [forfeitingEntrantId, setForfeitingEntrantId] = useState(entrantAId);
@@ -54,6 +60,17 @@ export default function ForfeitButton({
     router.refresh();
   }
 
+  const entrantContent = (entrantId: string) => {
+    const badge = entrantId === entrantAId ? entrantABadge : entrantBBadge;
+    const name = entrantId === entrantAId ? entrantAName : entrantBName;
+    return (
+      <span className="flex min-w-0 items-center gap-2">
+        {badge && <EntrantBadge badge={badge} />}
+        <span className="truncate">{name}</span>
+      </span>
+    );
+  };
+
   if (!confirming) {
     return (
       <div className="flex items-center gap-2">
@@ -61,12 +78,15 @@ export default function ForfeitButton({
           value={forfeitingEntrantId}
           onValueChange={(value) => setForfeitingEntrantId(value as string)}
         >
-          <SelectTrigger aria-label="Forfeiting entrant" className="flex-1">
-            <SelectValue />
+          <SelectTrigger aria-label="Forfeiting entrant" className="min-w-0 flex-1">
+            {/* Render the entrant name ourselves — the raw value is an id. */}
+            <SelectValue>
+              {(value: string) => entrantContent(String(value))}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={entrantAId}>{entrantAName}</SelectItem>
-            <SelectItem value={entrantBId}>{entrantBName}</SelectItem>
+            <SelectItem value={entrantAId}>{entrantContent(entrantAId)}</SelectItem>
+            <SelectItem value={entrantBId}>{entrantContent(entrantBId)}</SelectItem>
           </SelectContent>
         </Select>
         <Button
