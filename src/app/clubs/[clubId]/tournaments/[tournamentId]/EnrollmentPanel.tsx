@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { membershipColor } from "@/lib/entrantColors";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -12,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import ColorChip from "@/components/ColorChip";
 
 type EnrolledMember = {
   membershipId: string;
@@ -120,8 +122,9 @@ export default function EnrollmentPanel({
                 key={e.membershipId}
                 className="flex items-center justify-between gap-2 rounded-lg border border-border bg-elevated px-3.5 py-2.5 text-sm"
               >
-                <span className="flex items-center gap-2 font-medium">
-                  {e.name}
+                <span className="flex min-w-0 items-center gap-2 font-medium">
+                  <ColorChip color={membershipColor(e.membershipId)} />
+                  <span className="truncate">{e.name}</span>
                   {e.enrolledByAdmin && (
                     <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-muted-foreground">
                       admin-enrolled
@@ -173,7 +176,10 @@ export default function EnrollmentPanel({
                   key={m.membershipId}
                   className="flex items-center justify-between gap-2 rounded-lg border border-border px-3.5 py-2.5 text-sm"
                 >
-                  <span className="text-muted-foreground">{m.name}</span>
+                  <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                    <ColorChip color={membershipColor(m.membershipId)} />
+                    <span className="truncate">{m.name}</span>
+                  </span>
                   <Button
                     type="button"
                     variant="outline"

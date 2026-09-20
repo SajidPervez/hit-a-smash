@@ -1,9 +1,12 @@
 import { cn } from "@/lib/utils";
+import ColorChip from "@/components/ColorChip";
 
 type BracketMatch = {
   id: string;
   entrantAName: string;
   entrantBName: string;
+  colorA?: string;
+  colorB?: string;
   scoreA: number | null;
   scoreB: number | null;
   winnerName: string | null;
@@ -18,11 +21,13 @@ type BracketRound = {
 function BracketRow({
   name,
   score,
+  color,
   isWinner,
   decided,
 }: {
   name: string;
   score: number | null;
+  color?: string;
   isWinner: boolean;
   decided: boolean;
 }) {
@@ -31,18 +36,23 @@ function BracketRow({
       className={cn(
         "flex items-center justify-between gap-3 px-2.5 py-1.5 text-[0.8125rem]",
         isWinner
-          ? "font-semibold text-primary"
+          ? "font-semibold"
           : decided
             ? "text-muted-foreground"
             : "text-foreground",
       )}
+      style={isWinner && color ? { color } : undefined}
     >
-      <span className="min-w-0 truncate">{name}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        {color && <ColorChip color={color} />}
+        <span className="min-w-0 truncate">{name}</span>
+      </span>
       <span
         className={cn(
           "font-heading text-base font-bold tabular-nums tracking-tight",
-          isWinner ? "text-primary" : "text-muted-foreground",
+          !isWinner && "text-muted-foreground",
         )}
+        style={isWinner && color ? { color } : undefined}
       >
         {score ?? "–"}
       </span>
@@ -91,12 +101,14 @@ export default function BracketBoard({ rounds }: { rounds: BracketRound[] }) {
                     <BracketRow
                       name={match.entrantAName}
                       score={match.scoreA}
+                      color={match.colorA}
                       isWinner={winnerIsA}
                       decided={decided}
                     />
                     <BracketRow
                       name={match.entrantBName}
                       score={match.scoreB}
+                      color={match.colorB}
                       isWinner={winnerIsB}
                       decided={decided}
                     />

@@ -18,6 +18,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import ColorChip from "@/components/ColorChip";
+import { membershipColor } from "@/lib/entrantColors";
 import { cn } from "@/lib/utils";
 
 export default async function LeaderboardPage({
@@ -94,7 +96,10 @@ export default async function LeaderboardPage({
                           !isGold && i > 0 && "text-foreground/85",
                         )}
                       >
-                        {r.name}
+                        <span className="flex items-center gap-2">
+                          <ColorChip color={membershipColor(r.membershipId)} />
+                          <span className="truncate">{r.name}</span>
+                        </span>
                       </TableCell>
                       <TableCell className="text-right font-mono tabular-nums">
                         {r.wins}

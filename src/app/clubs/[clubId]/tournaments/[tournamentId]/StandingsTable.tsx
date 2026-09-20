@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import ColorChip from "@/components/ColorChip";
 import { cn } from "@/lib/utils";
 
 type StandingsRowProps = {
@@ -19,9 +20,11 @@ type StandingsRowProps = {
 export default function StandingsTable({
   rows,
   entrantName,
+  colorByEntrant,
 }: {
   rows: StandingsRowProps[];
   entrantName: (entrantId: string) => string;
+  colorByEntrant?: (entrantId: string) => string | undefined;
 }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground">No group results yet.</p>;
@@ -39,41 +42,42 @@ export default function StandingsTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((r) => (
-          <TableRow
-            key={r.entrantId}
-            className={cn(
-              r.rank === 1 && r.wins > 0 && "bg-gold/5",
-              r.rank === 1 && r.wins > 0 && "[&>td:first-child]:text-gold",
-            )}
-          >
-            <TableCell
-              className={cn(
-                "font-mono text-sm font-bold tabular-nums",
-                r.rank === 1 && r.wins > 0 ? "text-gold" : "text-muted-foreground",
-              )}
-            >
-              {r.rank}
-            </TableCell>
-            <TableCell
-              className={cn(
-                "font-medium",
-                r.rank === 1 && r.wins > 0 && "text-gold",
-              )}
-            >
-              {entrantName(r.entrantId)}
-            </TableCell>
-            <TableCell className="text-right font-mono tabular-nums">
-              {r.wins}
-            </TableCell>
-            <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
-              {r.losses}
-            </TableCell>
-            <TableCell className="text-right font-mono tabular-nums">
-              {r.pointRatio.toFixed(2)}
-            </TableCell>
-          </TableRow>
-        ))}
+        {rows.map((r) => {
+          const color = colorByEntrant?.(r.entrantId);
+          return (
+            <TableRow key={r.entrantId}>
+              <TableCell
+                className={cn(
+                  "font-mono text-sm font-bold tabular-nums",
+                  r.rank === 1 && r.wins > 0 ? "text-gold" : "text-muted-foreground",
+                )}
+              >
+                {r.rank}
+              </TableCell>
+              <TableCell className="font-medium">
+                <span className="flex items-center gap-2">
+                  {color && <ColorChip color={color} />}
+                  <span
+                    className={cn(
+                      r.rank === 1 && r.wins > 0 && "text-gold",
+                    )}
+                  >
+                    {entrantName(r.entrantId)}
+                  </span>
+                </span>
+              </TableCell>
+              <TableCell className="text-right font-mono tabular-nums">
+                {r.wins}
+              </TableCell>
+              <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
+                {r.losses}
+              </TableCell>
+              <TableCell className="text-right font-mono tabular-nums">
+                {r.pointRatio.toFixed(2)}
+              </TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
   );

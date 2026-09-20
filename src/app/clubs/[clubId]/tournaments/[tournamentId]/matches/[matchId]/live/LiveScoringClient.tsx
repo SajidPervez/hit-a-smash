@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import ColorChip from "@/components/ColorChip";
 import { cn } from "@/lib/utils";
 
 type LivePoint = {
@@ -34,11 +35,13 @@ const POLL_INTERVAL_MS = 3000;
 function ScoreboardSide({
   name,
   score,
+  color,
   leading,
   dimmed,
 }: {
   name: string;
   score: number;
+  color?: string;
   leading: boolean;
   dimmed: boolean;
 }) {
@@ -46,18 +49,20 @@ function ScoreboardSide({
     <div className="flex min-w-0 flex-col items-center gap-2">
       <span
         className={cn(
-          "max-w-full truncate text-sm font-medium",
+          "flex max-w-full items-center gap-2 text-sm font-medium",
           dimmed ? "text-muted-foreground" : "text-foreground",
           leading && "text-foreground",
         )}
       >
-        {name}
+        {color && <ColorChip color={color} />}
+        <span className="truncate">{name}</span>
       </span>
       <span
         className={cn(
           "font-heading text-6xl font-extrabold leading-none tracking-tight tabular-nums sm:text-7xl",
-          leading ? "text-primary" : "text-muted-foreground",
+          leading ? "" : "text-muted-foreground",
         )}
+        style={leading && color ? { color } : undefined}
       >
         {score}
       </span>
@@ -68,9 +73,13 @@ function ScoreboardSide({
 export default function LiveScoringClient({
   matchId,
   initial,
+  entrantAColor,
+  entrantBColor,
 }: {
   matchId: string;
   initial: LiveState;
+  entrantAColor?: string;
+  entrantBColor?: string;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(initial);
@@ -124,6 +133,7 @@ export default function LiveScoringClient({
             <ScoreboardSide
               name={live.entrantAName}
               score={live.scoreA}
+              color={entrantAColor}
               leading={leaderIsA}
               dimmed={live.locked && live.winnerName !== live.entrantAName}
             />
@@ -141,6 +151,7 @@ export default function LiveScoringClient({
             <ScoreboardSide
               name={live.entrantBName}
               score={live.scoreB}
+              color={entrantBColor}
               leading={!leaderIsA}
               dimmed={live.locked && live.winnerName !== live.entrantBName}
             />

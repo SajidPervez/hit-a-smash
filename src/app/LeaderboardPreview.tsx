@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-  Table,
+import { Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import ColorChip from "@/components/ColorChip";
+import { membershipColor } from "@/lib/entrantColors";
 import { cn } from "@/lib/utils";
 
 type Row = {
@@ -98,7 +99,10 @@ export default function LeaderboardPreview({
                       index > 1 && "text-foreground/80",
                     )}
                   >
-                    {row.name}
+                    <span className="flex items-center gap-2">
+                      <ColorChip color={membershipColor(row.membershipId)} />
+                      <span className="truncate">{row.name}</span>
+                    </span>
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
                     {row.wins}
