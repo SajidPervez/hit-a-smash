@@ -219,7 +219,7 @@ export default async function TournamentPage({
             <p className="pt-1 text-sm text-muted-foreground">
               {tournament.structure === "SINGLE_ELIMINATION"
                 ? "Single elimination — winners advance; an unmatched entrant receives a knockout bye. Each match is one game to 21."
-                : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance. Matches are best of 3 games — first to win 2 games takes the match.`}
+                : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance. Matches are ${tournament.bestOf3 ? "best of 3 games — first to win 2 games takes the match" : "a single game to 21"}.`}
             </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4 pt-6">
@@ -494,6 +494,19 @@ export default async function TournamentPage({
           const canCorrect = isEligible && isActive;
           const gamesWonA = m.games.filter((g) => g.winnerSide === "A").length;
           const gamesWonB = m.games.filter((g) => g.winnerSide === "B").length;
+          // Best-of-3 shows games won; single-game shows the game score.
+          const scoreA =
+            tournament.bestOf3
+              ? m.games.length > 0
+                ? gamesWonA
+                : null
+              : (m.games[0]?.scoreA ?? null);
+          const scoreB =
+            tournament.bestOf3
+              ? m.games.length > 0
+                ? gamesWonB
+                : null
+              : (m.games[0]?.scoreB ?? null);
 
           return (
             <div
@@ -506,14 +519,14 @@ export default async function TournamentPage({
               <div className="divide-y divide-border/60">
                 {renderScoreRow(
                   entrantName(m.entrantAId),
-                  m.games.length > 0 ? gamesWonA : null,
+                  scoreA,
                   m.winnerId === m.entrantAId,
                   m.winnerId !== null && m.winnerId !== m.entrantAId,
                   entrantBadge(m.entrantAId),
                 )}
                 {renderScoreRow(
                   entrantName(m.entrantBId),
-                  m.games.length > 0 ? gamesWonB : null,
+                  scoreB,
                   m.winnerId === m.entrantBId,
                   m.winnerId !== null && m.winnerId !== m.entrantBId,
                   entrantBadge(m.entrantBId),
@@ -534,6 +547,7 @@ export default async function TournamentPage({
                     winnerId={m.winnerId}
                     canRecord={canRecord}
                     canCorrect={canCorrect}
+                    bestOf3={tournament.bestOf3}
                   />
                 </div>
               )}

@@ -46,6 +46,13 @@ export class InvalidKnockoutCutoffError extends Error {
   }
 }
 
+export class InvalidMatchFormatError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidMatchFormatError";
+  }
+}
+
 export class KnockoutCutoffTooLargeError extends Error {
   constructor(tournamentId: string, cutoff: number, entrantCount: number) {
     super(
@@ -184,6 +191,7 @@ export async function createTournament(input: {
   teamSize?: number;
   structure?: TournamentStructure;
   knockoutCutoff?: number;
+  bestOf3?: boolean;
 }) {
   await requireAdminMembership(input.clubId, input.requestedByUserId);
 
@@ -198,10 +206,17 @@ export async function createTournament(input: {
         "knockoutCutoff is required for GROUP_KNOCKOUT and must be a power of 2, at least 2",
       );
     }
-  } else if (input.knockoutCutoff !== undefined) {
-    throw new InvalidKnockoutCutoffError(
-      "knockoutCutoff is only valid for GROUP_KNOCKOUT tournaments",
-    );
+  } else {
+    if (input.knockoutCutoff !== undefined) {
+      throw new InvalidKnockoutCutoffError(
+        "knockoutCutoff is only valid for GROUP_KNOCKOUT tournaments",
+      );
+    }
+    if (input.bestOf3 !== undefined) {
+      throw new InvalidMatchFormatError(
+        "bestOf3 is only valid for GROUP_KNOCKOUT tournaments",
+      );
+    }
   }
 
   const activeCount = await prisma.membership.count({
@@ -234,6 +249,9 @@ export async function createTournament(input: {
       status: TournamentStatus.ENROLLING,
       structure,
       knockoutCutoff: input.knockoutCutoff,
+      bestOf3:
+        structure === TournamentStructure.GROUP_KNOCKOUT &&
+        input.bestOf3 === true,
     },
   });
 }

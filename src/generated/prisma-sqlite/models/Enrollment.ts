@@ -409,10 +409,6 @@ export type EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput = {
   deleteMany?: Prisma.EnrollmentScalarWhereInput | Prisma.EnrollmentScalarWhereInput[]
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type EnrollmentCreateWithoutMembershipInput = {
   id?: string
   enrolledByAdmin?: boolean

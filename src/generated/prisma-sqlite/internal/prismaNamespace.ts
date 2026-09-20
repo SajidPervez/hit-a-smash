@@ -1419,6 +1419,7 @@ export const TournamentScalarFieldEnum = {
   status: 'status',
   structure: 'structure',
   knockoutCutoff: 'knockoutCutoff',
+  bestOf3: 'bestOf3',
   createdAt: 'createdAt'
 } as const
 

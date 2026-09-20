@@ -259,9 +259,9 @@ async function deleteMatchesWithGames(
 
 /**
  * Records the final score of the next game in a group-stage or knockout
- * Match (best of 3 — direct score entry only, no live point-by-point
- * scoring in this phase). Sets Match.winnerId once either side reaches 2
- * games won.
+ * Match (direct score entry only, no live point-by-point scoring in this
+ * phase). Sets Match.winnerId once either side reaches the games needed:
+ * 2 for best-of-3 tournaments, 1 otherwise (single game decides).
  */
 export async function recordGameResult(input: {
   matchId: string;
@@ -312,12 +312,14 @@ export async function recordGameResult(input: {
       const bWins = allGames.filter(
         (record) => record.winnerSide === MatchSide.B,
       ).length;
+      const gamesToWin = match.tournament.bestOf3 ? 2 : 1;
 
-      if (aWins !== 2 && bWins !== 2) {
+      if (aWins < gamesToWin && bWins < gamesToWin) {
         return { match, game };
       }
 
-      const winnerId = aWins === 2 ? match.entrantAId : match.entrantBId;
+      const winnerId =
+        aWins >= gamesToWin ? match.entrantAId : match.entrantBId;
       const updatedCount = await tx.match.updateMany({
         where: { id: input.matchId, winnerId: null },
         data: { winnerId },
@@ -536,8 +538,13 @@ export async function correctGameResult(input: {
       const bWins = allGames.filter(
         (game) => game.winnerSide === MatchSide.B,
       ).length;
+      const gamesToWin = match.tournament.bestOf3 ? 2 : 1;
       const winnerId =
-        aWins === 2 ? match.entrantAId : bWins === 2 ? match.entrantBId : null;
+        aWins >= gamesToWin
+          ? match.entrantAId
+          : bWins >= gamesToWin
+            ? match.entrantBId
+            : null;
 
       const updatedMatch = await tx.match.update({
         where: { id: input.matchId },

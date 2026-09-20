@@ -63,26 +63,43 @@ export default async function BracketPage({
     return {
       round,
       label,
-      matches: matchesForRound.map((match) => ({
-        id: match.id,
-        entrantAName: entrantName(match.entrantAId),
-        entrantBName: entrantName(match.entrantBId),
-        badgeA: match.entrantAId
-          ? badgesByEntrant.get(match.entrantAId)
-          : undefined,
-        badgeB: match.entrantBId
-          ? badgesByEntrant.get(match.entrantBId)
-          : undefined,
-        scoreA:
-          match.stage === null
-            ? match.scoreA
-            : match.games.filter((game) => game.winnerSide === "A").length,
-        scoreB:
-          match.stage === null
-            ? match.scoreB
-            : match.games.filter((game) => game.winnerSide === "B").length,
-        winnerName: match.winnerId ? entrantName(match.winnerId) : null,
-      })),
+      matches: matchesForRound.map((match) => {
+        // Best-of-3 brackets show games won; single-game shows the score.
+        const gameScore = (side: "A" | "B") => {
+          const firstGame = match.games[0];
+          return firstGame
+            ? side === "A"
+              ? firstGame.scoreA
+              : firstGame.scoreB
+            : null;
+        };
+        const gamesWon = (side: "A" | "B") =>
+          match.games.filter((game) => game.winnerSide === side).length;
+        return {
+          id: match.id,
+          entrantAName: entrantName(match.entrantAId),
+          entrantBName: entrantName(match.entrantBId),
+          badgeA: match.entrantAId
+            ? badgesByEntrant.get(match.entrantAId)
+            : undefined,
+          badgeB: match.entrantBId
+            ? badgesByEntrant.get(match.entrantBId)
+            : undefined,
+          scoreA:
+            match.stage === null
+              ? match.scoreA
+              : tournament.bestOf3
+                ? gamesWon("A")
+                : gameScore("A"),
+          scoreB:
+            match.stage === null
+              ? match.scoreB
+              : tournament.bestOf3
+                ? gamesWon("B")
+                : gameScore("B"),
+          winnerName: match.winnerId ? entrantName(match.winnerId) : null,
+        };
+      }),
     };
   });
 

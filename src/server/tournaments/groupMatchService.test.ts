@@ -44,7 +44,11 @@ async function createClubWithActiveMembers(skillLevels: number[]) {
   return { club, memberships };
 }
 
-async function createGroupKnockoutTournament(skillLevels: number[], cutoff: number) {
+async function createGroupKnockoutTournament(
+  skillLevels: number[],
+  cutoff: number,
+  bestOf3 = true,
+) {
   const { club, memberships } = await createClubWithActiveMembers(skillLevels);
   const tournament = await createAndFinalizeTournament({
     clubId: club.id,
@@ -53,6 +57,7 @@ async function createGroupKnockoutTournament(skillLevels: number[], cutoff: numb
     memberIds: memberships.map((m) => m.id),
     structure: "GROUP_KNOCKOUT",
     knockoutCutoff: cutoff,
+    bestOf3,
   });
   return { club, memberships, tournament };
 }
@@ -860,5 +865,68 @@ describe("correctGameResult", () => {
         scoreB: 10,
       }),
     ).rejects.toThrow(ForbiddenError);
+  }, 120000);
+});
+
+describe("single-game group matches (bestOf3 off)", () => {
+  it("decides the match after one game when bestOf3 is off", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+      false,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+
+    const { match: decided } = await recordGameResult({
+      matchId: match.id,
+      userId: admin.userId,
+      scoreA: 21,
+      scoreB: 15,
+    });
+
+    expect(decided.winnerId).toBe(match.entrantAId);
+    expect(decided.games).toHaveLength(1);
+    expect(
+      (await getGroupStandings(tournament.id)).standings.length,
+    ).toBeGreaterThan(0);
+  }, 120000);
+
+  it("rejects a second game — the single game already decided the match", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+      false,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 10 });
+
+    await expect(
+      recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 15 }),
+    ).rejects.toThrow(AlreadyDecidedError);
+  }, 120000);
+
+  it("lets a correction flip the winner of a single-game match", async () => {
+    const { memberships, tournament } = await createGroupKnockoutTournament(
+      [5, 3, 4, 2],
+      4,
+      false,
+    );
+    const match = tournament.matches[0];
+    const admin = memberships[0];
+    await recordGameResult({ matchId: match.id, userId: admin.userId, scoreA: 21, scoreB: 15 });
+
+    const corrected = await correctGameResult({
+      matchId: match.id,
+      gameNumber: 1,
+      userId: admin.userId,
+      scoreA: 10,
+      scoreB: 21,
+    });
+
+    expect(corrected.winnerId).toBe(match.entrantBId);
+    expect(corrected.games[0].scoreA).toBe(10);
+    expect(corrected.games[0].scoreB).toBe(21);
   }, 120000);
 });

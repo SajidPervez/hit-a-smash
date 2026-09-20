@@ -25,7 +25,6 @@ const FORMAT_HINTS: Record<Format, string> = {
   DOUBLES: "Pairs, auto-paired by skill",
   TEAM: "Squads of equal size",
 };
-
 async function getCreateTournamentError(response: Response): Promise<string> {
   try {
     const body: unknown = await response.json();
@@ -67,6 +66,7 @@ export default function NewTournamentForm({
   const [knockoutCutoff, setKnockoutCutoff] = useState(
     () => getPreferredKnockoutCutoff(activeMemberCount) ?? 2,
   );
+  const [bestOf3, setBestOf3] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -99,7 +99,11 @@ export default function NewTournamentForm({
           format,
           ...(format === "TEAM" ? { teamSize } : {}),
           ...(effectiveStructure === "GROUP_KNOCKOUT"
-            ? { structure: effectiveStructure, knockoutCutoff: selectedKnockoutCutoff }
+            ? {
+                structure: effectiveStructure,
+                knockoutCutoff: selectedKnockoutCutoff,
+                bestOf3,
+              }
             : {}),
         }),
       });
@@ -252,10 +256,53 @@ export default function NewTournamentForm({
             )}
 
             {effectiveStructure === "GROUP_KNOCKOUT" && (
-              <div className="flex flex-col gap-2">
-                <Label className="eyebrow" id="cutoff-label">
-                  Knockout cutoff
-                </Label>
+              <>
+                <div className="flex flex-col gap-2">
+                  <Label className="eyebrow" id="match-format-label">
+                    Match format
+                  </Label>
+                  <RadioGroup
+                    aria-labelledby="match-format-label"
+                    className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                    value={bestOf3 ? "BEST_OF_3" : "SINGLE_GAME"}
+                    onValueChange={(value) => setBestOf3(value === "BEST_OF_3")}
+                  >
+                    {(
+                      [
+                        {
+                          value: "SINGLE_GAME",
+                          label: "SINGLE GAME",
+                          hint: "One game to 21 decides each match",
+                        },
+                        {
+                          value: "BEST_OF_3",
+                          label: "BEST OF 3",
+                          hint: "First to win 2 games takes the match",
+                        },
+                      ] as const
+                    ).map((o) => (
+                      <label
+                        key={o.value}
+                        className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-elevated p-3.5 transition-colors hover:border-primary/40 has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/10"
+                      >
+                        <RadioGroupItem value={o.value} />
+                        <span className="flex flex-col gap-0.5">
+                          <span className="font-mono text-[0.8125rem] font-bold tracking-[0.06em]">
+                            {o.label}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {o.hint}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </RadioGroup>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label className="eyebrow" id="cutoff-label">
+                    Knockout cutoff
+                  </Label>
                 <RadioGroup
                   aria-labelledby="cutoff-label"
                   className="grid grid-cols-4 gap-2"
@@ -279,7 +326,8 @@ export default function NewTournamentForm({
                   {getRequiredMembersForCutoff(selectedKnockoutCutoff, format, teamSize)} enrolled
                   players.
                 </span>
-              </div>
+                </div>
+              </>
             )}
 
             <p className="rounded-lg border border-border bg-elevated p-3.5 text-sm leading-relaxed text-muted-foreground">
@@ -287,7 +335,7 @@ export default function NewTournamentForm({
               created. You finalize it when the roster&apos;s ready — Round 1 is
               generated at that point, not before.
               {effectiveStructure === "GROUP_KNOCKOUT" &&
-                ` Entrants play a round-robin group stage first; the top ${selectedKnockoutCutoff} finishers then move into a seeded knockout bracket.`}
+                ` Entrants play a round-robin group stage first; the top ${selectedKnockoutCutoff} finishers then move into a seeded knockout bracket. Matches are ${bestOf3 ? "best of 3 games" : "a single game to 21"}.`}
             </p>
 
             {error && <p className="text-sm text-destructive">{error}</p>}

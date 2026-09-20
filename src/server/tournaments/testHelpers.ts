@@ -1,4 +1,4 @@
-import type { TournamentFormat, TournamentStructure } from "@/generated/prisma/enums";
+import { TournamentFormat, TournamentStructure } from "@/generated/prisma/enums";
 import { createTournament, finalizeTournament } from "./tournamentService";
 import { enrollMember } from "./enrollmentService";
 
@@ -18,6 +18,7 @@ export async function createAndFinalizeTournament(input: {
   groups?: string[][];
   structure?: TournamentStructure;
   knockoutCutoff?: number;
+  bestOf3?: boolean;
 }) {
   const shell = await createTournament({
     clubId: input.clubId,
@@ -26,6 +27,13 @@ export async function createAndFinalizeTournament(input: {
     teamSize: input.teamSize,
     structure: input.structure,
     knockoutCutoff: input.knockoutCutoff,
+    // The existing service tests were written against the historical
+    // always-best-of-3 group/knockout behavior, so fixtures keep it on
+    // unless a test explicitly opts into single-game matches. Single-
+    // elimination fixtures omit the flag entirely (it's invalid there).
+    ...(input.structure === TournamentStructure.GROUP_KNOCKOUT
+      ? { bestOf3: input.bestOf3 ?? true }
+      : {}),
   });
 
   await Promise.all(

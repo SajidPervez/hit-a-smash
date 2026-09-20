@@ -193,6 +193,7 @@ export default function MatchGamesPanel({
   winnerId,
   canRecord,
   canCorrect,
+  bestOf3 = false,
 }: {
   matchId: string;
   entrantAName: string;
@@ -201,12 +202,17 @@ export default function MatchGamesPanel({
   winnerId: string | null;
   canRecord: boolean;
   canCorrect: boolean;
+  bestOf3?: boolean;
 }) {
+  const maxGames = bestOf3 ? 3 : 1;
+
   return (
     <div className="flex flex-col gap-2">
-      {canRecord && !winnerId && (
+      {canRecord && !winnerId && games.length < maxGames && (
         <p className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
-          Best of 3 — first to win 2 games takes the match
+          {bestOf3
+            ? "Best of 3 — first to win 2 games takes the match"
+            : "Single game — this game decides the match"}
         </p>
       )}
       {games.map((g) => (
@@ -233,7 +239,7 @@ export default function MatchGamesPanel({
           )}
         </div>
       ))}
-      {canRecord && !winnerId && games.length < 3 && (
+      {canRecord && !winnerId && games.length < maxGames && (
         <RecordGameForm
           matchId={matchId}
           gameNumber={games.length + 1}

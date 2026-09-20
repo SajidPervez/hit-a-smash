@@ -152,6 +152,23 @@ export default async function MatchesPage({
   const badgesByEntrant = assignEntrantBadges(tournament.entrants);
   const entrantBadge = (entrantId: string | null) =>
     entrantId ? badgesByEntrant.get(entrantId) : undefined;
+  // Group/knockout matches store their result as Games: best-of-3 shows
+  // games won, single-game shows the game score; single-elimination stores
+  // the score directly on the match.
+  const displayScores = (match: (typeof tournament.matches)[number]) => {
+    if (match.stage === "GROUP" || match.stage === "KNOCKOUT") {
+      if (tournament.bestOf3) {
+        if (match.games.length === 0) return [null, null] as const;
+        return [
+          match.games.filter((g) => g.winnerSide === "A").length,
+          match.games.filter((g) => g.winnerSide === "B").length,
+        ] as const;
+      }
+      const firstGame = match.games[0];
+      return [firstGame?.scoreA ?? null, firstGame?.scoreB ?? null] as const;
+    }
+    return [match.scoreA, match.scoreB] as const;
+  };
   const isParticipant = (entrantId: string | null) => {
     if (!entrantId) return false;
     return (
@@ -267,6 +284,7 @@ export default async function MatchesPage({
                   const canCorrect = participant && tournament.status === "ACTIVE";
                   const winnerIsA = match.winnerId === match.entrantAId;
                   const winnerIsB = match.winnerId === match.entrantBId;
+                  const [displayScoreA, displayScoreB] = displayScores(match);
                   return (
                     <article
                       key={match.id}
@@ -300,7 +318,7 @@ export default async function MatchesPage({
                               {entrantName(match.entrantAId)}
                             </span>
                           </span>
-                          {match.scoreA !== null && (
+                          {displayScoreA !== null && (
                             <span
                               className={cn(
                                 "font-heading text-xl font-bold tabular-nums tracking-tight",
@@ -312,7 +330,7 @@ export default async function MatchesPage({
                                   : undefined
                               }
                             >
-                              {match.scoreA}
+                              {displayScoreA}
                             </span>
                           )}
                         </div>
@@ -340,7 +358,7 @@ export default async function MatchesPage({
                               vs {entrantName(match.entrantBId)}
                             </span>
                           </span>
-                          {match.scoreB !== null && (
+                          {displayScoreB !== null && (
                             <span
                               className={cn(
                                 "font-heading text-xl font-bold tabular-nums tracking-tight",
@@ -352,7 +370,7 @@ export default async function MatchesPage({
                                   : undefined
                               }
                             >
-                              {match.scoreB}
+                              {displayScoreB}
                             </span>
                           )}
                         </div>
@@ -374,6 +392,7 @@ export default async function MatchesPage({
                             winnerId={match.winnerId}
                             canRecord={canRecord}
                             canCorrect={canCorrect}
+                            bestOf3={tournament.bestOf3}
                           />
                         ) : (
                           canRecord &&

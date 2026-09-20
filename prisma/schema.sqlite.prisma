@@ -83,6 +83,7 @@ model Tournament {
   status         String   @default("ENROLLING")
   structure      String   @default("SINGLE_ELIMINATION")
   knockoutCutoff Int?
+  bestOf3        Boolean  @default(false)
   createdAt      DateTime @default(now())
 
   entrants    Entrant[]

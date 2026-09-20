@@ -112,6 +112,7 @@ model Tournament {
   status         TournamentStatus    @default(ENROLLING)
   structure      TournamentStructure @default(SINGLE_ELIMINATION)
   knockoutCutoff Int?
+  bestOf3        Boolean             @default(false)
   createdAt      DateTime            @default(now())
 
   entrants    Entrant[]
