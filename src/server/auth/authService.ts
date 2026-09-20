@@ -22,6 +22,13 @@ export class InvalidCredentialsError extends Error {
   }
 }
 
+export class SocialOnlyAccountError extends Error {
+  constructor() {
+    super("This account signs in with Google or Facebook");
+    this.name = "SocialOnlyAccountError";
+  }
+}
+
 export async function signUp(input: {
   email: string;
   password: string;
@@ -62,6 +69,9 @@ export async function logIn(input: {
   });
   if (!user) {
     throw new InvalidCredentialsError();
+  }
+  if (!user.passwordHash) {
+    throw new SocialOnlyAccountError();
   }
 
   const passwordMatches = await bcrypt.compare(

@@ -1,0 +1,85 @@
+import { NextResponse } from "next/server";
+import { createSession } from "@/server/auth/sessionService";
+import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
+import {
+  exchangeCodeForProfile,
+  findOrCreateOAuthUser,
+  isOAuthProvider,
+} from "@/server/auth/oauthService";
+
+function loginUrlWithError(request: Request, error: string): NextResponse {
+  const response = NextResponse.redirect(
+    new URL(`/login?error=${error}`, request.url),
+  );
+  // Always drop the state cookie on the way out.
+  response.cookies.delete("oauth_state_google");
+  response.cookies.delete("oauth_state_facebook");
+  return response;
+}
+
+/** Finishes the social sign-in flow: verifies the CSRF state, exchanges the
+ * code for a profile, finds or creates the account, and starts a session. */
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ provider: string }> },
+) {
+  const { provider: rawProvider } = await params;
+  if (!isOAuthProvider(rawProvider)) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+  const provider = rawProvider;
+
+  const requestUrl = new URL(request.url);
+  const code = requestUrl.searchParams.get("code");
+  const state = requestUrl.searchParams.get("state");
+  const stateCookie = request.headers
+    .get("cookie")
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`oauth_state_${provider}=`))
+    ?.split("=")
+    .slice(1)
+    .join("=");
+
+  const clearStateCookies = (response: NextResponse) => {
+    response.cookies.delete(`oauth_state_${provider}`);
+    return response;
+  };
+
+  // The user cancelled at the provider's consent screen.
+  if (requestUrl.searchParams.get("error")) {
+    return clearStateCookies(
+      NextResponse.redirect(new URL("/login?error=oauth_cancelled", request.url)),
+    );
+  }
+  if (!code || !state || !stateCookie || stateCookie !== state) {
+    return clearStateCookies(
+      loginUrlWithError(request, "oauth_state"),
+    );
+  }
+
+  let userId: string;
+  try {
+    const profile = await exchangeCodeForProfile(provider, code);
+    const user = await findOrCreateOAuthUser(profile);
+    userId = user.id;
+  } catch (err) {
+    const message =
+      err instanceof Error && err.name === "OAuthProfileError"
+        ? err.message
+        : "Could not complete social sign-in";
+    const errorKey = message.includes("isn't configured")
+      ? "oauth_not_configured"
+      : "oauth_failed";
+    const response = NextResponse.redirect(
+      new URL(`/login?error=${errorKey}&message=${encodeURIComponent(message)}`, request.url),
+    );
+    return clearStateCookies(response);
+  }
+
+  const { token, expiresAt } = await createSession(userId);
+  const response = NextResponse.redirect(new URL("/", request.url));
+  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(expiresAt));
+  response.cookies.delete(`oauth_state_${provider}`);
+  return response;
+}

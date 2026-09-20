@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ZapIcon } from "lucide-react";
 import { getSafeNextPath } from "@/lib/safeNavigation";
-
+import SocialSignInButtons, {
+  socialErrorText,
+} from "@/components/SocialSignInButtons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,19 +18,29 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export default function SignupForm() {
+export default function SignupForm({
+  social = { google: false, facebook: false },
+}: {
+  social?: { google: boolean; facebook: boolean };
+}) {
   return (
     <Suspense fallback={null}>
-      <SignupFormInner />
+      <SignupFormInner social={social} />
     </Suspense>
   );
 }
 
-function SignupFormInner() {
+function SignupFormInner({
+  social,
+}: {
+  social: { google: boolean; facebook: boolean };
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
   const safeNext = getSafeNextPath(next);
+  const socialError = searchParams.get("error");
+  const socialMessage = searchParams.get("message");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -102,6 +114,15 @@ function SignupFormInner() {
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {socialError && (
+              <p
+                role="alert"
+                aria-live="polite"
+                className="mt-4 rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2.5 text-sm text-gold"
+              >
+                {socialErrorText(socialError, socialMessage)}
+              </p>
+            )}
             <form className="flex flex-col gap-5 pt-6" onSubmit={handleSubmit}>
               <div className="flex flex-col gap-2">
                 <Label className="eyebrow" htmlFor="name">
@@ -163,16 +184,23 @@ function SignupFormInner() {
               >
                 {submitting ? "Signing up…" : "Sign up"}
               </Button>
-              <p className="text-center text-sm text-muted-foreground">
-                Already have an account?{" "}
-                <Link
-                  href={loginHref}
-                  className="font-medium text-primary hover:underline"
-                >
-                  Log in
-                </Link>
-              </p>
             </form>
+
+            <SocialSignInButtons
+              googleEnabled={social.google}
+              facebookEnabled={social.facebook}
+              className="mt-5 border-t border-border pt-5"
+            />
+
+            <p className="text-center text-sm text-muted-foreground">
+              Already have an account?{" "}
+              <Link
+                href={loginHref}
+                className="font-medium text-primary hover:underline"
+              >
+                Log in
+              </Link>
+            </p>
           </CardContent>
         </Card>
       </div>

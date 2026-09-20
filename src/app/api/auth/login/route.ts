@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { logIn, InvalidCredentialsError } from "@/server/auth/authService";
+import {
+  logIn,
+  InvalidCredentialsError,
+  SocialOnlyAccountError,
+} from "@/server/auth/authService";
 import { createSession } from "@/server/auth/sessionService";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
 import {
@@ -47,6 +51,12 @@ export async function POST(request: Request) {
   } catch (err) {
     if (err instanceof InvalidCredentialsError) {
       return NextResponse.json({ error: err.message }, { status: 401 });
+    }
+    if (err instanceof SocialOnlyAccountError) {
+      return NextResponse.json(
+        { error: `${err.message}. Use the social sign-in buttons below.` },
+        { status: 401 },
+      );
     }
     throw err;
   }
