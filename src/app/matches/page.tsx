@@ -17,6 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LiveBadge from "@/components/LiveBadge";
 import EntrantBadge from "@/components/EntrantBadge";
 import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
+import { roundLabel } from "@/lib/rounds";
 import MatchGamesPanel from "../clubs/[clubId]/tournaments/[tournamentId]/MatchGamesPanel";
 import ScoreEntryForm from "../clubs/[clubId]/tournaments/[tournamentId]/ScoreEntryForm";
 import { cn } from "@/lib/utils";
@@ -270,7 +271,14 @@ export default async function MatchesPage({
         <Card>
           <CardHeader>
             <span className="eyebrow">
-              {currentStage === "GROUP" ? "Group" : "Round"} {currentRound ?? "—"}
+              {currentStage === "GROUP"
+                ? `Group · Round ${currentRound ?? "—"}`
+                : `Knockout · ${roundLabel(
+                    tournament.matches.filter(
+                      (m) =>
+                        m.round === currentRound && m.stage === currentStage,
+                    ).length,
+                  )}`}
             </span>
           </CardHeader>
           <CardContent>

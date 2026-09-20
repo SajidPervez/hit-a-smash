@@ -8,6 +8,7 @@ import { getLiveMatch } from "@/server/tournaments/liveScoreService";
 import { Card, CardHeader } from "@/components/ui/card";
 import LiveBadge from "@/components/LiveBadge";
 import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
+import { roundLabel } from "@/lib/rounds";
 import LiveScoringClient from "./LiveScoringClient";
 
 export default async function LiveScoringPage({
@@ -64,7 +65,15 @@ export default async function LiveScoringPage({
               {!live.locked && <LiveBadge />}
             </div>
             <span className="eyebrow pt-1 text-primary">
-              {tournament.format} · ROUND {match.round}
+              {tournament.format} ·{" "}
+              {match.stage === "GROUP"
+                ? `Group · Round ${match.round}`
+                : roundLabel(
+                    tournament.matches.filter(
+                      (m) =>
+                        m.round === match.round && m.stage === match.stage,
+                    ).length,
+                  )}
             </span>
           </CardHeader>
         </Card>

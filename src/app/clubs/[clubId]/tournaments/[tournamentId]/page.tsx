@@ -17,6 +17,7 @@ import MatchGamesPanel from "./MatchGamesPanel";
 import ForfeitButton from "./ForfeitButton";
 import { getPendingBracketRounds } from "./pendingBracketRounds";
 import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
+import { roundLabel } from "@/lib/rounds";
 import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -351,7 +352,11 @@ export default async function TournamentPage({
         return (
         <Card key={round}>
           <CardHeader>
-            <span className="eyebrow">ROUND {round}</span>
+            <span className="eyebrow">
+              {roundLabel(
+                tournament.matches.filter((m) => m.round === round).length,
+              )}
+            </span>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-3">
@@ -461,7 +466,7 @@ export default async function TournamentPage({
           <Card key={`pending-round-${round}`}>
             <CardHeader>
               <span className="eyebrow">
-                ROUND {round} · PENDING
+                {roundLabel(matchCount)} · PENDING
               </span>
             </CardHeader>
             <CardContent>
@@ -640,7 +645,12 @@ export default async function TournamentPage({
               return (
                 <Card key={`knockout-${round}`}>
                   <CardHeader>
-                    <span className="eyebrow">KNOCKOUT · ROUND {round}</span>
+                    <span className="eyebrow">
+                      Knockout ·{" "}
+                      {roundLabel(
+                        knockoutMatches.filter((m) => m.round === round).length,
+                      )}
+                    </span>
                   </CardHeader>
                   <CardContent>
                     <div className="flex flex-col gap-3">

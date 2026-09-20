@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import LiveBadge from "@/components/LiveBadge";
 import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
+import { roundLabel } from "@/lib/rounds";
 import BracketBoard from "./BracketBoard";
 import BracketLiveRefresh from "./BracketLiveRefresh";
 
@@ -54,12 +55,7 @@ export default async function BracketPage({
     const matchesForRound = bracketMatches.filter(
       (match) => match.round === round,
     );
-    const label =
-      matchesForRound.length === 1
-        ? "Final"
-        : matchesForRound.length === 2
-          ? "Semifinal"
-          : `Round ${round}`;
+    const label = roundLabel(matchesForRound.length);
     return {
       round,
       label,

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { TrophyIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { ensureActiveClub } from "@/server/membership/membershipService";
@@ -103,56 +104,69 @@ export default async function ClubTournamentsPage({
                 : "Tournaments will appear here once an admin creates one."}
             </CardContent>
           </Card>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {tournaments.map((t) => {
-              const isFinished =
-                t.status === "COMPLETED" || t.status === "CANCELLED";
-              return (
-                <Card
-                  key={t.id}
-                  className={isFinished ? "opacity-60" : undefined}
-                >
-                  <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
-                    <div>
-                      <div className="font-heading font-bold tracking-tight">
-                        {t.title}
-                      </div>
-                      <div className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
-                        {t.format}
-                        {t.teamSize ? ` · TEAMS OF ${t.teamSize}` : ""} ·{" "}
-                        {t._count.entrants} ENTRANTS
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3.5">
-                      {t.status === "ACTIVE" ? (
-                        <LiveBadge />
-                      ) : (
-                        <Badge variant="secondary">{t.status}</Badge>
-                      )}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        nativeButton={false}
-                        render={
-                          <Link
-                            href={
-                              t.status === "ENROLLING"
-                                ? `/clubs/${clubId}/tournaments/${t.id}`
-                                : `/matches?clubId=${clubId}&tournamentId=${t.id}`
-                            }
-                          />
+        ) : (() => {
+          const isFinished = (t: (typeof tournaments)[number]) =>
+            t.status === "COMPLETED" || t.status === "CANCELLED";
+          const ongoing = tournaments.filter((t) => !isFinished(t));
+          const finished = tournaments.filter(isFinished);
+          const renderRow = (t: (typeof tournaments)[number]) => (
+            <Card key={t.id}>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
+                <div>
+                  <div className="flex items-center gap-2 font-heading font-bold tracking-tight">
+                    {isFinished(t) && (
+                      <TrophyIcon className="size-4 text-gold" />
+                    )}
+                    <span className="min-w-0 truncate" title={t.title}>
+                      {t.title}
+                    </span>
+                  </div>
+                  <div className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                    {t.format}
+                    {t.teamSize ? ` · TEAMS OF ${t.teamSize}` : ""} ·{" "}
+                    {t._count.entrants} ENTRANTS
+                  </div>
+                </div>
+                <div className="flex items-center gap-3.5">
+                  {t.status === "ACTIVE" ? (
+                    <LiveBadge />
+                  ) : (
+                    <Badge variant="secondary">{t.status}</Badge>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    nativeButton={false}
+                    render={
+                      <Link
+                        href={
+                          t.status === "ENROLLING"
+                            ? `/clubs/${clubId}/tournaments/${t.id}`
+                            : `/matches?clubId=${clubId}&tournamentId=${t.id}`
                         }
-                      >
-                        {t.status === "ENROLLING" ? "Enroll / manage" : "Matches"}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
+                      />
+                    }
+                  >
+                    {t.status === "ENROLLING" ? "Enroll / manage" : "Matches"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          );
+          return (
+            <div className="flex flex-col gap-3">
+              {ongoing.map(renderRow)}
+              {finished.length > 0 && (
+                <div className="flex flex-col gap-3 pt-1">
+                  <span className="eyebrow">
+                    COMPLETED ({finished.length})
+                  </span>
+                  {finished.map(renderRow)}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
     </main>
   );
