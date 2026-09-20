@@ -46,7 +46,9 @@ function BracketRow({
     >
       <span className="flex min-w-0 items-center gap-2">
         {badge && <EntrantBadge badge={badge} />}
-        <span className="min-w-0 truncate">{name}</span>
+        <span className="min-w-0 truncate" title={name}>
+          {name}
+        </span>
       </span>
       <span
         className={cn(

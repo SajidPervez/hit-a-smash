@@ -290,6 +290,7 @@ export default async function MatchesPage({
                             )}
                             <span
                               className={cn("truncate", winnerIsA && "font-semibold")}
+                              title={entrantName(match.entrantAId)}
                               style={
                                 winnerIsA && entrantBadge(match.entrantAId)
                                   ? { color: entrantBadge(match.entrantAId)!.color }
@@ -329,6 +330,7 @@ export default async function MatchesPage({
                             )}
                             <span
                               className={cn("truncate", winnerIsB && "font-semibold")}
+                              title={entrantName(match.entrantBId)}
                               style={
                                 winnerIsB && entrantBadge(match.entrantBId)
                                   ? { color: entrantBadge(match.entrantBId)!.color }

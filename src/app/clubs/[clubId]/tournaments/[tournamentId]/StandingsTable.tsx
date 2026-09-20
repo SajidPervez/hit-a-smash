@@ -63,6 +63,7 @@ export default function StandingsTable({
                       "min-w-0 truncate",
                       r.rank === 1 && r.wins > 0 && "text-gold",
                     )}
+                    title={entrantName(r.entrantId)}
                   >
                     {entrantName(r.entrantId)}
                   </span>

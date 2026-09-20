@@ -137,7 +137,7 @@ function RecordGameForm({
   if (!open) {
     return (
       <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-        Record game {gameNumber}
+        Record game {gameNumber} score
       </Button>
     );
   }
@@ -204,6 +204,11 @@ export default function MatchGamesPanel({
 }) {
   return (
     <div className="flex flex-col gap-2">
+      {canRecord && !winnerId && (
+        <p className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+          Best of 3 — first to win 2 games takes the match
+        </p>
+      )}
       {games.map((g) => (
         <div key={g.gameNumber} className="flex flex-col gap-1">
           <p className="w-fit rounded-md border border-border bg-black/25 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-foreground/80">

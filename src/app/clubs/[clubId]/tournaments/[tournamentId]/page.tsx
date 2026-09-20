@@ -167,7 +167,8 @@ export default async function TournamentPage({
       <span className="flex min-w-0 items-center gap-2 text-sm">
         {badge && <EntrantBadge badge={badge} />}
         <span
-          className={cn("truncate", isWinner && "font-semibold")}
+          className={cn("min-w-0 truncate", isWinner && "font-semibold")}
+          title={name}
           style={
             isWinner && badge
               ? { color: badge.color }
@@ -217,8 +218,8 @@ export default async function TournamentPage({
             </div>
             <p className="pt-1 text-sm text-muted-foreground">
               {tournament.structure === "SINGLE_ELIMINATION"
-                ? "Single elimination — winners advance; an unmatched entrant receives a knockout bye."
-                : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance.`}
+                ? "Single elimination — winners advance; an unmatched entrant receives a knockout bye. Each match is one game to 21."
+                : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance. Matches are best of 3 games — first to win 2 games takes the match.`}
             </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4 pt-6">
@@ -321,8 +322,10 @@ export default async function TournamentPage({
                         avg {e.avgSkill.toFixed(1)}
                       </span>
                     </div>
-                    <div className="mt-1.5 truncate text-sm font-medium">
-                      {formatEntrantLabel(e.members)}
+                    <div className="mt-1.5 text-sm font-medium">
+                      <span className="break-words" title={formatEntrantLabel(e.members)}>
+                        {formatEntrantLabel(e.members)}
+                      </span>
                     </div>
                   </div>
                 );
