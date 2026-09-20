@@ -15,6 +15,12 @@ import {
   RetryableTransactionConflictError,
   runSerializableTransaction,
 } from "@/server/db/serializableTransaction";
+import {
+  upsertMatchCompletedActivity,
+  upsertKnockoutStartedActivity,
+  upsertTournamentCompletedActivity,
+  deleteMatchActivity,
+} from "@/server/activity/activityService";
 
 
 export class MatchNotFoundError extends Error {
@@ -149,7 +155,10 @@ function assertValidScore(scoreA: number, scoreB: number) {
  * creates round-1 KNOCKOUT-stage matches. No-op otherwise.
  */
 async function maybeGenerateKnockoutBracket(
-  db: Pick<typeof prisma, "match" | "tournament" | "entrant" | "game">,
+  db: Pick<
+    typeof prisma,
+    "match" | "tournament" | "entrant" | "game" | "activityEvent"
+  >,
   tournamentId: string,
 ) {
   const groupMatches = await db.match.findMany({
@@ -174,6 +183,7 @@ async function maybeGenerateKnockoutBracket(
   const pairs = seedKnockoutBracket(rankedEntrantIds);
 
   await createRoundMatches(db, tournamentId, 1, pairs, MatchStage.KNOCKOUT);
+  await upsertKnockoutStartedActivity(db, tournamentId, rankedEntrantIds.length);
 }
 
 /**
@@ -183,7 +193,10 @@ async function maybeGenerateKnockoutBracket(
  * winners.
  */
 async function maybeAdvanceKnockoutRound(
-  db: Pick<typeof prisma, "match" | "tournament" | "entrant" | "game">,
+  db: Pick<
+    typeof prisma,
+    "match" | "tournament" | "entrant" | "game" | "activityEvent"
+  >,
   tournamentId: string,
   round: number,
 ) {
@@ -203,6 +216,7 @@ async function maybeAdvanceKnockoutRound(
       },
       data: { status: TournamentStatus.COMPLETED },
     });
+    await upsertTournamentCompletedActivity(db, tournamentId, roundMatches[0].id);
     return;
   }
 
@@ -234,7 +248,10 @@ async function maybeAdvanceKnockoutRound(
  * just been set, based on which stage it belongs to.
  */
 async function advanceGroupKnockoutTournament(
-  db: Pick<typeof prisma, "match" | "tournament" | "entrant" | "game">,
+  db: Pick<
+    typeof prisma,
+    "match" | "tournament" | "entrant" | "game" | "activityEvent"
+  >,
   match: { tournamentId: string; round: number; stage: MatchStage | null },
 ) {
   if (match.stage === MatchStage.GROUP) {
@@ -322,7 +339,7 @@ export async function recordGameResult(input: {
         aWins >= gamesToWin ? match.entrantAId : match.entrantBId;
       const updatedCount = await tx.match.updateMany({
         where: { id: input.matchId, winnerId: null },
-        data: { winnerId },
+        data: { winnerId, resultRecordedAt: new Date() },
       });
       if (updatedCount.count === 0) {
         const currentMatch = await tx.match.findUnique({
@@ -339,6 +356,7 @@ export async function recordGameResult(input: {
         include: matchWithGamesInclude,
       });
       await advanceGroupKnockoutTournament(tx, updatedMatch);
+      await upsertMatchCompletedActivity(tx, updatedMatch);
       return { match: updatedMatch, game };
     },
     { timeout: 60000 },
@@ -384,7 +402,7 @@ export async function forfeitMatch(input: {
           : match.entrantAId;
       const updatedCount = await tx.match.updateMany({
         where: { id: input.matchId, winnerId: null },
-        data: { winnerId },
+        data: { winnerId, resultRecordedAt: new Date() },
       });
       if (updatedCount.count === 0) {
         const currentMatch = await tx.match.findUnique({
@@ -401,6 +419,7 @@ export async function forfeitMatch(input: {
         include: matchWithGamesInclude,
       });
       await advanceGroupKnockoutTournament(tx, updatedMatch);
+      await upsertMatchCompletedActivity(tx, updatedMatch);
       return updatedMatch;
     },
     { timeout: 60000 },
@@ -552,6 +571,13 @@ export async function correctGameResult(input: {
         include: matchWithGamesInclude,
       });
       await advanceGroupKnockoutTournament(tx, updatedMatch);
+      if (updatedMatch.winnerId) {
+        // Corrections update the existing feed card instead of creating one.
+        await upsertMatchCompletedActivity(tx, updatedMatch);
+      } else {
+        // The correction reopened the match — withdraw its feed card.
+        await deleteMatchActivity(tx, input.matchId);
+      }
       return updatedMatch;
     },
     { timeout: 60000 },

@@ -18,14 +18,25 @@ describe("AppNav", () => {
     vi.stubGlobal("fetch", vi.fn());
   });
 
-  it("orders Home, Tournament, Matches, Clubs, and Profile", () => {
+  it("orders Home, Tournament, Activity, Matches, Clubs, and Profile", () => {
     render(<AppNav activeClubId="club-1" />);
     const links = screen.getAllByRole("link").map((link) => link.textContent);
 
-    expect(links).toEqual(["HOME", "TOURNAMENT", "MATCHES", "CLUBS", "PROFILE"]);
+    expect(links).toEqual([
+      "HOME",
+      "TOURNAMENT",
+      "ACTIVITY",
+      "MATCHES",
+      "CLUBS",
+      "PROFILE",
+    ]);
     expect(screen.getByRole("link", { name: "TOURNAMENT" })).toHaveAttribute(
       "href",
       "/clubs/club-1/tournaments",
+    );
+    expect(screen.getByRole("link", { name: "ACTIVITY" })).toHaveAttribute(
+      "href",
+      "/clubs/club-1/activity",
     );
     expect(screen.getByRole("link", { name: "MATCHES" })).toHaveAttribute(
       "href",

@@ -62,7 +62,9 @@ export const ModelName = {
   EntrantMember: 'EntrantMember',
   Match: 'Match',
   Game: 'Game',
-  MatchPoint: 'MatchPoint'
+  MatchPoint: 'MatchPoint',
+  ActivityEvent: 'ActivityEvent',
+  ActivityReaction: 'ActivityReaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -83,6 +85,7 @@ export const UserScalarFieldEnum = {
   email: 'email',
   passwordHash: 'passwordHash',
   name: 'name',
+  avatarUrl: 'avatarUrl',
   createdAt: 'createdAt',
   activeClubId: 'activeClubId'
 } as const
@@ -190,7 +193,10 @@ export const MatchScalarFieldEnum = {
   entrantBId: 'entrantBId',
   winnerId: 'winnerId',
   scoreA: 'scoreA',
-  scoreB: 'scoreB'
+  scoreB: 'scoreB',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  resultRecordedAt: 'resultRecordedAt'
 } as const
 
 export type MatchScalarFieldEnum = (typeof MatchScalarFieldEnum)[keyof typeof MatchScalarFieldEnum]
@@ -221,6 +227,32 @@ export const MatchPointScalarFieldEnum = {
 export type MatchPointScalarFieldEnum = (typeof MatchPointScalarFieldEnum)[keyof typeof MatchPointScalarFieldEnum]
 
 
+export const ActivityEventScalarFieldEnum = {
+  id: 'id',
+  clubId: 'clubId',
+  type: 'type',
+  matchId: 'matchId',
+  tournamentId: 'tournamentId',
+  membershipId: 'membershipId',
+  metadata: 'metadata',
+  dedupeKey: 'dedupeKey',
+  createdAt: 'createdAt'
+} as const
+
+export type ActivityEventScalarFieldEnum = (typeof ActivityEventScalarFieldEnum)[keyof typeof ActivityEventScalarFieldEnum]
+
+
+export const ActivityReactionScalarFieldEnum = {
+  id: 'id',
+  activityId: 'activityId',
+  membershipId: 'membershipId',
+  type: 'type',
+  createdAt: 'createdAt'
+} as const
+
+export type ActivityReactionScalarFieldEnum = (typeof ActivityReactionScalarFieldEnum)[keyof typeof ActivityReactionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -229,10 +261,35 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const NullsOrder = {
   first: 'first',
   last: 'last'
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
+} as const
+
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 

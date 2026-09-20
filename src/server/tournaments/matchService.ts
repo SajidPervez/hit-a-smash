@@ -7,6 +7,26 @@ import {
   TournamentStructure,
 } from "@/generated/prisma/enums";
 import { createRoundMatches } from "./tournamentService";
+import {
+  upsertMatchCompletedActivity,
+  upsertTournamentCompletedActivity,
+} from "@/server/activity/activityService";
+
+/** Fires the TOURNAMENT_COMPLETED activity when a match decision just
+ * completed the tournament (the deciding match is its final). */
+async function upsertTournamentCompletedIfJustFinished(
+  tx: Prisma.TransactionClient,
+  tournamentId: string,
+  decidedMatch: { id: string },
+) {
+  const tournament = await tx.tournament.findUnique({
+    where: { id: tournamentId },
+    select: { status: true },
+  });
+  if (tournament?.status === TournamentStatus.COMPLETED) {
+    await upsertTournamentCompletedActivity(tx, tournamentId, decidedMatch.id);
+  }
+}
 import { isValidBadmintonScore } from "./scoreValidation";
 import { runSerializableTransaction } from "@/server/db/serializableTransaction";
 
@@ -155,7 +175,12 @@ export async function recordMatchResult(input: {
       input.scoreA > input.scoreB ? match.entrantAId : match.entrantBId!;
     const updatedCount = await tx.match.updateMany({
       where: { id: input.matchId, winnerId: null },
-      data: { scoreA: input.scoreA, scoreB: input.scoreB, winnerId },
+      data: {
+        scoreA: input.scoreA,
+        scoreB: input.scoreB,
+        winnerId,
+        resultRecordedAt: new Date(),
+      },
     });
     if (updatedCount.count === 0) {
       const decidedMatch = await tx.match.findUnique({
@@ -168,7 +193,16 @@ export async function recordMatchResult(input: {
     }
 
     await advanceRoundIfComplete(tx, match.tournamentId, match.round);
-    return tx.match.findUniqueOrThrow({ where: { id: input.matchId } });
+    const savedMatch = await tx.match.findUniqueOrThrow({
+      where: { id: input.matchId },
+    });
+    await upsertMatchCompletedActivity(tx, savedMatch);
+    await upsertTournamentCompletedIfJustFinished(
+      tx,
+      match.tournamentId,
+      savedMatch,
+    );
+    return savedMatch;
   });
 }
 
@@ -249,7 +283,16 @@ export async function correctMatchResult(input: {
     }
 
     await advanceRoundIfComplete(tx, match.tournamentId, match.round);
-    return tx.match.findUniqueOrThrow({ where: { id: input.matchId } });
+    const savedMatch = await tx.match.findUniqueOrThrow({
+      where: { id: input.matchId },
+    });
+    await upsertMatchCompletedActivity(tx, savedMatch);
+    await upsertTournamentCompletedIfJustFinished(
+      tx,
+      match.tournamentId,
+      savedMatch,
+    );
+    return savedMatch;
   });
 }
 
@@ -279,6 +322,7 @@ async function advanceRoundIfComplete(
       },
       data: { status: TournamentStatus.COMPLETED },
     });
+    await upsertTournamentCompletedActivity(tx, tournamentId, roundMatches[0].id);
     return;
   }
 

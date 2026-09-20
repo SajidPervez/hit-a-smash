@@ -55,12 +55,21 @@ export default function AppNav({
   const tabs = [
     { key: "home", label: "HOME", href: "/" },
     { key: "tournaments", label: "TOURNAMENT", href: tournamentsHref },
+    {
+      key: "activity",
+      label: "ACTIVITY",
+      href: activeClubId
+        ? `/clubs/${activeClubId}/activity`
+        : "/clubs",
+    },
     { key: "matches", label: "MATCHES", href: "/matches" },
     { key: "clubs", label: "CLUBS", href: "/clubs" },
     { key: "profile", label: "PROFILE", href: "/profile" },
   ];
   let current = "home";
-  if (pathname.includes("/leaderboard")) {
+  if (pathname.includes("/activity")) {
+    current = "activity";
+  } else if (pathname.includes("/leaderboard")) {
     current = "home";
   } else if (pathname === "/matches" || pathname.includes("/matches/")) {
     current = "matches";

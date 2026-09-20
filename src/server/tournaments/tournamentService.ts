@@ -13,6 +13,7 @@ import {
   seedBracket,
 } from "./pairingEngine";
 import { generateRoundRobinSchedule } from "./roundRobinSchedule";
+import { upsertTournamentStartedActivity } from "@/server/activity/activityService";
 
 import {
   getMaximumEntrants,
@@ -356,6 +357,7 @@ export async function finalizeTournament(input: {
         where: { id: input.tournamentId },
         data: { status: TournamentStatus.ACTIVE },
       });
+      await upsertTournamentStartedActivity(tx, input.tournamentId);
 
       const entrants = await Promise.all(
         entrantDrafts.map((draft) =>

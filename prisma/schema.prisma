@@ -15,6 +15,7 @@ model User {
   // Nullable: social sign-in (Google/Facebook) users have no password.
   passwordHash String?
   name         String
+  avatarUrl    String?
   createdAt    DateTime @default(now())
 
   activeClubId String?
@@ -174,6 +175,9 @@ model Match {
   winner       Entrant? @relation("Winner", fields: [winnerId], references: [id])
   scoreA       Int?
   scoreB       Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+  resultRecordedAt DateTime?
 
   points MatchPoint[]
   games  Game[]
@@ -182,6 +186,23 @@ model Match {
 enum MatchSide {
   A
   B
+}
+
+enum ActivityType {
+  MATCH_COMPLETED
+  TOURNAMENT_STARTED
+  KNOCKOUT_STARTED
+  TOURNAMENT_COMPLETED
+  PLAYER_MILESTONE
+  PARTNERSHIP_MILESTONE
+}
+
+enum ReactionType {
+  FIRE
+  CLAP
+  WOW
+  STRONG
+  HEART
 }
 
 /**
@@ -218,4 +239,36 @@ model MatchPoint {
   createdAt DateTime  @default(now())
 
   @@unique([matchId, sequence])
+}
+
+model ActivityEvent {
+  id            String       @id @default(cuid())
+  clubId        String
+  type          ActivityType
+
+  matchId       String?
+  tournamentId  String?
+  membershipId  String?
+
+  metadata      Json?
+  dedupeKey     String       @unique
+
+  createdAt     DateTime     @default(now())
+
+  reactions     ActivityReaction[]
+
+  @@index([clubId, createdAt])
+}
+
+model ActivityReaction {
+  id           String        @id @default(cuid())
+  activityId   String
+  membershipId String
+  type         ReactionType
+  createdAt    DateTime      @default(now())
+
+  activity     ActivityEvent @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, membershipId])
+  @@index([activityId])
 }

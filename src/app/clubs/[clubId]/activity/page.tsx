@@ -1,0 +1,56 @@
+import { redirect } from "next/navigation";
+import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
+import {
+  getClubActivity,
+  getViewerMembershipId,
+} from "@/server/activity/activityService";
+import { ensureActiveClub } from "@/server/membership/membershipService";
+import ActivityFeed from "@/app/clubs/[clubId]/activity/ActivityFeed";
+import { Card, CardContent } from "@/components/ui/card";
+
+export default async function ActivityPage({
+  params,
+}: {
+  params: Promise<{ clubId: string }>;
+}) {
+  const { clubId } = await params;
+  const user = await getCurrentUserFromCookies();
+  if (!user) redirect("/login");
+
+  const membershipId = await getViewerMembershipId(user.id, clubId);
+  if (!membershipId) {
+    return (
+      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <Card>
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            You are not a member of this club.
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  await ensureActiveClub(user.id, clubId);
+  const page = await getClubActivity(clubId, {
+    viewerMembershipId: membershipId,
+    limit: 20,
+  });
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-6">
+        <Card>
+          <div className="panel-header -mx-5 -mt-5 rounded-t-xl px-5 py-6">
+            <span className="eyebrow text-primary">CLUB ACTIVITY</span>
+          </div>
+        </Card>
+        <ActivityFeed
+          initialItems={page.items}
+          initialCursor={page.nextCursor}
+          clubId={clubId}
+          viewerMembershipId={membershipId}
+        />
+      </div>
+    </main>
+  );
+}

@@ -77,3 +77,13 @@ export type Game = Prisma.GameModel
  * 
  */
 export type MatchPoint = Prisma.MatchPointModel
+/**
+ * Model ActivityEvent
+ * 
+ */
+export type ActivityEvent = Prisma.ActivityEventModel
+/**
+ * Model ActivityReaction
+ * 
+ */
+export type ActivityReaction = Prisma.ActivityReactionModel
