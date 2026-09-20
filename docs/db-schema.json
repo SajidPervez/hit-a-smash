@@ -1,0 +1,253 @@
+{
+  "$schema": "hit-a-smash/db-schema@v1",
+  "description": "Hit-a-Smash database schema (Prisma). The canonical source is prisma/schema.prisma (PostgreSQL); prisma/schema.sqlite.prisma mirrors the same models for local SQLite development, where enums are stored as plain strings instead of native enum types.",
+  "generatedFrom": "prisma/schema.prisma",
+  "datasource": {
+    "provider": "postgresql",
+    "localDevelopmentProvider": "sqlite"
+  },
+  "enums": [
+    { "name": "MembershipRole", "values": ["ADMIN", "MEMBER"] },
+    { "name": "MembershipStatus", "values": ["PENDING", "ACTIVE", "REMOVED"] },
+    { "name": "TournamentFormat", "values": ["SINGLES", "DOUBLES", "TEAM"] },
+    {
+      "name": "TournamentStatus",
+      "values": ["ENROLLING", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED"]
+    },
+    {
+      "name": "TournamentStructure",
+      "values": ["SINGLE_ELIMINATION", "GROUP_KNOCKOUT"]
+    },
+    { "name": "MatchStage", "values": ["GROUP", "KNOCKOUT"] },
+    { "name": "MatchSide", "values": ["A", "B"] }
+  ],
+  "models": [
+    {
+      "name": "User",
+      "description": "An account. Password is optional for social sign-in accounts (Google/Facebook).",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "email", "type": "String", "nullable": false, "unique": true },
+        { "name": "passwordHash", "type": "String", "nullable": true, "comment": "Null for social sign-in (Google/Facebook) accounts." },
+        { "name": "name", "type": "String", "nullable": false },
+        { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" },
+        { "name": "activeClubId", "type": "String", "nullable": true, "comment": "The user's chosen default/current club." }
+      ],
+      "relations": [
+        { "name": "activeClub", "model": "Club", "kind": "belongsTo", "fields": ["activeClubId"], "references": ["id"], "nullable": true },
+        { "name": "memberships", "model": "Membership", "kind": "hasMany" },
+        { "name": "sessions", "model": "Session", "kind": "hasMany" }
+      ],
+      "uniqueConstraints": [],
+      "indexes": []
+    },
+    {
+      "name": "Session",
+      "description": "An authenticated browser session (cookie holds the token).",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "token", "type": "String", "nullable": false, "unique": true },
+        { "name": "userId", "type": "String", "nullable": false },
+        { "name": "expiresAt", "type": "DateTime", "nullable": false },
+        { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" }
+      ],
+      "relations": [
+        { "name": "user", "model": "User", "kind": "belongsTo", "fields": ["userId"], "references": ["id"] }
+      ],
+      "uniqueConstraints": [],
+      "indexes": []
+    },
+    {
+      "name": "AuthAttemptWindow",
+      "description": "Rate-limit buckets for login/signup attempts (per route, per subject, per fixed 15-minute window).",
+      "fields": [
+        { "name": "routeKey", "type": "String", "nullable": false, "primaryKey": true },
+        { "name": "subjectKey", "type": "String", "nullable": false, "primaryKey": true },
+        { "name": "windowStart", "type": "DateTime", "nullable": false, "primaryKey": true },
+        { "name": "count", "type": "Int", "nullable": false, "default": 0 },
+        { "name": "expiresAt", "type": "DateTime", "nullable": false }
+      ],
+      "relations": [],
+      "uniqueConstraints": [],
+      "indexes": [{ "fields": ["expiresAt"], "name": "expiresAt_idx" }]
+    },
+    {
+      "name": "Club",
+      "description": "A badminton club. deletedAt marks a soft-deleted club (kept when it has tournament history).",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "name", "type": "String", "nullable": false },
+        { "name": "inviteCode", "type": "String", "nullable": false, "unique": true, "comment": "Shareable join code, regenerable by admins." },
+        { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" },
+        { "name": "deletedAt", "type": "DateTime", "nullable": true, "comment": "Soft-delete timestamp; null while the club is active." }
+      ],
+      "relations": [
+        { "name": "memberships", "model": "Membership", "kind": "hasMany" },
+        { "name": "tournaments", "model": "Tournament", "kind": "hasMany" },
+        { "name": "activeForUsers", "model": "User", "kind": "hasMany", "comment": "Users whose activeClubId points at this club." }
+      ],
+      "uniqueConstraints": [],
+      "indexes": []
+    },
+    {
+      "name": "Membership",
+      "description": "A user's standing in one club (role, status, self-assessed skill).",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "userId", "type": "String", "nullable": false },
+        { "name": "clubId", "type": "String", "nullable": false },
+        { "name": "role", "type": "MembershipRole", "nullable": false, "default": "MEMBER" },
+        { "name": "status", "type": "MembershipStatus", "nullable": false, "default": "PENDING" },
+        { "name": "skillLevel", "type": "Int", "nullable": true, "comment": "Self-assessed 1-5 skill; set during onboarding, editable." },
+        { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" }
+      ],
+      "relations": [
+        { "name": "user", "model": "User", "kind": "belongsTo", "fields": ["userId"], "references": ["id"] },
+        { "name": "club", "model": "Club", "kind": "belongsTo", "fields": ["clubId"], "references": ["id"] },
+        { "name": "entrantMembers", "model": "EntrantMember", "kind": "hasMany" },
+        { "name": "enrollments", "model": "Enrollment", "kind": "hasMany" }
+      ],
+      "uniqueConstraints": [{ "fields": ["userId", "clubId"], "name": "userId_clubId" }],
+      "indexes": []
+    },
+    {
+      "name": "Tournament",
+      "description": "A tournament. ENROLLING until finalization; finalization snapshots the roster into Entrants and generates Matches.",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "title", "type": "String", "nullable": false },
+        { "name": "clubId", "type": "String", "nullable": false },
+        { "name": "format", "type": "TournamentFormat", "nullable": false },
+        { "name": "teamSize", "type": "Int", "nullable": true, "comment": "Only for TEAM format: members per entrant." },
+        { "name": "status", "type": "TournamentStatus", "nullable": false, "default": "ENROLLING" },
+        { "name": "structure", "type": "TournamentStructure", "nullable": false, "default": "SINGLE_ELIMINATION" },
+        { "name": "knockoutCutoff", "type": "Int", "nullable": true, "comment": "GROUP_KNOCKOUT only: top N entrants (power of 2) advancing to the knockout." },
+        { "name": "bestOf3", "type": "Boolean", "nullable": false, "default": false, "comment": "GROUP_KNOCKOUT only: matches are best-of-3 games when true, single game otherwise." },
+        { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" }
+      ],
+      "relations": [
+        { "name": "club", "model": "Club", "kind": "belongsTo", "fields": ["clubId"], "references": ["id"] },
+        { "name": "entrants", "model": "Entrant", "kind": "hasMany" },
+        { "name": "matches", "model": "Match", "kind": "hasMany" },
+        { "name": "enrollments", "model": "Enrollment", "kind": "hasMany" }
+      ],
+      "uniqueConstraints": [],
+      "indexes": []
+    },
+    {
+      "name": "Enrollment",
+      "description": "One active member opting into an ENROLLING tournament (self or admin-enrolled).",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "tournamentId", "type": "String", "nullable": false },
+        { "name": "membershipId", "type": "String", "nullable": false },
+        { "name": "enrolledByAdmin", "type": "Boolean", "nullable": false, "default": false },
+        { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" }
+      ],
+      "relations": [
+        { "name": "tournament", "model": "Tournament", "kind": "belongsTo", "fields": ["tournamentId"], "references": ["id"] },
+        { "name": "membership", "model": "Membership", "kind": "belongsTo", "fields": ["membershipId"], "references": ["id"] }
+      ],
+      "uniqueConstraints": [{ "fields": ["tournamentId", "membershipId"], "name": "tournamentId_membershipId" }],
+      "indexes": []
+    },
+    {
+      "name": "Entrant",
+      "description": "A competing side: one member (SINGLES), a pair (DOUBLES), or a team (TEAM). Created at finalization.",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "tournamentId", "type": "String", "nullable": false },
+        { "name": "avgSkill", "type": "Float", "nullable": false, "comment": "Average skill of the entrant's members at finalization (seeding input)." }
+      ],
+      "relations": [
+        { "name": "tournament", "model": "Tournament", "kind": "belongsTo", "fields": ["tournamentId"], "references": ["id"] },
+        { "name": "members", "model": "EntrantMember", "kind": "hasMany" },
+        { "name": "matchesAsA", "model": "Match", "kind": "hasMany", "relationName": "EntrantA" },
+        { "name": "matchesAsB", "model": "Match", "kind": "hasMany", "relationName": "EntrantB" },
+        { "name": "wins", "model": "Match", "kind": "hasMany", "relationName": "Winner" }
+      ],
+      "uniqueConstraints": [],
+      "indexes": []
+    },
+    {
+      "name": "EntrantMember",
+      "description": "Membership of a user inside an Entrant (snapshots who was on which side).",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "entrantId", "type": "String", "nullable": false },
+        { "name": "membershipId", "type": "String", "nullable": false }
+      ],
+      "relations": [
+        { "name": "entrant", "model": "Entrant", "kind": "belongsTo", "fields": ["entrantId"], "references": ["id"] },
+        { "name": "membership", "model": "Membership", "kind": "belongsTo", "fields": ["membershipId"], "references": ["id"] }
+      ],
+      "uniqueConstraints": [{ "fields": ["entrantId", "membershipId"], "name": "entrantId_membershipId" }],
+      "indexes": []
+    },
+    {
+      "name": "Match",
+      "description": "A scheduled encounter between two entrants. SINGLE_ELIMINATION matches are scored directly (scoreA/scoreB); GROUP/KNOCKOUT matches are decided via Game rows.",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "tournamentId", "type": "String", "nullable": false },
+        { "name": "round", "type": "Int", "nullable": false, "comment": "1-based bracket/group round." },
+        { "name": "stage", "type": "MatchStage", "nullable": true, "comment": "Null for SINGLE_ELIMINATION matches; GROUP or KNOCKOUT for group+knockout tournaments." },
+        { "name": "entrantAId", "type": "String", "nullable": false },
+        { "name": "entrantBId", "type": "String", "nullable": true, "comment": "Null = a bye (knockout) or a rest round (group)." },
+        { "name": "winnerId", "type": "String", "nullable": true, "comment": "Set once the match is decided; null while in progress." },
+        { "name": "scoreA", "type": "Int", "nullable": true, "comment": "Direct score for single-elimination matches; unused for group/knockout (see Game)." },
+        { "name": "scoreB", "type": "Int", "nullable": true }
+      ],
+      "relations": [
+        { "name": "tournament", "model": "Tournament", "kind": "belongsTo", "fields": ["tournamentId"], "references": ["id"] },
+        { "name": "entrantA", "model": "Entrant", "kind": "belongsTo", "fields": ["entrantAId"], "references": ["id"], "relationName": "EntrantA" },
+        { "name": "entrantB", "model": "Entrant", "kind": "belongsTo", "fields": ["entrantBId"], "references": ["id"], "relationName": "EntrantB", "nullable": true },
+        { "name": "winner", "model": "Entrant", "kind": "belongsTo", "fields": ["winnerId"], "references": ["id"], "relationName": "Winner", "nullable": true },
+        { "name": "points", "model": "MatchPoint", "kind": "hasMany" },
+        { "name": "games", "model": "Game", "kind": "hasMany" }
+      ],
+      "uniqueConstraints": [],
+      "indexes": []
+    },
+    {
+      "name": "Game",
+      "description": "One game within a group/knockout match (best-of-3 when enabled, single deciding game otherwise). Single-elimination matches never get Game rows. See docs/adr/0001.",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "matchId", "type": "String", "nullable": false },
+        { "name": "gameNumber", "type": "Int", "nullable": false, "comment": "1-based ordinal of the game within the match." },
+        { "name": "scoreA", "type": "Int", "nullable": false, "comment": "Valid badminton score: win to 21 by 2, or to 30 (sudden death)." },
+        { "name": "scoreB", "type": "Int", "nullable": false },
+        { "name": "winnerSide", "type": "MatchSide", "nullable": false }
+      ],
+      "relations": [
+        { "name": "match", "model": "Match", "kind": "belongsTo", "fields": ["matchId"], "references": ["id"] }
+      ],
+      "uniqueConstraints": [{ "fields": ["matchId", "gameNumber"], "name": "matchId_gameNumber" }],
+      "indexes": []
+    },
+    {
+      "name": "MatchPoint",
+      "description": "A point-by-point event during live scoring (single-elimination matches). scoreA/scoreB are running totals after the point; the latest row by sequence holds the live score.",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "matchId", "type": "String", "nullable": false },
+        { "name": "sequence", "type": "Int", "nullable": false, "comment": "1-based monotonic sequence within the match." },
+        { "name": "scoredBy", "type": "MatchSide", "nullable": false },
+        { "name": "scoreA", "type": "Int", "nullable": false, "comment": "Running total immediately after this point." },
+        { "name": "scoreB", "type": "Int", "nullable": false },
+        { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" }
+      ],
+      "relations": [
+        { "name": "match", "model": "Match", "kind": "belongsTo", "fields": ["matchId"], "references": ["id"] }
+      ],
+      "uniqueConstraints": [{ "fields": ["matchId", "sequence"], "name": "matchId_sequence" }],
+      "indexes": []
+    }
+  ],
+  "references": [
+    "docs/adr/0001-group-knockout-tournament-structure.md",
+    "docs/adr/0002-forfeit-point-ratio-policy.md",
+    "docs/adr/0003-self-enrollment-tournament-lifecycle.md"
+  ]
+}
