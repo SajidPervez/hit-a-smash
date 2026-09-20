@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import AppNav from "./AppNav";
 
 const push = vi.fn();
@@ -37,5 +38,20 @@ describe("AppNav", () => {
     render(<AppNav activeClubId="club-1" />);
 
     expect(screen.getByRole("link", { name: "MATCHES" })).toHaveClass("active");
+  });
+
+  it("logs out from the account menu via onClick", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<AppNav activeClubId="club-1" />);
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByText("Log out"));
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/logout", {
+      method: "POST",
+    });
+    expect(push).toHaveBeenCalledWith("/");
   });
 });

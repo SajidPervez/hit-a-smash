@@ -106,10 +106,7 @@ export default function AppNav({
             <DropdownMenuItem
               variant="destructive"
               disabled={loggingOut}
-              onSelect={(e) => {
-                e.preventDefault();
-                handleLogout();
-              }}
+              onClick={handleLogout}
             >
               <LogOutIcon />
               {loggingOut ? "Logging out…" : "Log out"}
