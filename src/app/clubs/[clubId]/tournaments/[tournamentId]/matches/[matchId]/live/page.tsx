@@ -48,6 +48,18 @@ export default async function LiveScoringPage({
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
     return entrant ? formatEntrantLabel(entrant.members) : null;
   };
+  // Full "name (skill) & name (skill)…" labels get unreadably long for
+  // teams, so the +1 scoring buttons use the entrant's badge identity.
+  const buttonLabelFor = (entrantId: string | null) => {
+    if (!entrantId) return null;
+    const entrant = tournament.entrants.find((e) => e.id === entrantId);
+    if (!entrant) return null;
+    const badge = badgesByEntrant.get(entrant.id);
+    if (entrant.members.length > 2 && badge) {
+      return `Team ${badge.number} · ${badge.colorName}`;
+    }
+    return formatEntrantLabel(entrant.members);
+  };
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
@@ -89,6 +101,8 @@ export default async function LiveScoringPage({
           }
           entrantALabel={labelFor(match.entrantAId)}
           entrantBLabel={labelFor(match.entrantBId)}
+          entrantAButtonLabel={buttonLabelFor(match.entrantAId)}
+          entrantBButtonLabel={buttonLabelFor(match.entrantBId)}
           userSide={
             isParticipant(match.entrantAId)
               ? "A"

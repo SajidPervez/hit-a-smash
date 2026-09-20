@@ -51,13 +51,15 @@ function ScoreboardSide({
     <div className="flex min-w-0 flex-col items-center gap-2">
       <span
         className={cn(
-          "flex max-w-full items-center gap-2 text-sm font-medium",
+          "flex max-w-full items-center justify-center gap-2 text-sm font-medium",
           dimmed ? "text-muted-foreground" : "text-foreground",
           leading && "text-foreground",
         )}
       >
         {badge && <EntrantBadge badge={badge} />}
-        <span className="truncate">{name}</span>
+        <span className="line-clamp-2 break-words" title={name}>
+          {name}
+        </span>
       </span>
       <span
         className={cn(
@@ -79,6 +81,8 @@ export default function LiveScoringClient({
   entrantBBadge,
   entrantALabel,
   entrantBLabel,
+  entrantAButtonLabel,
+  entrantBButtonLabel,
   userSide,
   entrantAWins,
 }: {
@@ -88,6 +92,9 @@ export default function LiveScoringClient({
   entrantBBadge?: EntrantBadgeType;
   entrantALabel?: string | null;
   entrantBLabel?: string | null;
+  /** Short label for the +1 buttons (teams get "Team N · Color"). */
+  entrantAButtonLabel?: string | null;
+  entrantBButtonLabel?: string | null;
   /** Which side the current scorer is on — drives the win confetti. */
   userSide?: "A" | "B" | null;
   /** Meaningful once locked: whether entrant A is the winner. */
@@ -209,23 +216,31 @@ export default function LiveScoringClient({
               <Button
                 type="button"
                 size="lg"
-                className="h-12 font-heading text-base font-bold"
+                className="h-12 min-w-0 font-heading text-base font-bold"
                 disabled={submitting}
                 aria-busy={submitting}
                 onClick={() => awardPoint("A")}
               >
-                {submitting ? "Scoring…" : `+1 ${live.entrantAName}`}
+                <span className="min-w-0 truncate">
+                  {submitting
+                    ? "Scoring…"
+                    : `+1 ${entrantAButtonLabel ?? live.entrantAName}`}
+                </span>
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="lg"
-                className="h-12 font-heading text-base font-bold"
+                className="h-12 min-w-0 font-heading text-base font-bold"
                 disabled={submitting}
                 aria-busy={submitting}
                 onClick={() => awardPoint("B")}
               >
-                {submitting ? "Scoring…" : `+1 ${live.entrantBName}`}
+                <span className="min-w-0 truncate">
+                  {submitting
+                    ? "Scoring…"
+                    : `+1 ${entrantBButtonLabel ?? live.entrantBName}`}
+                </span>
               </Button>
             </div>
           </CardContent>
