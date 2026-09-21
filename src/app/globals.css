@@ -147,6 +147,16 @@
 }
 
 @layer components {
+  /* Keep horizontally scrollable controls usable without showing a scrollbar. */
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Small uppercase mono section label, e.g. "GROUP A STANDINGS". */
   .eyebrow {
     @apply font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground;

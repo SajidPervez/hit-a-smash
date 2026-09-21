@@ -47,7 +47,7 @@ export default async function MatchesPage({
 
   if (!club) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <Card>
           <CardHeader>
             <span className="eyebrow">MATCHES</span>
@@ -83,7 +83,7 @@ export default async function MatchesPage({
 
   if (!tournament) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
@@ -209,7 +209,7 @@ export default async function MatchesPage({
   const queryBase = `clubId=${club.id}&tournamentId=${tournament.id}`;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
         <Card>
           <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">

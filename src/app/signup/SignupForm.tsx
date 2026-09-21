@@ -76,7 +76,7 @@ function SignupFormInner({
     : "/login";
 
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-3xl flex-col justify-center gap-10 px-4 py-10 sm:px-6">
+    <main className="mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-6xl flex-col justify-center gap-10 px-4 py-10 sm:px-6">
       <div className="flex flex-col gap-5">
         <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-[0.14em] text-primary">
           <ZapIcon className="size-3.5" />

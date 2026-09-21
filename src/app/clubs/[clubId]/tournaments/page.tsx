@@ -34,7 +34,7 @@ export default async function ClubTournamentsPage({
   );
   if (!myMembership) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <Card>
           <CardHeader>
             <CardTitle>{club.name}</CardTitle>
@@ -65,7 +65,7 @@ export default async function ClubTournamentsPage({
   const tournaments = await listTournamentsForClub(clubId);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
         <Card>
           <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">

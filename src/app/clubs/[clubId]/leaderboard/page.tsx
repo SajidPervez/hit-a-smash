@@ -42,7 +42,7 @@ export default async function LeaderboardPage({
   const rows = await getClubLeaderboard(clubId);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <Link
         href={`/clubs/${clubId}`}
         className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

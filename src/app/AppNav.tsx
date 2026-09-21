@@ -90,7 +90,7 @@ export default function AppNav({
 
   return (
     <nav className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
         <span
           aria-hidden="true"
           className="hidden shrink-0 items-center gap-1.5 font-mono text-xs font-bold tracking-[0.14em] text-primary sm:inline-flex"
@@ -143,14 +143,14 @@ export default function AppNav({
         )}
 
         <div className="relative flex min-w-0 flex-1 items-center">
-          <div className="flex items-center gap-0.5 overflow-x-auto">
+          <div className="scrollbar-none flex items-center gap-0.5 overflow-x-auto">
             {tabs.map((tab) => (
               <Link
                 key={tab.key}
                 href={tab.href}
                 aria-current={current === tab.key ? "page" : undefined}
                 className={cn(
-                  "relative shrink-0 rounded-none px-3 py-4 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground transition-colors hover:text-foreground",
+                  "relative shrink-0 rounded-none px-2 py-4 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground transition-colors hover:text-foreground lg:px-3",
                   current === tab.key &&
                     "active text-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary after:content-[''] hover:text-primary",
                 )}
