@@ -43,7 +43,10 @@ export default function NewClubPage() {
     }
 
     const body = await response.json();
+    // Re-fetch server components so the layout's nav (club list) reflects
+    // the club that was just created.
     router.push(`/clubs/${body.club.id}`);
+    router.refresh();
   }
 
   return (

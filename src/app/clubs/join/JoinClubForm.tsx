@@ -48,6 +48,9 @@ export default function JoinClubForm() {
     } else {
       router.push(`/clubs/${body.membership.clubId}`);
     }
+    // Re-fetch server components so the layout's nav (club list) reflects
+    // the club that was just joined.
+    router.refresh();
   }
 
   return (

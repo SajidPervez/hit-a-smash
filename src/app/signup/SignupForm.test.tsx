@@ -4,9 +4,10 @@ import userEvent from "@testing-library/user-event";
 import SignupForm from "./SignupForm";
 
 const push = vi.fn();
+const refresh = vi.fn();
 let searchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, refresh }),
   useSearchParams: () => searchParams,
 }));
 // next/image needs width/height for the statically imported png, which vitest
@@ -20,12 +21,13 @@ vi.mock("next/image", () => ({
 
 beforeEach(() => {
   push.mockClear();
+  refresh.mockClear();
   searchParams = new URLSearchParams();
   vi.stubGlobal("fetch", vi.fn());
 });
 
 describe("SignupForm", () => {
-  it("submits the form and redirects home on success", async () => {
+  it("submits the form, refreshes server components, and redirects home", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => ({ user: { id: "1", name: "Ana" } }),
@@ -40,6 +42,9 @@ describe("SignupForm", () => {
     await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    // The root layout renders the nav from the session cookie — without
+    // this the freshly signed-in user sees no nav until a manual reload.
+    expect(refresh).toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledWith(
       "/api/auth/signup",
       expect.objectContaining({ method: "POST" }),

@@ -82,7 +82,10 @@ function SignupFormInner({
       return;
     }
 
+    // The root layout renders the nav from the session cookie; without a
+    // refresh the client router reuses the logged-out layout it cached.
     router.push(safeNext);
+    router.refresh();
   }
 
   const loginHref = next

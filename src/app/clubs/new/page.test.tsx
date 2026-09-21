@@ -4,17 +4,19 @@ import userEvent from "@testing-library/user-event";
 import NewClubPage from "./page";
 
 const push = vi.fn();
+const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, refresh }),
 }));
 
 beforeEach(() => {
   push.mockClear();
+  refresh.mockClear();
   vi.stubGlobal("fetch", vi.fn());
 });
 
 describe("NewClubPage", () => {
-  it("creates a club and redirects to its dashboard", async () => {
+  it("creates a club, refreshes server components, and redirects to its dashboard", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -30,6 +32,9 @@ describe("NewClubPage", () => {
     await user.click(screen.getByRole("button", { name: /create club/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/clubs/club-1"));
+    // The layout nav lists the user's clubs — it must re-fetch to show the
+    // newly created one.
+    expect(refresh).toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledWith(
       "/api/clubs",
       expect.objectContaining({ method: "POST" }),

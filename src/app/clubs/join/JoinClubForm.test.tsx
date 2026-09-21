@@ -4,17 +4,19 @@ import userEvent from "@testing-library/user-event";
 import JoinClubForm from "./JoinClubForm";
 
 const push = vi.fn();
+const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, refresh }),
 }));
 
 beforeEach(() => {
   push.mockClear();
+  refresh.mockClear();
   vi.stubGlobal("fetch", vi.fn());
 });
 
 describe("JoinClubForm", () => {
-  it("joins a club and redirects to onboarding for the new pending membership", async () => {
+  it("joins a club, refreshes server components, and redirects to onboarding for the new pending membership", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -31,6 +33,9 @@ describe("JoinClubForm", () => {
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith("/onboarding/mem-1"),
     );
+    // The layout nav lists the user's clubs — it must re-fetch to show the
+    // newly joined one.
+    expect(refresh).toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledWith(
       "/api/clubs/join",
       expect.objectContaining({ method: "POST" }),
