@@ -54,4 +54,27 @@ describe("OnboardingPage", () => {
       await screen.findByText(/you do not have access/i),
     ).toBeInTheDocument();
   });
+
+  it("keeps the radio group controlled from first render", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      render(<OnboardingPage />);
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("radio", { name: /intermediate/i }));
+
+      const uncontrolledWarning = consoleError.mock.calls.find((args) =>
+        args.some(
+          (arg) =>
+            typeof arg === "string" && arg.includes("uncontrolled"),
+        ),
+      );
+      expect(uncontrolledWarning).toBeUndefined();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
 });

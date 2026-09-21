@@ -10,6 +10,14 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh }),
   useSearchParams: () => searchParams,
 }));
+// next/image needs width/height for the statically imported png, which vitest
+// resolves to a plain string (the real build attaches dimensions). Render a
+// plain placeholder so the form itself is what's under test.
+vi.mock("next/image", () => ({
+  default: (props: Record<string, unknown>) => (
+    <div data-testid="next-image" {...props} />
+  ),
+}));
 
 beforeEach(() => {
   push.mockClear();

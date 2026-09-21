@@ -4,11 +4,12 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ZapIcon } from "lucide-react";
+import { ZapIcon, CheckIcon, XIcon } from "lucide-react";
 import { getSafeNextPath } from "@/lib/safeNavigation";
 import SocialSignInButtons, {
   socialErrorText,
 } from "@/components/SocialSignInButtons";
+import TypewriterText from "@/components/TypewriterText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,9 +50,20 @@ function SignupFormInner({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const hasMinLength = password.length >= 8;
+  const hasLetter = /[a-zA-Z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const passwordValid = hasMinLength && hasLetter && hasNumber;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!passwordValid) {
+      setError(
+        "Password must be at least 8 characters and include both letters and numbers.",
+      );
+      return;
+    }
     setSubmitting(true);
 
     const response = await fetch("/api/auth/signup", {
@@ -84,7 +96,10 @@ function SignupFormInner({
         alt=""
         priority
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 size-full object-cover object-[center_75%] opacity-50 saturate-125 brightness-110 sm:opacity-60"
+        // Width is capped so ultrawide viewports keep the same composition
+        // as smaller screens (object-cover would otherwise re-crop the art
+        // to fill a much wider, shorter box). Dark edges blend into the page.
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 mx-auto h-[45svh] w-full max-w-[1728px] object-cover object-[center_25%] opacity-40 saturate-125 brightness-110 [mask-image:linear-gradient(to_bottom,black_55%,transparent)] sm:opacity-50"
       />
       <div className="pointer-events-none absolute inset-0 z-[1] bg-background/25" />
 
@@ -97,9 +112,10 @@ function SignupFormInner({
         <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           Run skill-balanced tournaments your club will actually enjoy.
         </h1>
-        <p className="max-w-md font-medium text-foreground">
-          Set up a social tournament your club will talk about in minutes.
-        </p>
+        <TypewriterText
+          className="max-w-md font-medium text-red-500"
+          text="Set up a social tournament your club will talk about in minutes."
+        />
         <p className="max-w-md text-muted-foreground">
           Singles, doubles, and team brackets — seeded automatically, scored
           in real time, with live scoreboards for every match.
@@ -179,6 +195,20 @@ function SignupFormInner({
                   required
                   minLength={8}
                 />
+                {password.length > 0 && (
+                  <ul
+                    className="flex flex-col gap-1 text-xs"
+                    aria-label="Password requirements"
+                    aria-live="polite"
+                  >
+                    <PasswordRequirement met={hasMinLength}>
+                      At least 8 characters
+                    </PasswordRequirement>
+                    <PasswordRequirement met={hasLetter && hasNumber}>
+                      Includes letters and numbers
+                    </PasswordRequirement>
+                  </ul>
+                )}
               </div>
 
               {error && (
@@ -221,5 +251,29 @@ function SignupFormInner({
         </div>
       </div>
     </main>
+  );
+}
+
+function PasswordRequirement({
+  met,
+  children,
+}: {
+  met: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <li
+      data-met={met}
+      className={`flex items-center gap-1.5 ${
+        met ? "text-emerald-400" : "text-muted-foreground"
+      }`}
+    >
+      {met ? (
+        <CheckIcon className="size-3" aria-hidden="true" />
+      ) : (
+        <XIcon className="size-3" aria-hidden="true" />
+      )}
+      {children}
+    </li>
   );
 }

@@ -3,6 +3,7 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
 import EditSkillLevelForm from "../clubs/[clubId]/EditSkillLevelForm";
+import EditProfileForm from "./EditProfileForm";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -41,20 +42,32 @@ export default async function ProfilePage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Card>
-        <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
-          <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 font-heading text-base font-bold text-primary">
-              {initials || "PL"}
+        <Collapsible>
+          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 font-heading text-base font-bold text-primary">
+                  {initials || "PL"}
+                </div>
+                <div>
+                  <span className="eyebrow text-primary">PLAYER PROFILE</span>
+                  <CardTitle as="h1" className="mt-0.5 text-2xl">
+                    {user.name}
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground">{user.email}</p>
+                </div>
+              </div>
+              <CollapsibleTrigger className="w-fit font-mono text-xs text-muted-foreground hover:text-foreground">
+                Edit profile
+              </CollapsibleTrigger>
             </div>
-            <div>
-              <span className="eyebrow text-primary">PLAYER PROFILE</span>
-              <CardTitle as="h1" className="mt-0.5 text-2xl">
-                {user.name}
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">{user.email}</p>
-            </div>
-          </div>
-        </CardHeader>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent className="pt-6">
+              <EditProfileForm name={user.name} email={user.email} />
+            </CardContent>
+          </CollapsibleContent>
+        </Collapsible>
       </Card>
 
       {activeClub && stats && (

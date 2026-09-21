@@ -16,8 +16,23 @@ export class ForbiddenError extends Error {
   }
 }
 
+// Short, human-shareable invite codes (e.g. "5M752D"): uppercase letters and
+// digits, minus the easily-confused 0/O and 1/I/L so a code copied from a
+// chat message or read aloud survives transcription.
+const INVITE_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const INVITE_CODE_LENGTH = 6;
+
+export const INVITE_CODE_PATTERN = new RegExp(
+  `^[${INVITE_CODE_ALPHABET}]{${INVITE_CODE_LENGTH}}$`,
+);
+
 function generateInviteCode(): string {
-  return randomBytes(16).toString("hex").toUpperCase();
+  const bytes = randomBytes(INVITE_CODE_LENGTH);
+  let code = "";
+  for (let i = 0; i < INVITE_CODE_LENGTH; i++) {
+    code += INVITE_CODE_ALPHABET[bytes[i] % INVITE_CODE_ALPHABET.length];
+  }
+  return code;
 }
 
 export async function createClub(input: { userId: string; name: string }) {
@@ -43,11 +58,14 @@ export async function createClub(input: { userId: string; name: string }) {
 }
 
 export async function joinClub(input: { userId: string; inviteCode: string }) {
+  // Codes are uppercase by construction; forgive lowercase input and stray
+  // whitespace from copy-paste so near-misses don't read as unknown clubs.
+  const inviteCode = input.inviteCode.trim().toUpperCase();
   const club = await prisma.club.findUnique({
-    where: { inviteCode: input.inviteCode },
+    where: { inviteCode },
   });
   if (!club || club.deletedAt) {
-    throw new ClubNotFoundError(input.inviteCode);
+    throw new ClubNotFoundError(inviteCode);
   }
 
   // A user holds at most one membership per club (unique constraint).

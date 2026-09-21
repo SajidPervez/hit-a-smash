@@ -6,6 +6,7 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { getClubActivitySummary } from "@/server/activity/activityService";
 import AppNav from "./AppNav";
+import SiteFooter from "@/components/SiteFooter";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -58,7 +59,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         inter.variable,
       )}
     >
-      <body className="min-h-svh">
+      <body className="flex min-h-svh flex-col">
         {user && (
           <AppNav
             activeClubId={activeClub?.id ?? null}
@@ -66,7 +67,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             hasFreshActivity={activitySummary?.hasFreshActivity ?? false}
           />
         )}
-        {children}
+        <div className="flex flex-1 flex-col">{children}</div>
+        <SiteFooter />
       </body>
     </html>
   );

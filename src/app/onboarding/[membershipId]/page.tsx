@@ -71,7 +71,9 @@ export default function OnboardingPage() {
           <form className="flex flex-col gap-5 pt-6" onSubmit={handleSubmit}>
             <RadioGroup
               className="flex flex-col gap-2"
-              value={skillLevel !== null ? String(skillLevel) : undefined}
+              // Always a defined string: starting `undefined` would flip the
+              // group from uncontrolled to controlled on first selection.
+              value={skillLevel === null ? "" : String(skillLevel)}
               onValueChange={(value) => setSkillLevel(Number(value))}
             >
               {SKILL_LEVELS.map((level) => (

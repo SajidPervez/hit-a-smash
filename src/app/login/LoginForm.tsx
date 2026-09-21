@@ -9,6 +9,7 @@ import { getSafeNextPath } from "@/lib/safeNavigation";
 import SocialSignInButtons, {
   socialErrorText,
 } from "@/components/SocialSignInButtons";
+import TypewriterText from "@/components/TypewriterText";
 
 async function getLoginError(response: Response): Promise<string> {
   try {
@@ -101,7 +102,10 @@ function LoginFormInner({
         alt=""
         priority
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 size-full object-cover object-[center_75%] opacity-50 saturate-125 brightness-110 sm:opacity-60"
+        // Width is capped so ultrawide viewports keep the same composition
+        // as smaller screens (object-cover would otherwise re-crop the art
+        // to fill a much wider, shorter box). Dark edges blend into the page.
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 mx-auto h-[45svh] w-full max-w-[1728px] object-cover object-[center_25%] opacity-40 saturate-125 brightness-110 [mask-image:linear-gradient(to_bottom,black_55%,transparent)] sm:opacity-50"
       />
       <div className="pointer-events-none absolute inset-0 z-[1] bg-background/25" />
 
@@ -114,9 +118,10 @@ function LoginFormInner({
         <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           Run skill-balanced tournaments your club will actually enjoy.
         </h1>
-        <p className="max-w-md font-medium text-foreground">
-          Set up a social tournament your club will talk about in minutes.
-        </p>
+        <TypewriterText
+          className="max-w-md font-medium text-red-500"
+          text="Set up a social tournament your club will talk about in minutes."
+        />
         <p className="max-w-md text-muted-foreground">
           Singles, doubles, and team brackets — seeded automatically, scored
           in real time, with live scoreboards for every match.

@@ -59,6 +59,23 @@ describe("POST /api/auth/signup", () => {
 
     expect(response.status).toBe(400);
   });
+
+  it("returns 400 for a password without a number and stores nothing", async () => {
+    const response = await POST(
+      signupRequest({
+        email: "letters-only@example.com",
+        password: "abcdefgh",
+        name: "Letters Only",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(
+      await prisma.user.findUnique({
+        where: { email: "letters-only@example.com" },
+      }),
+    ).toBeNull();
+  });
   it("returns 429 after the email window is exhausted without mutating state", async () => {
     const payload = {
       email: "limited-signup@example.com",

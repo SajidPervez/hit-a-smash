@@ -8,9 +8,18 @@ import {
   getRequestIp,
 } from "@/server/auth/authAttemptLimiter";
 
+// Password strength floor: at least 8 characters with both letters and
+// numbers. Symbols/spaces stay allowed — the requirement is a minimum mix,
+// not a restricted charset.
+const passwordSchema = z
+  .string()
+  .min(8)
+  .regex(/[a-zA-Z]/, "Password must include at least one letter")
+  .regex(/[0-9]/, "Password must include at least one number");
+
 const signupSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  password: passwordSchema,
   name: z.string().min(1),
 });
 

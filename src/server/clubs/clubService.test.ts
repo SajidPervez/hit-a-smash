@@ -7,6 +7,7 @@ import {
   deleteClub,
   ClubNotFoundError,
   ForbiddenError,
+  INVITE_CODE_PATTERN,
 } from "./clubService";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { signUp } from "@/server/auth/authService";
@@ -28,10 +29,29 @@ describe("createClub", () => {
     });
 
     expect(club.name).toBe("Smashville Badminton");
-    expect(club.inviteCode).toMatch(/^[A-F0-9]{32}$/);
+    expect(club.inviteCode).toMatch(INVITE_CODE_PATTERN);
     expect(membership.role).toBe("ADMIN");
     expect(membership.userId).toBe(owner.id);
     expect(membership.clubId).toBe(club.id);
+  });
+
+  it("generates distinct invite codes for different clubs", async () => {
+    const owner = await signUp({
+      email: "owner-codes@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+
+    const { club: clubA } = await createClub({
+      userId: owner.id,
+      name: "Club A",
+    });
+    const { club: clubB } = await createClub({
+      userId: owner.id,
+      name: "Club B",
+    });
+
+    expect(clubA.inviteCode).not.toBe(clubB.inviteCode);
   });
 });
 
@@ -71,6 +91,28 @@ describe("joinClub", () => {
     await expect(
       joinClub({ userId: joiner.id, inviteCode: "NOTREAL" }),
     ).rejects.toThrow(ClubNotFoundError);
+  });
+
+  it("joins with a lowercase or padded invite code", async () => {
+    const owner = await signUp({
+      email: "owner-case@example.com",
+      password: "password123",
+      name: "Owner",
+    });
+    const { club } = await createClub({ userId: owner.id, name: "Club Case" });
+
+    const joiner = await signUp({
+      email: "joiner-case@example.com",
+      password: "password123",
+      name: "Joiner",
+    });
+
+    const membership = await joinClub({
+      userId: joiner.id,
+      inviteCode: `  ${club.inviteCode.toLowerCase()}  `,
+    });
+
+    expect(membership.clubId).toBe(club.id);
   });
 
   it("returns the existing membership when the user joins twice", async () => {

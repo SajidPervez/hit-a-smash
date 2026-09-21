@@ -78,6 +78,10 @@ export default function JoinClubForm() {
                 onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                 className="h-11 text-center font-mono text-lg font-semibold tracking-[0.2em] uppercase"
                 placeholder="5M752D"
+                autoCapitalize="characters"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 required
               />
             </div>

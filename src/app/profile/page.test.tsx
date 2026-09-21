@@ -95,4 +95,36 @@ describe("ProfilePage", () => {
 
     expect(screen.queryByText("Update skill level")).not.toBeInTheDocument();
   });
+
+  it("opens a profile editor prefilled with the current name and email", async () => {
+    render(await ProfilePage());
+    const user = userEvent.setup();
+
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("Edit profile"));
+
+    expect(screen.getByLabelText("Name")).toHaveValue("Ana");
+    expect(screen.getByLabelText("Email")).toHaveValue("ana@example.com");
+  });
+
+  it("saves profile edits through the user profile API", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ user: { name: "Ana Lee" } }),
+    });
+    render(await ProfilePage());
+    const user = userEvent.setup();
+
+    await user.click(screen.getByText("Edit profile"));
+    await user.clear(screen.getByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "Ana Lee");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/user/profile",
+      expect.objectContaining({ method: "PATCH" }),
+    );
+    expect(mocks.refresh).toHaveBeenCalled();
+  });
 });
