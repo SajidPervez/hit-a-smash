@@ -56,7 +56,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
       <Card>
         <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
           <span className="eyebrow text-primary">PLAYER SETUP</span>

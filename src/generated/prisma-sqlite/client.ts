@@ -108,7 +108,7 @@ export type MatchPoint = Prisma.MatchPointModel
 export type ActivityEvent = Prisma.ActivityEventModel
 /**
  * Model ActivityFeedState
- *
+ * 
  */
 export type ActivityFeedState = Prisma.ActivityFeedStateModel
 /**
