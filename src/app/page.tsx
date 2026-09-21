@@ -144,6 +144,20 @@ export default async function Home() {
         </CardContent>
       </Card>
 
+      <ActivityHomeSummary
+        clubId={activeClub.id}
+        summary={activitySummary}
+      />
+
+      <LeaderboardPreview
+        clubName={activeClub.name}
+        rowsByFormat={{
+          SINGLES: singles.filter((row) => row.wins + row.losses > 0),
+          DOUBLES: doubles.filter((row) => row.wins + row.losses > 0),
+          TEAM: team.filter((row) => row.wins + row.losses > 0),
+        }}
+      />
+
       <Card>
         <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
           <span className="eyebrow">MATCH CENTER</span>
@@ -199,20 +213,6 @@ export default async function Home() {
           </Link>
         </CardContent>
       </Card>
-
-      <ActivityHomeSummary
-        clubId={activeClub.id}
-        summary={activitySummary}
-      />
-
-      <LeaderboardPreview
-        clubName={activeClub.name}
-        rowsByFormat={{
-          SINGLES: singles.filter((row) => row.wins + row.losses > 0),
-          DOUBLES: doubles.filter((row) => row.wins + row.losses > 0),
-          TEAM: team.filter((row) => row.wins + row.losses > 0),
-        }}
-      />
 
       <Card>
         <CardHeader>

@@ -7,12 +7,14 @@ const mocks = vi.hoisted(() => ({
   listClubsForUser: vi.fn(),
   listTournamentsForClub: vi.fn(),
   getClubLeaderboard: vi.fn(),
+  getClubActivitySummary: vi.fn(),
 }));
 const {
   getCurrentUserFromCookies,
   listClubsForUser,
   listTournamentsForClub,
   getClubLeaderboard,
+  getClubActivitySummary,
 } = mocks;
 
 vi.mock("@/server/auth/serverSession", () => ({
@@ -26,6 +28,9 @@ vi.mock("@/server/tournaments/tournamentService", () => ({
 }));
 vi.mock("@/server/leaderboard/leaderboardService", () => ({
   getClubLeaderboard: mocks.getClubLeaderboard,
+}));
+vi.mock("@/server/activity/activityService", () => ({
+  getClubActivitySummary: mocks.getClubActivitySummary,
 }));
 vi.mock("./login/LoginForm", () => ({ default: () => <div>Login</div> }));
 describe("Home dashboard", () => {
@@ -44,6 +49,13 @@ describe("Home dashboard", () => {
     ]);
     listTournamentsForClub.mockResolvedValue([]);
     getClubLeaderboard.mockResolvedValue([]);
+    getClubActivitySummary.mockResolvedValue({
+      hasFreshActivity: false,
+      newCount: 0,
+      matchResults: 0,
+      tournamentUpdates: 0,
+      milestones: 0,
+    });
   });
 
   it("shows explicit empty states for a club without activity", async () => {
@@ -51,6 +63,29 @@ describe("Home dashboard", () => {
 
     expect(screen.getByText("No doubles records yet")).toBeInTheDocument();
     expect(screen.getByText("No tournaments yet")).toBeInTheDocument();
+  });
+
+  it("orders activity and leaderboard ahead of the match center", async () => {
+    const { container } = render(await Home());
+
+    const sections = [
+      "CLUB ACTIVITY",
+      "ALL-TIME",
+      "MATCH CENTER",
+    ].map((label) =>
+      Array.from(container.querySelectorAll("span")).find(
+        (el) =>
+          el.textContent === label || el.textContent?.startsWith(label),
+      ),
+    );
+    expect(sections.every(Boolean)).toBe(true);
+
+    for (let i = 0; i < sections.length - 1; i++) {
+      expect(
+        sections[i]!.compareDocumentPosition(sections[i + 1]!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 
   it("shows the top ten doubles records and links to tournaments", async () => {
