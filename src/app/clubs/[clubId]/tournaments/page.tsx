@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import LiveBadge from "@/components/LiveBadge";
+import CopyButton from "@/components/CopyButton";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -85,9 +86,23 @@ export default async function ClubTournamentsPage({
                 </Button>
               ) : myMembership.status === "ACTIVE" &&
                 myMembership.role === "ADMIN" ? (
-                <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
-                  {activeCount}/{MIN_ACTIVE_MEMBERS} active members needed
-                </span>
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                    {activeCount}/{MIN_ACTIVE_MEMBERS} active members needed
+                  </span>
+                  <p className="text-xs text-muted-foreground">
+                    Invite{" "}
+                    {MIN_ACTIVE_MEMBERS - activeCount} more{" "}
+                    {MIN_ACTIVE_MEMBERS - activeCount === 1 ? "player" : "players"}{" "}
+                    to unlock tournament creation.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <code className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-sm font-bold tracking-[0.15em] text-primary">
+                      {club.inviteCode}
+                    </code>
+                    <CopyButton value={club.inviteCode} label="Code" />
+                  </div>
+                </div>
               ) : null}
             </div>
           </CardHeader>
@@ -101,7 +116,9 @@ export default async function ClubTournamentsPage({
               </p>
               {canCreate
                 ? "Kick off your first tournament with the button above."
-                : "Tournaments will appear here once an admin creates one."}
+                : myMembership.role === "ADMIN"
+                  ? "Share the invite code above — once 4 members have completed onboarding, you can create your first tournament."
+                  : "Tournaments will appear here once an admin creates one."}
             </CardContent>
           </Card>
         ) : (() => {

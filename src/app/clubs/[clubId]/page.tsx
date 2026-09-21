@@ -10,6 +10,7 @@ import RemoveMemberButton from "./RemoveMemberButton";
 import LeaveClubButton from "./LeaveClubButton";
 import EditSkillLevelForm from "./EditSkillLevelForm";
 import RegenerateInviteCodeButton from "./RegenerateInviteCodeButton";
+import CopyButton from "@/components/CopyButton";
 import DeleteClubButton from "./DeleteClubButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,7 @@ export default async function ClubDashboardPage({
                 <code className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-sm font-bold tracking-[0.15em] text-primary">
                   {club.inviteCode}
                 </code>
+                <CopyButton value={club.inviteCode} label="Code" />
                 <RegenerateInviteCodeButton clubId={club.id} />
               </div>
             )}
