@@ -4,17 +4,19 @@ import userEvent from "@testing-library/user-event";
 import AppNav from "./AppNav";
 
 const push = vi.fn();
+const refresh = vi.fn();
 let pathname = "/";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, refresh }),
 }));
 
 describe("AppNav", () => {
   beforeEach(() => {
     pathname = "/";
     push.mockClear();
+    refresh.mockClear();
     vi.stubGlobal("fetch", vi.fn());
   });
 
@@ -58,7 +60,9 @@ describe("AppNav", () => {
 
     render(<AppNav activeClubId="club-1" />);
     await user.click(screen.getByRole("button", { name: "Account menu" }));
-    await user.click(screen.getByText("Log out"));
+    // The dropdown mounts asynchronously — wait for the item instead of
+    // racing the menu's open animation.
+    await user.click(await screen.findByText("Log out"));
 
     expect(fetchMock).toHaveBeenCalledWith("/api/auth/logout", {
       method: "POST",

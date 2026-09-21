@@ -34,3 +34,32 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Email notifications (Resend)
+
+New signups and in-app feedback submissions are emailed to **owner@example.com**
+through the [Resend](https://resend.com) HTTP API — no SDK involved. Set these
+env vars on Vercel (they are optional locally; when missing, emails are skipped
+silently and nothing else changes):
+
+| Variable         | Purpose                                                        |
+| ---------------- | -------------------------------------------------------------- |
+| `RESEND_API_KEY` | Resend API key (`re_...`).                                     |
+| `MAIL_FROM`      | Verified sender, e.g. `Rally Club <noreply@yourdomain.com>`.   |
+| `NOTIFY_EMAIL`   | Optional recipient override; defaults to `owner@example.com`. |
+
+Feedback submissions are also persisted in the `Feedback` table (with an
+optional page snapshot) for later lookup.
+
+## Database migrations
+
+`prisma/migrations` holds the Postgres migrations used by the deployed
+database (Neon). After adding a migration, apply it before deploying:
+
+```bash
+npx prisma migrate deploy
+```
+
+Local SQLite development (`DATABASE_URL=file:./dev.db`) uses
+`prisma/schema.sqlite.prisma` and is kept in sync with `npm run db:sqlite:push`.
+Keep the two schemas aligned when adding models.

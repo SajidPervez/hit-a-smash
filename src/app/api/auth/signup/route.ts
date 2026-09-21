@@ -7,6 +7,10 @@ import {
   consumeAuthAttempt,
   getRequestIp,
 } from "@/server/auth/authAttemptLimiter";
+import {
+  notifyInBackground,
+  sendSignupNotification,
+} from "@/server/email/emailService";
 
 // Password strength floor: at least 8 characters with both letters and
 // numbers. Symbols/spaces stay allowed — the requirement is a minimum mix,
@@ -45,6 +49,13 @@ export async function POST(request: Request) {
 
   try {
     const user = await signUp(parsed.data);
+
+    // Best-effort owner notification — scheduled after the response so the
+    // signup is never delayed (or failed) by the email.
+    notifyInBackground(() =>
+      sendSignupNotification({ name: user.name, email: user.email }),
+    );
+
     const { token, expiresAt } = await createSession(user.id);
 
     const response = NextResponse.json({ user }, { status: 201 });

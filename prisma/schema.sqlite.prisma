@@ -24,6 +24,7 @@ model User {
 
   memberships Membership[]
   sessions    Session[]
+  feedback    Feedback[]
 }
 
 model Session {
@@ -213,5 +214,22 @@ model ActivityReaction {
 
   @@unique([activityId, membershipId])
   @@index([activityId])
+}
+
+// SQLite stores the enum-backed type field as a string because Prisma SQLite
+// has no enum type.
+model Feedback {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  userEmail  String?
+  type       String
+  message    String
+  pageUrl    String?
+  userAgent  String?
+  screenshot String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }
 

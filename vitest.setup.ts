@@ -3,6 +3,7 @@ import { beforeEach } from "vitest";
 import { prisma } from "@/lib/prisma";
 
 beforeEach(async () => {
+  await prisma.feedback.deleteMany();
   await prisma.authAttemptWindow.deleteMany();
   await prisma.session.deleteMany();
   await prisma.matchPoint.deleteMany();

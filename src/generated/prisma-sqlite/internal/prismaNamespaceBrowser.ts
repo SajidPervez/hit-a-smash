@@ -65,7 +65,8 @@ export const ModelName = {
   MatchPoint: 'MatchPoint',
   ActivityEvent: 'ActivityEvent',
   ActivityFeedState: 'ActivityFeedState',
-  ActivityReaction: 'ActivityReaction'
+  ActivityReaction: 'ActivityReaction',
+  Feedback: 'Feedback'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -264,6 +265,21 @@ export const ActivityReactionScalarFieldEnum = {
 } as const
 
 export type ActivityReactionScalarFieldEnum = (typeof ActivityReactionScalarFieldEnum)[keyof typeof ActivityReactionScalarFieldEnum]
+
+
+export const FeedbackScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  userEmail: 'userEmail',
+  type: 'type',
+  message: 'message',
+  pageUrl: 'pageUrl',
+  userAgent: 'userAgent',
+  screenshot: 'screenshot',
+  createdAt: 'createdAt'
+} as const
+
+export type FeedbackScalarFieldEnum = (typeof FeedbackScalarFieldEnum)[keyof typeof FeedbackScalarFieldEnum]
 
 
 export const SortOrder = {

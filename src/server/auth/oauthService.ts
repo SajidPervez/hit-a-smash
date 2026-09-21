@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import type { PublicUser } from "@/server/auth/authService";
+import {
+  notifyInBackground,
+  sendSignupNotification,
+} from "@/server/email/emailService";
 
 /**
  * Social sign-in (Google / Facebook OAuth 2.0).
@@ -219,6 +223,12 @@ export async function findOrCreateOAuthUser(
       passwordHash: null,
     },
   });
+
+  // First-time social sign-in creates an account — notify the site owner
+  // the same way a password signup does (best-effort, after the response).
+  notifyInBackground(() =>
+    sendSignupNotification({ name: user.name, email: user.email }),
+  );
 
   return {
     id: user.id,

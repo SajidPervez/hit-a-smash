@@ -23,6 +23,7 @@ model User {
 
   memberships Membership[]
   sessions    Session[]
+  feedback    Feedback[]
 }
 
 model Session {
@@ -282,4 +283,31 @@ model ActivityReaction {
 
   @@unique([activityId, membershipId])
   @@index([activityId])
+}
+
+enum FeedbackType {
+  BUG
+  FEATURE
+  OTHER
+}
+
+/**
+ * A bug report or feature request submitted through the in-app feedback
+ * form. `screenshot` holds a JPEG data URL of the page captured when the
+ * form was opened; it's optional so submissions still land when the
+ * capture fails. Kept for later lookup and emailed to the site owner.
+ */
+model Feedback {
+  id         String       @id @default(cuid())
+  userId     String?
+  user       User?        @relation(fields: [userId], references: [id])
+  userEmail  String?
+  type       FeedbackType
+  message    String
+  pageUrl    String?
+  userAgent  String?
+  screenshot String?
+  createdAt  DateTime     @default(now())
+
+  @@index([createdAt])
 }

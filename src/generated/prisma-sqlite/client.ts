@@ -116,3 +116,8 @@ export type ActivityFeedState = Prisma.ActivityFeedStateModel
  * 
  */
 export type ActivityReaction = Prisma.ActivityReactionModel
+/**
+ * Model Feedback
+ * 
+ */
+export type Feedback = Prisma.FeedbackModel

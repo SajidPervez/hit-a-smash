@@ -64,6 +64,9 @@ export async function GET(
     const user = await findOrCreateOAuthUser(profile);
     userId = user.id;
   } catch (err) {
+    // Surface the real cause in the server logs — the UI only gets a
+    // generic message for anything that isn't an OAuthProfileError.
+    console.error(`[oauth:${provider}] sign-in failed:`, err);
     const message =
       err instanceof Error && err.name === "OAuthProfileError"
         ? err.message

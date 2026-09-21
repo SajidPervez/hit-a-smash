@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           />
         )}
         <div className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter />
+        <SiteFooter userEmail={user?.email ?? null} />
       </body>
     </html>
   );
