@@ -253,11 +253,22 @@ model ActivityEvent {
   metadata      Json?
   dedupeKey     String       @unique
 
-  createdAt     DateTime     @default(now())
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @default(now()) @updatedAt
+  lastMeaningfulUpdateAt DateTime?
 
   reactions     ActivityReaction[]
 
   @@index([clubId, createdAt])
+}
+
+/// A single club-member cursor for activity freshness. Keeping one timestamp
+/// avoids creating an unread row for every event a member can see.
+model ActivityFeedState {
+  id           String   @id @default(cuid())
+  membershipId String   @unique
+  lastSeenAt   DateTime?
+  updatedAt    DateTime @updatedAt
 }
 
 model ActivityReaction {

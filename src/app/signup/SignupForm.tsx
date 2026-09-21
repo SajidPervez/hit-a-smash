@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { ZapIcon } from "lucide-react";
 import { getSafeNextPath } from "@/lib/safeNavigation";
 import SocialSignInButtons, {
@@ -17,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import homeBackground from "../../../images/home-bg.png";
 
 export default function SignupForm({
   social = { google: false, facebook: false },
@@ -76,15 +78,28 @@ function SignupFormInner({
     : "/login";
 
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-6xl flex-col justify-center gap-10 px-4 py-10 sm:px-6">
-      <div className="flex flex-col gap-5">
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-[0.14em] text-primary">
-          <ZapIcon className="size-3.5" />
-          HIT-A-SMASH
-        </span>
+    <main className="relative isolate min-h-[calc(100svh-3.5rem)] w-full overflow-hidden">
+      <Image
+        src={homeBackground}
+        alt=""
+        priority
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 size-full object-cover object-[center_75%] opacity-50 saturate-125 brightness-110 sm:opacity-60"
+      />
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-background/25" />
+
+      <div className="relative z-10 mx-auto grid min-h-[calc(100svh-3.5rem)] w-full max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16">
+        <div className="flex flex-col gap-5">
+        <div className="inline-flex items-center gap-2 font-brand text-4xl leading-none tracking-[0.04em] text-primary sm:text-5xl">
+          <ZapIcon className="size-7 sm:size-8" />
+          RALLY CLUB
+        </div>
         <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           Run skill-balanced tournaments your club will actually enjoy.
         </h1>
+        <p className="max-w-md font-medium text-foreground">
+          Set up a social tournament your club will talk about in minutes.
+        </p>
         <p className="max-w-md text-muted-foreground">
           Singles, doubles, and team brackets — seeded automatically, scored
           in real time, with live scoreboards for every match.
@@ -92,21 +107,21 @@ function SignupFormInner({
         <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
           <li className="flex items-center gap-2.5">
             <span className="size-1.5 rounded-full bg-primary" />
-            Snake-draft pairing by skill level
+            Fair, skill-balanced brackets for every player
           </li>
           <li className="flex items-center gap-2.5">
             <span className="size-1.5 rounded-full bg-primary" />
-            Round-robin groups feeding a seeded knockout
+            Live results, reactions, and club moments in one place
           </li>
           <li className="flex items-center gap-2.5">
             <span className="size-1.5 rounded-full bg-primary" />
-            Point-by-point live scoring
+            Milestones and highlights your club can celebrate
           </li>
         </ul>
       </div>
 
-      <div className="flex justify-center">
-        <Card className="w-full max-w-[420px]">
+        <div className="flex justify-center">
+          <Card className="w-full max-w-[420px]">
           <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
             <span className="eyebrow text-primary">NEW PLAYER</span>
             <CardTitle as="h2" className="text-2xl">
@@ -202,7 +217,8 @@ function SignupFormInner({
               </Link>
             </p>
           </CardContent>
-        </Card>
+          </Card>
+        </div>
       </div>
     </main>
   );

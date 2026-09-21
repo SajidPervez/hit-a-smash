@@ -27,11 +27,13 @@ export async function GET(
     const cursor = requestUrl.searchParams.get("cursor");
     const limitRaw = requestUrl.searchParams.get("limit");
     const limit = limitRaw ? Number(limitRaw) : undefined;
+    const freshOnly = requestUrl.searchParams.get("freshOnly") === "true";
 
     const page = await getClubActivity(clubId, {
       viewerMembershipId: membershipId,
       cursor,
       limit,
+      freshOnly,
     });
     return NextResponse.json(page, { status: 200 });
   } catch (err) {

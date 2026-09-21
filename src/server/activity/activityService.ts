@@ -17,6 +17,7 @@ import { roundLabel } from "@/lib/rounds";
  */
 
 type Badge = { type: string; label: string };
+export type ActivityFreshness = "NEW" | "UPDATED" | "SEEN";
 
 const MATCH_COUNT_MILESTONES = [1, 10, 25, 50];
 const WIN_STREAK_MILESTONES = [3, 5];
@@ -47,12 +48,17 @@ async function upsertEvent(
   if (existing) {
     // Corrections update the existing card (reactions stay attached) but the
     // displayed time keeps representing when the activity was first recorded.
-    await db.activityEvent.update({
-      where: { id: existing.id },
-      data: {
-        metadata: input.metadata ?? undefined,
-      },
-    });
+    // Reaction changes never call this path, so they cannot make a card fresh.
+    const nextMetadata = input.metadata ?? null;
+    if (JSON.stringify(existing.metadata) !== JSON.stringify(nextMetadata)) {
+      await db.activityEvent.update({
+        where: { id: existing.id },
+        data: {
+          metadata: input.metadata ?? undefined,
+          lastMeaningfulUpdateAt: new Date(),
+        },
+      });
+    }
     return existing;
   }
   return db.activityEvent.create({
@@ -606,6 +612,8 @@ export type ActivityFeedItem = {
   id: string;
   type: string;
   createdAt: Date;
+  lastMeaningfulUpdateAt: Date | null;
+  freshness: ActivityFreshness;
   match?: {
     id: string;
     stage: string | null;
@@ -628,6 +636,76 @@ export type ActivityPage = {
   items: ActivityFeedItem[];
   nextCursor: string | null;
 };
+
+export type ActivitySummary = {
+  newCount: number;
+  matchResults: number;
+  tournamentUpdates: number;
+  milestones: number;
+  hasFreshActivity: boolean;
+};
+
+function freshActivityWhere(lastSeenAt: Date | null): Prisma.ActivityEventWhereInput {
+  if (!lastSeenAt) return {};
+  return {
+    OR: [
+      { createdAt: { gt: lastSeenAt } },
+      { lastMeaningfulUpdateAt: { gt: lastSeenAt } },
+    ],
+  };
+}
+
+function freshnessFor(
+  event: { createdAt: Date; lastMeaningfulUpdateAt: Date | null },
+  lastSeenAt: Date | null,
+): ActivityFreshness {
+  if (!lastSeenAt || event.createdAt > lastSeenAt) return "NEW";
+  if (event.lastMeaningfulUpdateAt && event.lastMeaningfulUpdateAt > lastSeenAt) {
+    return "UPDATED";
+  }
+  return "SEEN";
+}
+
+export async function getActivityFeedState(membershipId: string) {
+  return prisma.activityFeedState.findUnique({ where: { membershipId } });
+}
+
+export async function markClubActivitySeen(membershipId: string) {
+  const now = new Date();
+  return prisma.activityFeedState.upsert({
+    where: { membershipId },
+    create: { membershipId, lastSeenAt: now },
+    update: { lastSeenAt: now },
+  });
+}
+
+export async function getClubActivitySummary(
+  clubId: string,
+  membershipId: string,
+): Promise<ActivitySummary> {
+  const state = await getActivityFeedState(membershipId);
+  const freshEvents = await prisma.activityEvent.findMany({
+    where: { clubId, ...freshActivityWhere(state?.lastSeenAt ?? null) },
+    select: { type: true },
+  });
+  const count = (types: ActivityType[]) =>
+    freshEvents.filter((event) => types.includes(event.type)).length;
+
+  return {
+    newCount: freshEvents.length,
+    matchResults: count([ActivityType.MATCH_COMPLETED]),
+    tournamentUpdates: count([
+      ActivityType.TOURNAMENT_STARTED,
+      ActivityType.KNOCKOUT_STARTED,
+      ActivityType.TOURNAMENT_COMPLETED,
+    ]),
+    milestones: count([
+      ActivityType.PLAYER_MILESTONE,
+      ActivityType.PARTNERSHIP_MILESTONE,
+    ]),
+    hasFreshActivity: freshEvents.length > 0,
+  };
+}
 
 /**
  * Rebuilds all activity events for a club from existing saved data:
@@ -725,15 +803,23 @@ export async function getClubActivity(
     viewerMembershipId: string | null;
     cursor?: string | null;
     limit?: number;
+    freshOnly?: boolean;
   },
 ): Promise<ActivityPage> {
   const limit = Math.min(Math.max(input.limit ?? 20, 1), 50);
   const cursorTime = input.cursor ? new Date(input.cursor.split("~")[0]) : null;
   const cursorId = input.cursor ? input.cursor.split("~")[1] : null;
+  const state = input.viewerMembershipId
+    ? await getActivityFeedState(input.viewerMembershipId)
+    : null;
+  const lastSeenAt = state?.lastSeenAt ?? null;
 
   const events = await prisma.activityEvent.findMany({
     where: {
       clubId,
+      ...(input.freshOnly && lastSeenAt
+        ? { AND: [freshActivityWhere(lastSeenAt)] }
+        : {}),
       ...(cursorTime && cursorId
         ? {
             OR: [
@@ -840,6 +926,8 @@ export async function getClubActivity(
       id: event.id,
       type: event.type,
       createdAt: event.createdAt,
+      lastMeaningfulUpdateAt: event.lastMeaningfulUpdateAt,
+      freshness: freshnessFor(event, lastSeenAt),
       match,
       tournament: tournamentRow
         ? {
@@ -916,6 +1004,19 @@ export async function toggleActivityReaction(input: {
     });
   }
   return { myReaction: input.type };
+}
+
+export async function removeActivityReaction(input: {
+  activityId: string;
+  membershipId: string;
+}): Promise<{ myReaction: null }> {
+  await prisma.activityReaction.deleteMany({
+    where: {
+      activityId: input.activityId,
+      membershipId: input.membershipId,
+    },
+  });
+  return { myReaction: null };
 }
 
 export async function getViewerMembershipId(

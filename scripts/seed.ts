@@ -11,7 +11,11 @@ import { signUp } from "../src/server/auth/authService";
 import { createClub } from "../src/server/clubs/clubService";
 import { submitSkillLevel } from "../src/server/onboarding/onboardingService";
 import { enrollMember } from "../src/server/tournaments/enrollmentService";
-import { createTournament } from "../src/server/tournaments/tournamentService";
+import {
+  createTournament,
+  finalizeTournament,
+} from "../src/server/tournaments/tournamentService";
+import { recordMatchResult } from "../src/server/tournaments/matchService";
 
 const PASSWORD = "password123";
 
@@ -168,7 +172,7 @@ async function ensureTournament(input: {
   clubId: string;
   requestedByUserId: string;
   title: string;
-  format: "DOUBLES" | "TEAM";
+  format: "SINGLES" | "DOUBLES" | "TEAM";
   teamSize?: number;
 }) {
   const existing = await prisma.tournament.findFirst({
@@ -222,6 +226,58 @@ async function forceEnrollAll(input: {
         data: { enrolledByAdmin: true },
       });
     }
+  }
+}
+
+/**
+ * Gives the social activity surfaces meaningful data immediately after a
+ * local seed, while leaving the larger QA tournaments open for manual flows.
+ */
+async function ensureActivityShowcase(input: {
+  clubId: string;
+  adminUserId: string;
+  memberships: Array<{ id: string }>;
+}) {
+  const tournament = await ensureTournament({
+    clubId: input.clubId,
+    requestedByUserId: input.adminUserId,
+    title: "Activity Feed Showcase",
+    format: "SINGLES",
+  });
+
+  await forceEnrollAll({
+    tournamentId: tournament.id,
+    adminUserId: input.adminUserId,
+    memberships: input.memberships.slice(0, 4),
+  });
+
+  if (tournament.status === "ENROLLING") {
+    await finalizeTournament({
+      tournamentId: tournament.id,
+      requestedByUserId: input.adminUserId,
+    });
+  }
+
+  // Complete the two semi-finals and final. Re-running the seed is safe:
+  // already-decided matches are skipped and a completed tournament is left
+  // unchanged.
+  while (true) {
+    const match = await prisma.match.findFirst({
+      where: {
+        tournamentId: tournament.id,
+        winnerId: null,
+        entrantBId: { not: null },
+      },
+      orderBy: [{ round: "asc" }, { id: "asc" }],
+    });
+    if (!match) break;
+
+    await recordMatchResult({
+      matchId: match.id,
+      userId: input.adminUserId,
+      scoreA: 21,
+      scoreB: 15,
+    });
   }
 }
 
@@ -290,6 +346,12 @@ async function main() {
     memberships: riverside.members.map(({ membership }) => membership),
   });
 
+  await ensureActivityShowcase({
+    clubId: smashville.club.id,
+    adminUserId: smashville.admin.id,
+    memberships: smashville.members.map(({ membership }) => membership),
+  });
+
   console.log("Done.\n");
   console.log(`All accounts use password: ${PASSWORD}`);
   console.log(
@@ -297,6 +359,9 @@ async function main() {
   );
   console.log(
     `Bayview Smashers: ${riverside.members.length} members, 8 doubles + 9 team enrollments`,
+  );
+  console.log(
+    "Activity Feed Showcase: completed singles bracket with match and tournament activity.",
   );
   console.log("Tournaments remain ENROLLING for manual pairing/finalization QA.");
 }

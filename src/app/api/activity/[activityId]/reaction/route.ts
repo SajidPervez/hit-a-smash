@@ -5,6 +5,7 @@ import { requireUser, UnauthorizedError } from "@/server/auth/requestAuth";
 import {
   getViewerMembershipId,
   toggleActivityReaction,
+  removeActivityReaction,
   ActivityNotFoundError,
 } from "@/server/activity/activityService";
 
@@ -60,5 +61,37 @@ export async function POST(
       return NextResponse.json({ error: err.message }, { status: 404 });
     }
     throw err;
+  }
+}
+
+/** Explicit remove endpoint for clients that do not use the toggle gesture. */
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ activityId: string }> },
+) {
+  try {
+    const user = await requireUser(request);
+    const { activityId } = await params;
+    const activity = await prisma.activityEvent.findUnique({
+      where: { id: activityId },
+      select: { clubId: true },
+    });
+    if (!activity) {
+      return NextResponse.json({ error: "Activity not found" }, { status: 404 });
+    }
+    const membershipId = await getViewerMembershipId(user.id, activity.clubId);
+    if (!membershipId) {
+      return NextResponse.json(
+        { error: "Only members of this club can react" },
+        { status: 403 },
+      );
+    }
+    await removeActivityReaction({ activityId, membershipId });
+    return new NextResponse(null, { status: 204 });
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
+    throw error;
   }
 }

@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Bungee, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import "./globals.css";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
+import { getClubActivitySummary } from "@/server/activity/activityService";
 import AppNav from "./AppNav";
 import { cn } from "@/lib/utils";
 
@@ -14,13 +15,19 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-display",
 });
 
+const bungee = Bungee({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-wordmark",
+});
+
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 });
 export const metadata: Metadata = {
-  title: "Hit-a-Smash",
-  description: "Badminton club tournaments with skill-balanced pairing",
+  title: "Rally Club",
+  description: "Social badminton tournaments with skill-balanced pairing",
 };
 
 export const viewport: Viewport = {
@@ -34,6 +41,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const activeClub = user
     ? (clubs.find((c) => c.id === user.activeClubId) ?? clubs[0] ?? null)
     : null;
+  const activitySummary = activeClub
+    ? await getClubActivitySummary(activeClub.id, activeClub.membershipId)
+    : null;
 
   return (
     <html
@@ -43,6 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         "antialiased",
         jetbrainsMono.variable,
         spaceGrotesk.variable,
+        bungee.variable,
         "font-sans",
         inter.variable,
       )}
@@ -52,6 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <AppNav
             activeClubId={activeClub?.id ?? null}
             clubs={clubs.map((c) => ({ id: c.id, name: c.name }))}
+            hasFreshActivity={activitySummary?.hasFreshActivity ?? false}
           />
         )}
         {children}

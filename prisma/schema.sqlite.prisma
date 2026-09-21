@@ -186,11 +186,20 @@ model ActivityEvent {
   metadata      Json?
   dedupeKey     String       @unique
 
-  createdAt     DateTime     @default(now())
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @default(now()) @updatedAt
+  lastMeaningfulUpdateAt DateTime?
 
   reactions     ActivityReaction[]
 
   @@index([clubId, createdAt])
+}
+
+model ActivityFeedState {
+  id           String   @id @default(cuid())
+  membershipId String   @unique
+  lastSeenAt   DateTime?
+  updatedAt    DateTime @updatedAt
 }
 
 model ActivityReaction {

@@ -25,9 +25,11 @@ import {
 export default function AppNav({
   activeClubId = null,
   clubs = [],
+  hasFreshActivity = false,
 }: {
   activeClubId: string | null;
   clubs?: { id: string; name: string }[];
+  hasFreshActivity?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -93,10 +95,10 @@ export default function AppNav({
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
         <span
           aria-hidden="true"
-          className="hidden shrink-0 items-center gap-1.5 font-mono text-xs font-bold tracking-[0.14em] text-primary sm:inline-flex"
+          className="hidden shrink-0 items-center gap-1.5 font-brand text-sm tracking-[0.06em] text-primary sm:inline-flex"
         >
           <ZapIcon className="size-3.5" />
-          HIT-A-SMASH
+          RALLY CLUB
         </span>
 
         {clubs.length > 1 && (
@@ -156,6 +158,12 @@ export default function AppNav({
                 )}
               >
                 {tab.label}
+                {tab.key === "activity" && hasFreshActivity && (
+                  <span
+                    aria-label="New activity"
+                    className="ml-1 inline-block size-1.5 rounded-full bg-primary align-middle"
+                  />
+                )}
               </Link>
             ))}
           </div>

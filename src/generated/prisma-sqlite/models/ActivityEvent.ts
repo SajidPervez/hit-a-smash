@@ -33,6 +33,8 @@ export type ActivityEventMinAggregateOutputType = {
   membershipId: string | null
   dedupeKey: string | null
   createdAt: Date | null
+  updatedAt: Date | null
+  lastMeaningfulUpdateAt: Date | null
 }
 
 export type ActivityEventMaxAggregateOutputType = {
@@ -44,6 +46,8 @@ export type ActivityEventMaxAggregateOutputType = {
   membershipId: string | null
   dedupeKey: string | null
   createdAt: Date | null
+  updatedAt: Date | null
+  lastMeaningfulUpdateAt: Date | null
 }
 
 export type ActivityEventCountAggregateOutputType = {
@@ -56,6 +60,8 @@ export type ActivityEventCountAggregateOutputType = {
   metadata: number
   dedupeKey: number
   createdAt: number
+  updatedAt: number
+  lastMeaningfulUpdateAt: number
   _all: number
 }
 
@@ -69,6 +75,8 @@ export type ActivityEventMinAggregateInputType = {
   membershipId?: true
   dedupeKey?: true
   createdAt?: true
+  updatedAt?: true
+  lastMeaningfulUpdateAt?: true
 }
 
 export type ActivityEventMaxAggregateInputType = {
@@ -80,6 +88,8 @@ export type ActivityEventMaxAggregateInputType = {
   membershipId?: true
   dedupeKey?: true
   createdAt?: true
+  updatedAt?: true
+  lastMeaningfulUpdateAt?: true
 }
 
 export type ActivityEventCountAggregateInputType = {
@@ -92,6 +102,8 @@ export type ActivityEventCountAggregateInputType = {
   metadata?: true
   dedupeKey?: true
   createdAt?: true
+  updatedAt?: true
+  lastMeaningfulUpdateAt?: true
   _all?: true
 }
 
@@ -177,6 +189,8 @@ export type ActivityEventGroupByOutputType = {
   metadata: runtime.JsonValue | null
   dedupeKey: string
   createdAt: Date
+  updatedAt: Date
+  lastMeaningfulUpdateAt: Date | null
   _count: ActivityEventCountAggregateOutputType | null
   _min: ActivityEventMinAggregateOutputType | null
   _max: ActivityEventMaxAggregateOutputType | null
@@ -210,6 +224,8 @@ export type ActivityEventWhereInput = {
   metadata?: Prisma.JsonNullableFilter<"ActivityEvent">
   dedupeKey?: Prisma.StringFilter<"ActivityEvent"> | string
   createdAt?: Prisma.DateTimeFilter<"ActivityEvent"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"ActivityEvent"> | Date | string
+  lastMeaningfulUpdateAt?: Prisma.DateTimeNullableFilter<"ActivityEvent"> | Date | string | null
   reactions?: Prisma.ActivityReactionListRelationFilter
 }
 
@@ -223,6 +239,8 @@ export type ActivityEventOrderByWithRelationInput = {
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
   dedupeKey?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  lastMeaningfulUpdateAt?: Prisma.SortOrderInput | Prisma.SortOrder
   reactions?: Prisma.ActivityReactionOrderByRelationAggregateInput
 }
 
@@ -239,6 +257,8 @@ export type ActivityEventWhereUniqueInput = Prisma.AtLeast<{
   membershipId?: Prisma.StringNullableFilter<"ActivityEvent"> | string | null
   metadata?: Prisma.JsonNullableFilter<"ActivityEvent">
   createdAt?: Prisma.DateTimeFilter<"ActivityEvent"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"ActivityEvent"> | Date | string
+  lastMeaningfulUpdateAt?: Prisma.DateTimeNullableFilter<"ActivityEvent"> | Date | string | null
   reactions?: Prisma.ActivityReactionListRelationFilter
 }, "id" | "dedupeKey">
 
@@ -252,6 +272,8 @@ export type ActivityEventOrderByWithAggregationInput = {
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
   dedupeKey?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  lastMeaningfulUpdateAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ActivityEventCountOrderByAggregateInput
   _max?: Prisma.ActivityEventMaxOrderByAggregateInput
   _min?: Prisma.ActivityEventMinOrderByAggregateInput
@@ -270,6 +292,8 @@ export type ActivityEventScalarWhereWithAggregatesInput = {
   metadata?: Prisma.JsonNullableWithAggregatesFilter<"ActivityEvent">
   dedupeKey?: Prisma.StringWithAggregatesFilter<"ActivityEvent"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ActivityEvent"> | Date | string
+  updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ActivityEvent"> | Date | string
+  lastMeaningfulUpdateAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ActivityEvent"> | Date | string | null
 }
 
 export type ActivityEventCreateInput = {
@@ -282,6 +306,8 @@ export type ActivityEventCreateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey: string
   createdAt?: Date | string
+  updatedAt?: Date | string
+  lastMeaningfulUpdateAt?: Date | string | null
   reactions?: Prisma.ActivityReactionCreateNestedManyWithoutActivityInput
 }
 
@@ -295,6 +321,8 @@ export type ActivityEventUncheckedCreateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey: string
   createdAt?: Date | string
+  updatedAt?: Date | string
+  lastMeaningfulUpdateAt?: Date | string | null
   reactions?: Prisma.ActivityReactionUncheckedCreateNestedManyWithoutActivityInput
 }
 
@@ -308,6 +336,8 @@ export type ActivityEventUpdateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastMeaningfulUpdateAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reactions?: Prisma.ActivityReactionUpdateManyWithoutActivityNestedInput
 }
 
@@ -321,6 +351,8 @@ export type ActivityEventUncheckedUpdateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastMeaningfulUpdateAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reactions?: Prisma.ActivityReactionUncheckedUpdateManyWithoutActivityNestedInput
 }
 
@@ -334,6 +366,8 @@ export type ActivityEventCreateManyInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey: string
   createdAt?: Date | string
+  updatedAt?: Date | string
+  lastMeaningfulUpdateAt?: Date | string | null
 }
 
 export type ActivityEventUpdateManyMutationInput = {
@@ -346,6 +380,8 @@ export type ActivityEventUpdateManyMutationInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastMeaningfulUpdateAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type ActivityEventUncheckedUpdateManyInput = {
@@ -358,6 +394,8 @@ export type ActivityEventUncheckedUpdateManyInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastMeaningfulUpdateAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type ActivityEventCountOrderByAggregateInput = {
@@ -370,6 +408,8 @@ export type ActivityEventCountOrderByAggregateInput = {
   metadata?: Prisma.SortOrder
   dedupeKey?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  lastMeaningfulUpdateAt?: Prisma.SortOrder
 }
 
 export type ActivityEventMaxOrderByAggregateInput = {
@@ -381,6 +421,8 @@ export type ActivityEventMaxOrderByAggregateInput = {
   membershipId?: Prisma.SortOrder
   dedupeKey?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  lastMeaningfulUpdateAt?: Prisma.SortOrder
 }
 
 export type ActivityEventMinOrderByAggregateInput = {
@@ -392,6 +434,8 @@ export type ActivityEventMinOrderByAggregateInput = {
   membershipId?: Prisma.SortOrder
   dedupeKey?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  lastMeaningfulUpdateAt?: Prisma.SortOrder
 }
 
 export type ActivityEventScalarRelationFilter = {
@@ -423,6 +467,8 @@ export type ActivityEventCreateWithoutReactionsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey: string
   createdAt?: Date | string
+  updatedAt?: Date | string
+  lastMeaningfulUpdateAt?: Date | string | null
 }
 
 export type ActivityEventUncheckedCreateWithoutReactionsInput = {
@@ -435,6 +481,8 @@ export type ActivityEventUncheckedCreateWithoutReactionsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey: string
   createdAt?: Date | string
+  updatedAt?: Date | string
+  lastMeaningfulUpdateAt?: Date | string | null
 }
 
 export type ActivityEventCreateOrConnectWithoutReactionsInput = {
@@ -463,6 +511,8 @@ export type ActivityEventUpdateWithoutReactionsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastMeaningfulUpdateAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type ActivityEventUncheckedUpdateWithoutReactionsInput = {
@@ -475,6 +525,8 @@ export type ActivityEventUncheckedUpdateWithoutReactionsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   dedupeKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastMeaningfulUpdateAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -518,6 +570,8 @@ export type ActivityEventSelect<ExtArgs extends runtime.Types.Extensions.Interna
   metadata?: boolean
   dedupeKey?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
+  lastMeaningfulUpdateAt?: boolean
   reactions?: boolean | Prisma.ActivityEvent$reactionsArgs<ExtArgs>
   _count?: boolean | Prisma.ActivityEventCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["activityEvent"]>
@@ -532,6 +586,8 @@ export type ActivityEventSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   metadata?: boolean
   dedupeKey?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
+  lastMeaningfulUpdateAt?: boolean
 }, ExtArgs["result"]["activityEvent"]>
 
 export type ActivityEventSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -544,6 +600,8 @@ export type ActivityEventSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   metadata?: boolean
   dedupeKey?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
+  lastMeaningfulUpdateAt?: boolean
 }, ExtArgs["result"]["activityEvent"]>
 
 export type ActivityEventSelectScalar = {
@@ -556,9 +614,11 @@ export type ActivityEventSelectScalar = {
   metadata?: boolean
   dedupeKey?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
+  lastMeaningfulUpdateAt?: boolean
 }
 
-export type ActivityEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clubId" | "type" | "matchId" | "tournamentId" | "membershipId" | "metadata" | "dedupeKey" | "createdAt", ExtArgs["result"]["activityEvent"]>
+export type ActivityEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clubId" | "type" | "matchId" | "tournamentId" | "membershipId" | "metadata" | "dedupeKey" | "createdAt" | "updatedAt" | "lastMeaningfulUpdateAt", ExtArgs["result"]["activityEvent"]>
 export type ActivityEventInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   reactions?: boolean | Prisma.ActivityEvent$reactionsArgs<ExtArgs>
   _count?: boolean | Prisma.ActivityEventCountOutputTypeDefaultArgs<ExtArgs>
@@ -581,6 +641,8 @@ export type $ActivityEventPayload<ExtArgs extends runtime.Types.Extensions.Inter
     metadata: runtime.JsonValue | null
     dedupeKey: string
     createdAt: Date
+    updatedAt: Date
+    lastMeaningfulUpdateAt: Date | null
   }, ExtArgs["result"]["activityEvent"]>
   composites: {}
 }
@@ -1014,6 +1076,8 @@ export interface ActivityEventFieldRefs {
   readonly metadata: Prisma.FieldRef<"ActivityEvent", 'Json'>
   readonly dedupeKey: Prisma.FieldRef<"ActivityEvent", 'String'>
   readonly createdAt: Prisma.FieldRef<"ActivityEvent", 'DateTime'>
+  readonly updatedAt: Prisma.FieldRef<"ActivityEvent", 'DateTime'>
+  readonly lastMeaningfulUpdateAt: Prisma.FieldRef<"ActivityEvent", 'DateTime'>
 }
     
 

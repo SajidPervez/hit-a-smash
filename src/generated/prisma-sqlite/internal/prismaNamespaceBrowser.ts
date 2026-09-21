@@ -64,6 +64,7 @@ export const ModelName = {
   Game: 'Game',
   MatchPoint: 'MatchPoint',
   ActivityEvent: 'ActivityEvent',
+  ActivityFeedState: 'ActivityFeedState',
   ActivityReaction: 'ActivityReaction'
 } as const
 
@@ -236,10 +237,22 @@ export const ActivityEventScalarFieldEnum = {
   membershipId: 'membershipId',
   metadata: 'metadata',
   dedupeKey: 'dedupeKey',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  lastMeaningfulUpdateAt: 'lastMeaningfulUpdateAt'
 } as const
 
 export type ActivityEventScalarFieldEnum = (typeof ActivityEventScalarFieldEnum)[keyof typeof ActivityEventScalarFieldEnum]
+
+
+export const ActivityFeedStateScalarFieldEnum = {
+  id: 'id',
+  membershipId: 'membershipId',
+  lastSeenAt: 'lastSeenAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ActivityFeedStateScalarFieldEnum = (typeof ActivityFeedStateScalarFieldEnum)[keyof typeof ActivityFeedStateScalarFieldEnum]
 
 
 export const ActivityReactionScalarFieldEnum = {

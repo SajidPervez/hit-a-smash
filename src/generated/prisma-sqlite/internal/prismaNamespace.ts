@@ -410,6 +410,7 @@ export const ModelName = {
   Game: 'Game',
   MatchPoint: 'MatchPoint',
   ActivityEvent: 'ActivityEvent',
+  ActivityFeedState: 'ActivityFeedState',
   ActivityReaction: 'ActivityReaction'
 } as const
 
@@ -426,7 +427,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "authAttemptWindow" | "club" | "membership" | "tournament" | "enrollment" | "entrant" | "entrantMember" | "match" | "game" | "matchPoint" | "activityEvent" | "activityReaction"
+    modelProps: "user" | "session" | "authAttemptWindow" | "club" | "membership" | "tournament" | "enrollment" | "entrant" | "entrantMember" | "match" | "game" | "matchPoint" | "activityEvent" | "activityFeedState" | "activityReaction"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1392,6 +1393,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ActivityFeedState: {
+      payload: Prisma.$ActivityFeedStatePayload<ExtArgs>
+      fields: Prisma.ActivityFeedStateFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ActivityFeedStateFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ActivityFeedStateFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>
+        }
+        findFirst: {
+          args: Prisma.ActivityFeedStateFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ActivityFeedStateFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>
+        }
+        findMany: {
+          args: Prisma.ActivityFeedStateFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>[]
+        }
+        create: {
+          args: Prisma.ActivityFeedStateCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>
+        }
+        createMany: {
+          args: Prisma.ActivityFeedStateCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ActivityFeedStateCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>[]
+        }
+        delete: {
+          args: Prisma.ActivityFeedStateDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>
+        }
+        update: {
+          args: Prisma.ActivityFeedStateUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>
+        }
+        deleteMany: {
+          args: Prisma.ActivityFeedStateDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ActivityFeedStateUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ActivityFeedStateUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>[]
+        }
+        upsert: {
+          args: Prisma.ActivityFeedStateUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ActivityFeedStatePayload>
+        }
+        aggregate: {
+          args: Prisma.ActivityFeedStateAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateActivityFeedState>
+        }
+        groupBy: {
+          args: Prisma.ActivityFeedStateGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ActivityFeedStateGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ActivityFeedStateCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ActivityFeedStateCountAggregateOutputType> | number
+        }
+      }
+    }
     ActivityReaction: {
       payload: Prisma.$ActivityReactionPayload<ExtArgs>
       fields: Prisma.ActivityReactionFieldRefs
@@ -1658,10 +1733,22 @@ export const ActivityEventScalarFieldEnum = {
   membershipId: 'membershipId',
   metadata: 'metadata',
   dedupeKey: 'dedupeKey',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  lastMeaningfulUpdateAt: 'lastMeaningfulUpdateAt'
 } as const
 
 export type ActivityEventScalarFieldEnum = (typeof ActivityEventScalarFieldEnum)[keyof typeof ActivityEventScalarFieldEnum]
+
+
+export const ActivityFeedStateScalarFieldEnum = {
+  id: 'id',
+  membershipId: 'membershipId',
+  lastSeenAt: 'lastSeenAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ActivityFeedStateScalarFieldEnum = (typeof ActivityFeedStateScalarFieldEnum)[keyof typeof ActivityFeedStateScalarFieldEnum]
 
 
 export const ActivityReactionScalarFieldEnum = {
@@ -1934,6 +2021,7 @@ export type GlobalOmitConfig = {
   game?: Prisma.GameOmit
   matchPoint?: Prisma.MatchPointOmit
   activityEvent?: Prisma.ActivityEventOmit
+  activityFeedState?: Prisma.ActivityFeedStateOmit
   activityReaction?: Prisma.ActivityReactionOmit
 }
 

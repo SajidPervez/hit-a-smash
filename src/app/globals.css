@@ -6,6 +6,7 @@
 
 @theme inline {
     --font-heading: var(--font-display);
+    --font-brand: var(--font-wordmark);
     --font-sans: var(--font-sans);
     --font-mono: var(--font-mono);
     --color-sidebar-ring: var(--sidebar-ring);

@@ -31,16 +31,16 @@ export default function ActivityFeed({
   initialItems,
   initialCursor,
   clubId,
-  viewerMembershipId,
 }: {
   initialItems: ActivityFeedItem[];
   initialCursor: string | null;
   clubId: string;
-  viewerMembershipId: string;
 }) {
   const [items, setItems] = useState(initialItems);
   const [cursor, setCursor] = useState(initialCursor);
   const [loading, setLoading] = useState(false);
+  const freshItems = items.filter((item) => item.freshness !== "SEEN");
+  const seenItems = items.filter((item) => item.freshness === "SEEN");
 
   async function loadMore() {
     if (!cursor || loading) return;
@@ -95,28 +95,36 @@ export default function ActivityFeed({
         </Card>
       )}
 
-      {items.map((item) => (
-        <Card key={item.id} className={item.type === "TOURNAMENT_COMPLETED" ? "border-gold/40" : undefined}>
-          <CardContent className="pt-5">
-            {item.type === "MATCH_COMPLETED" ? (
-              <MatchCard item={item} onReact={react} viewerMembershipId={viewerMembershipId} clubId={clubId} />
-            ) : item.type === "TOURNAMENT_COMPLETED" ? (
-              <ChampionCard item={item} onReact={react} clubId={clubId} />
-            ) : item.type === "TOURNAMENT_STARTED" ? (
-              <TournamentEventCard item={item} onReact={react} clubId={clubId} />
-            ) : item.type === "KNOCKOUT_STARTED" ? (
-              <TournamentEventCard item={item} onReact={react} clubId={clubId} />
-            ) : item.type === "PLAYER_MILESTONE" ? (
-              <MilestoneCard item={item} onReact={react} />
-            ) : item.type === "PARTNERSHIP_MILESTONE" ? (
-              <MilestoneCard item={item} onReact={react} />
-            ) : null}
-            <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-              <span>{relativeTime(item.createdAt.toISOString())}</span>
+      {freshItems.length > 0 && (
+        <>
+          <ActivityDigest items={freshItems} />
+          <div className="flex items-center gap-3 px-1">
+            <span className="eyebrow text-primary">SINCE YOUR LAST VISIT</span>
+            <span className="text-sm text-muted-foreground">
+              {freshItems.length} new update{freshItems.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          {freshItems.map((item) => (
+            <ActivityCard key={item.id} item={item} onReact={react} clubId={clubId} />
+          ))}
+          {seenItems.length > 0 && (
+            <div className="flex items-center gap-3 py-2 text-sm text-muted-foreground" aria-label="You are all caught up">
+              <span className="h-px flex-1 bg-border" />
+              <span>✓ You&apos;re all caught up</span>
+              <span className="h-px flex-1 bg-border" />
             </div>
-          </CardContent>
-        </Card>
-      ))}
+          )}
+        </>
+      )}
+
+      {seenItems.length > 0 && (
+        <>
+          {freshItems.length > 0 && <span className="eyebrow px-1">EARLIER</span>}
+          {seenItems.map((item) => (
+            <ActivityCard key={item.id} item={item} onReact={react} clubId={clubId} />
+          ))}
+        </>
+      )}
 
       {cursor && (
         <button
@@ -132,6 +140,68 @@ export default function ActivityFeed({
   );
 }
 
+function ActivityDigest({ items }: { items: ActivityFeedItem[] }) {
+  const count = (type: string) => items.filter((item) => item.type === type).length;
+  const matchResults = count("MATCH_COMPLETED");
+  const tournamentUpdates =
+    count("TOURNAMENT_STARTED") +
+    count("KNOCKOUT_STARTED") +
+    count("TOURNAMENT_COMPLETED");
+  const milestones = count("PLAYER_MILESTONE") + count("PARTNERSHIP_MILESTONE");
+
+  return (
+    <Card className="border-primary/20 bg-primary/5">
+      <CardContent className="pt-5">
+        <span className="eyebrow text-primary">WHILE YOU WERE AWAY</span>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
+          {matchResults > 0 && <span>🏸 {matchResults} match result{matchResults === 1 ? "" : "s"}</span>}
+          {tournamentUpdates > 0 && <span>🏆 {tournamentUpdates} tournament update{tournamentUpdates === 1 ? "" : "s"}</span>}
+          {milestones > 0 && <span>🎉 {milestones} milestone{milestones === 1 ? "" : "s"}</span>}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ActivityCard({
+  item,
+  onReact,
+  clubId,
+}: {
+  item: ActivityFeedItem;
+  onReact: (id: string, type: string) => void;
+  clubId: string;
+}) {
+  return (
+    <Card className={item.type === "TOURNAMENT_COMPLETED" ? "border-gold/40" : undefined}>
+      <CardContent className="pt-5">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          {item.freshness !== "SEEN" ? (
+            <span className={item.freshness === "NEW" ? "eyebrow text-primary" : "eyebrow text-gold"}>
+              {item.freshness === "NEW" ? "● NEW" : "↻ UPDATED"}
+            </span>
+          ) : <span />}
+        </div>
+        {item.type === "MATCH_COMPLETED" ? (
+          <MatchCard item={item} onReact={onReact} clubId={clubId} />
+        ) : item.type === "TOURNAMENT_COMPLETED" ? (
+          <ChampionCard item={item} onReact={onReact} clubId={clubId} />
+        ) : item.type === "TOURNAMENT_STARTED" || item.type === "KNOCKOUT_STARTED" ? (
+          <TournamentEventCard item={item} onReact={onReact} clubId={clubId} />
+        ) : item.type === "PLAYER_MILESTONE" || item.type === "PARTNERSHIP_MILESTONE" ? (
+          <MilestoneCard item={item} onReact={onReact} />
+        ) : null}
+        <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+          <span>{relativeTime(item.createdAt.toISOString())}</span>
+          {item.freshness === "UPDATED" && item.lastMeaningfulUpdateAt && (
+            <span>Updated {relativeTime(item.lastMeaningfulUpdateAt.toISOString())}</span>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function MatchCard({
   item,
   onReact,
@@ -140,7 +210,6 @@ function MatchCard({
   item: ActivityFeedItem;
   onReact: (id: string, type: string) => void;
   clubId: string;
-  viewerMembershipId: string;
 }) {
   const meta = item.metadata as
     | {
@@ -343,7 +412,7 @@ function MilestoneCard({
   let body: string;
   if (meta?.milestone === "MATCH_COUNT") {
     heading = `🎉 ${meta.value} Matches Played`;
-    body = `${subject} has played their ${meta.value}${meta.value === 1 ? "st" : meta.value === 2 ? "nd" : meta.value === 3 ? "rd" : "th"} Hit-a-Smash match.`;
+    body = `${subject} has played their ${meta.value}${meta.value === 1 ? "st" : meta.value === 2 ? "nd" : meta.value === 3 ? "rd" : "th"} Rally Club match.`;
   } else if (meta?.milestone === "WIN_STREAK") {
     heading = `🔥 ${meta.value} Win Streak`;
     body = `${subject} is on a ${meta.value}-match win streak.`;

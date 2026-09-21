@@ -4,7 +4,9 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
+import { getClubActivitySummary } from "@/server/activity/activityService";
 import LeaderboardPreview from "./LeaderboardPreview";
+import ActivityHomeSummary from "./ActivityHomeSummary";
 import LiveBadge from "@/components/LiveBadge";
 import LoginForm from "./login/LoginForm";
 import { buttonVariants } from "@/components/ui/button";
@@ -31,7 +33,7 @@ export default async function Home() {
       <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
         <Card>
           <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
-            <span className="eyebrow text-primary">HIT-A-SMASH</span>
+            <span className="font-brand text-lg tracking-[0.04em] text-primary">RALLY CLUB</span>
             <CardTitle as="h1" className="text-2xl">
               Welcome, {user.name}
             </CardTitle>
@@ -60,12 +62,13 @@ export default async function Home() {
 
   const activeClub = clubs.find((c) => c.id === user.activeClubId) ?? clubs[0];
 
-  const [tournaments, overall, singles, doubles, team] = await Promise.all([
+  const [tournaments, overall, singles, doubles, team, activitySummary] = await Promise.all([
     listTournamentsForClub(activeClub.id),
     getClubLeaderboard(activeClub.id),
     getClubLeaderboard(activeClub.id, "SINGLES"),
     getClubLeaderboard(activeClub.id, "DOUBLES"),
     getClubLeaderboard(activeClub.id, "TEAM"),
+    getClubActivitySummary(activeClub.id, activeClub.membershipId),
   ]);
   const myRow = overall.find(
     (row) => row.membershipId === activeClub.membershipId,
@@ -196,6 +199,11 @@ export default async function Home() {
           </Link>
         </CardContent>
       </Card>
+
+      <ActivityHomeSummary
+        clubId={activeClub.id}
+        summary={activitySummary}
+      />
 
       <LeaderboardPreview
         clubName={activeClub.name}

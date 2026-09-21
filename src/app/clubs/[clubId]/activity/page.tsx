@@ -3,6 +3,7 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import {
   getClubActivity,
   getViewerMembershipId,
+  markClubActivitySeen,
 } from "@/server/activity/activityService";
 import { ensureActiveClub } from "@/server/membership/membershipService";
 import ActivityFeed from "@/app/clubs/[clubId]/activity/ActivityFeed";
@@ -35,6 +36,9 @@ export default async function ActivityPage({
     viewerMembershipId: membershipId,
     limit: 20,
   });
+  // Read the page before advancing the cursor so the current response can
+  // still render its NEW / UPDATED states.
+  await markClubActivitySeen(membershipId);
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
@@ -48,7 +52,6 @@ export default async function ActivityPage({
           initialItems={page.items}
           initialCursor={page.nextCursor}
           clubId={clubId}
-          viewerMembershipId={membershipId}
         />
       </div>
     </main>

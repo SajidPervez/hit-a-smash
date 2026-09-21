@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "predev": "prisma generate && prisma generate --config prisma.sqlite.config.ts",
-    "dev:sqlite": "DATABASE_URL=file:./dev.db next dev",
+    "dev:sqlite": "node -e \"const { spawn } = require('node:child_process'); const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev'], { stdio: 'inherit', env: { ...process.env, DATABASE_URL: 'file:./dev.db' } }); child.on('exit', (code) => process.exit(code ?? 1));\"",
     "predev:sqlite": "prisma generate --config prisma.sqlite.config.ts",
     "postinstall": "prisma generate && prisma generate --config prisma.sqlite.config.ts",
     "build": "next build",
