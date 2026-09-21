@@ -9,6 +9,7 @@ import LeaderboardPreview from "./LeaderboardPreview";
 import ActivityHomeSummary from "./ActivityHomeSummary";
 import LiveBadge from "@/components/LiveBadge";
 import LoginForm from "./login/LoginForm";
+import { isProviderConfigured } from "@/server/auth/oauthService";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -23,7 +24,14 @@ export default async function Home() {
   const user = await getCurrentUserFromCookies();
 
   if (!user) {
-    return <LoginForm />;
+    return (
+      <LoginForm
+        social={{
+          google: isProviderConfigured("google"),
+          facebook: isProviderConfigured("facebook"),
+        }}
+      />
+    );
   }
 
   const clubs = await listClubsForUser(user.id);
