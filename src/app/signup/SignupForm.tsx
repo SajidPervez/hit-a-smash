@@ -102,161 +102,167 @@ function SignupFormInner({
         // Width is capped so ultrawide viewports keep the same composition
         // as smaller screens (object-cover would otherwise re-crop the art
         // to fill a much wider, shorter box). Dark edges blend into the page.
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 mx-auto h-[45svh] w-full max-w-[1728px] object-cover object-[center_25%] opacity-40 saturate-125 brightness-110 [mask-image:linear-gradient(to_bottom,black_55%,transparent)] sm:opacity-50"
+        // Hidden on mobile: the small viewport shows mostly the card, so the
+        // art adds visual noise behind it instead of atmosphere.
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 mx-auto hidden h-[45svh] w-full max-w-[1728px] object-cover object-[center_25%] opacity-40 saturate-125 brightness-110 [mask-image:linear-gradient(to_bottom,black_55%,transparent)] sm:block sm:opacity-50"
       />
-      <div className="pointer-events-none absolute inset-0 z-[1] bg-background/25" />
+      <div className="pointer-events-none absolute inset-0 z-[1] hidden bg-background/25 sm:block" />
 
-      <div className="relative z-10 mx-auto grid min-h-[calc(100svh-3.5rem)] w-full max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16">
-        <div className="flex flex-col gap-5">
-        <div className="inline-flex items-center gap-2 font-brand text-4xl leading-none tracking-[0.04em] text-primary sm:text-5xl">
-          <ZapIcon className="size-7 sm:size-8" />
+      <div className="relative z-10 mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-6xl flex-col items-center gap-8 px-4 py-10 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-16">
+        <div className="inline-flex items-center gap-2 font-brand text-3xl leading-none tracking-[0.04em] text-primary lg:hidden">
+          <ZapIcon className="size-7" />
           RALLY CLUB
         </div>
-        <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-          Run skill-balanced tournaments your club will actually enjoy.
-        </h1>
-        <TypewriterText
-          className="max-w-md font-medium text-red-500"
-          text="Set up a social tournament your club will talk about in minutes."
-        />
-        <p className="max-w-md text-muted-foreground">
-          Singles, doubles, and team brackets — seeded automatically, scored
-          in real time, with live scoreboards for every match.
-        </p>
-        <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
-          <li className="flex items-center gap-2.5">
-            <span className="size-1.5 rounded-full bg-primary" />
-            Fair, skill-balanced brackets for every player
-          </li>
-          <li className="flex items-center gap-2.5">
-            <span className="size-1.5 rounded-full bg-primary" />
-            Live results, reactions, and club moments in one place
-          </li>
-          <li className="flex items-center gap-2.5">
-            <span className="size-1.5 rounded-full bg-primary" />
-            Milestones and highlights your club can celebrate
-          </li>
-        </ul>
-      </div>
 
-        <div className="flex justify-center">
+        <div className="order-2 hidden flex-col gap-5 lg:order-1 lg:flex">
+          <div className="inline-flex items-center gap-2 font-brand text-4xl leading-none tracking-[0.04em] text-primary sm:text-5xl">
+            <ZapIcon className="size-7 sm:size-8" />
+            RALLY CLUB
+          </div>
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+            Run skill-balanced tournaments your club will actually enjoy.
+          </h1>
+          <TypewriterText
+            className="max-w-md font-medium text-primary"
+            text="Set up a social tournament your club will talk about in minutes."
+          />
+          <p className="max-w-md text-muted-foreground">
+            Singles, doubles, and team brackets — seeded automatically, scored
+            in real time, with live scoreboards for every match.
+          </p>
+          <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
+            <li className="flex items-center gap-2.5">
+              <span className="size-1.5 rounded-full bg-primary" />
+              Fair, skill-balanced brackets for every player
+            </li>
+            <li className="flex items-center gap-2.5">
+              <span className="size-1.5 rounded-full bg-primary" />
+              Live results, reactions, and club moments in one place
+            </li>
+            <li className="flex items-center gap-2.5">
+              <span className="size-1.5 rounded-full bg-primary" />
+              Milestones and highlights your club can celebrate
+            </li>
+          </ul>
+        </div>
+
+        <div className="order-1 flex w-full justify-center lg:order-2">
           <Card className="w-full max-w-[420px]">
-          <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
-            <span className="eyebrow text-primary">NEW PLAYER</span>
-            <CardTitle as="h2" className="text-2xl">
-              Create your account
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {socialError && (
-              <p
-                role="alert"
-                aria-live="polite"
-                className="mt-4 rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2.5 text-sm text-gold"
-              >
-                {socialErrorText(socialError, socialMessage)}
-              </p>
-            )}
-            <form className="flex flex-col gap-5 pt-6" onSubmit={handleSubmit}>
-              <div className="flex flex-col gap-2">
-                <Label className="eyebrow" htmlFor="name">
-                  Name
-                </Label>
-                <Input
-                  id="name"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label className="eyebrow" htmlFor="email">
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label className="eyebrow" htmlFor="password">
-                  Password
-                </Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={8}
-                />
-                {password.length > 0 && (
-                  <ul
-                    className="flex flex-col gap-1 text-xs"
-                    aria-label="Password requirements"
-                    aria-live="polite"
-                  >
-                    <PasswordRequirement met={hasMinLength}>
-                      At least 8 characters
-                    </PasswordRequirement>
-                    <PasswordRequirement met={hasLetter && hasNumber}>
-                      Includes letters and numbers
-                    </PasswordRequirement>
-                  </ul>
-                )}
-              </div>
-
-              {error && (
+            <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
+              <span className="eyebrow text-primary">NEW PLAYER</span>
+              <CardTitle as="h2" className="text-2xl">
+                Create your account
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {socialError && (
                 <p
-                  className="text-sm text-destructive"
                   role="alert"
                   aria-live="polite"
+                  className="mt-4 rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-2.5 text-sm text-gold"
                 >
-                  {error}
+                  {socialErrorText(socialError, socialMessage)}
                 </p>
               )}
+              <form className="flex flex-col gap-5 pt-6" onSubmit={handleSubmit}>
+                <div className="flex flex-col gap-2">
+                  <Label className="eyebrow" htmlFor="name">
+                    Name
+                  </Label>
+                  <Input
+                    id="name"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
 
-              <Button
-                type="submit"
-                size="lg"
-                disabled={submitting}
-                aria-busy={submitting}
-              >
-                {submitting ? "Signing up…" : "Sign up"}
-              </Button>
-            </form>
+                <div className="flex flex-col gap-2">
+                  <Label className="eyebrow" htmlFor="email">
+                    Email
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
 
-            <SocialSignInButtons
-              googleEnabled={social.google}
-              facebookEnabled={social.facebook}
-              className="mt-5 border-t border-border pt-5"
-            />
+                <div className="flex flex-col gap-2">
+                  <Label className="eyebrow" htmlFor="password">
+                    Password
+                  </Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={8}
+                  />
+                  {password.length > 0 && (
+                    <ul
+                      className="flex flex-col gap-1 text-xs"
+                      aria-label="Password requirements"
+                      aria-live="polite"
+                    >
+                      <PasswordRequirement met={hasMinLength}>
+                        At least 8 characters
+                      </PasswordRequirement>
+                      <PasswordRequirement met={hasLetter && hasNumber}>
+                        Includes letters and numbers
+                      </PasswordRequirement>
+                    </ul>
+                  )}
+                </div>
 
-            <p className="text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
-              <Link
-                href={loginHref}
-                className="font-medium text-primary hover:underline"
-              >
-                Log in
-              </Link>
-            </p>
-          </CardContent>
+                {error && (
+                  <p
+                    className="text-sm text-destructive"
+                    role="alert"
+                    aria-live="polite"
+                  >
+                    {error}
+                  </p>
+                )}
+
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                >
+                  {submitting ? "Signing up…" : "Sign up"}
+                </Button>
+              </form>
+
+              <SocialSignInButtons
+                googleEnabled={social.google}
+                facebookEnabled={social.facebook}
+                className="mt-5 border-t border-border pt-5"
+              />
+
+              <p className="text-center text-sm text-muted-foreground">
+                Already have an account?{" "}
+                <Link
+                  href={loginHref}
+                  className="font-medium text-primary hover:underline"
+                >
+                  Log in
+                </Link>
+              </p>
+            </CardContent>
           </Card>
         </div>
       </div>
     </main>
   );
 }
-
 function PasswordRequirement({
   met,
   children,
