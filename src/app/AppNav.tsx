@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
@@ -156,24 +157,28 @@ export default function AppNav({
               {/* Content sits as a sibling of the self-closed trigger —
                   nesting it inside the trigger keeps the menu from opening. */}
               <DropdownMenuContent align="start" className="min-w-44">
-                <DropdownMenuLabel>Default club</DropdownMenuLabel>
-                {clubs.map((club) => (
-                  <DropdownMenuItem
-                    key={club.id}
-                    onClick={() => switchClub(club.id)}
-                    className={cn(
-                      "gap-2",
-                      club.id === activeClubId && "text-primary",
-                    )}
-                  >
-                    {club.id === activeClubId ? (
-                      <CheckIcon className="size-3.5" />
-                    ) : (
-                      <span className="inline-block size-3.5" aria-hidden="true" />
-                    )}
-                    <span className="truncate">{club.name}</span>
-                  </DropdownMenuItem>
-                ))}
+                {/* DropdownMenuLabel (Menu.GroupLabel) throws unless it sits
+                    inside a group — this crash took down the whole app. */}
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Default club</DropdownMenuLabel>
+                  {clubs.map((club) => (
+                    <DropdownMenuItem
+                      key={club.id}
+                      onClick={() => switchClub(club.id)}
+                      className={cn(
+                        "gap-2",
+                        club.id === activeClubId && "text-primary",
+                      )}
+                    >
+                      {club.id === activeClubId ? (
+                        <CheckIcon className="size-3.5" />
+                      ) : (
+                        <span className="inline-block size-3.5" aria-hidden="true" />
+                      )}
+                      <span className="truncate">{club.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
           )}

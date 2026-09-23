@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AppNav from "./AppNav";
 
@@ -92,6 +92,38 @@ describe("AppNav", () => {
     expect(
       within(mobile).getByRole("link", { name: "MATCHES" }),
     ).toHaveClass("text-primary");
+  });
+
+  it("switches the active club from the club-switcher menu", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(
+      <AppNav
+        activeClubId="club-1"
+        clubs={[
+          { id: "club-1", name: "Smashville" },
+          { id: "club-2", name: "Dropshot" },
+        ]}
+      />,
+    );
+
+    // Regression guard: the switcher used to nest its menu inside the
+    // trigger, which never opened.
+    await user.click(screen.getByRole("button", { name: "Switch club" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("Smashville")).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Dropshot" }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/api/clubs/active", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ clubId: "club-2" }),
+      }),
+    );
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("logs out from the account menu via onClick", async () => {

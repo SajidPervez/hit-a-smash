@@ -6,6 +6,7 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { getClubActivitySummary } from "@/server/activity/activityService";
 import AppNav from "./AppNav";
+import NavErrorBoundary from "@/components/NavErrorBoundary";
 import SiteFooter from "@/components/SiteFooter";
 import { cn } from "@/lib/utils";
 
@@ -64,11 +65,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-svh flex-col">
         {user && (
-          <AppNav
-            activeClubId={activeClub?.id ?? null}
-            clubs={clubs.map((c) => ({ id: c.id, name: c.name }))}
-            hasFreshActivity={activitySummary?.hasFreshActivity ?? false}
-          />
+          /* error.tsx does not cover the root layout, so the nav gets its own
+             boundary — a crash inside AppNav must not blank the whole page. */
+          <NavErrorBoundary>
+            <AppNav
+              activeClubId={activeClub?.id ?? null}
+              clubs={clubs.map((c) => ({ id: c.id, name: c.name }))}
+              hasFreshActivity={activitySummary?.hasFreshActivity ?? false}
+            />
+          </NavErrorBoundary>
         )}
         <div className="flex flex-1 flex-col">{children}</div>
         <SiteFooter userEmail={user?.email ?? null} />
