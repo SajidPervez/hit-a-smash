@@ -10,7 +10,7 @@ import ActivityHomeSummary from "./ActivityHomeSummary";
 import LiveBadge from "@/components/LiveBadge";
 import LoginForm from "./login/LoginForm";
 import { isProviderConfigured } from "@/server/auth/oauthService";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -127,8 +127,16 @@ export default async function Home() {
               </CardTitle>
             </div>
             {activeClub.skillLevel != null && (
-              <Badge variant="secondary" className="mt-1">
-                SKILL {activeClub.skillLevel}
+              <Badge
+                variant="secondary"
+                className="mt-1"
+                // The 1-5 self-assessed scale (see CONTEXT.md) isn't obvious
+                // from "SKILL 4" alone — spell out the range for hover and
+                // assistive tech.
+                title="Self-assessed skill level, on a 1–5 scale"
+                aria-label={`Club skill level ${activeClub.skillLevel} of 5`}
+              >
+                SKILL {activeClub.skillLevel}/5
               </Badge>
             )}
           </div>
@@ -153,21 +161,9 @@ export default async function Home() {
         </CardContent>
       </Card>
 
-      <ActivityHomeSummary
-        clubId={activeClub.id}
-        summary={activitySummary}
-      />
-
-      <LeaderboardPreview
-        clubName={activeClub.name}
-        rowsByFormat={{
-          SINGLES: singles.filter((row) => row.wins + row.losses > 0),
-          DOUBLES: doubles.filter((row) => row.wins + row.losses > 0),
-          TEAM: team.filter((row) => row.wins + row.losses > 0),
-        }}
-      />
-
       <Card>
+        {/* Match Center sits above the fold: tournaments are the core loop,
+            leaderboard/activity are browse content. */}
         <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
           <span className="eyebrow">
             MATCH CENTER{tournaments.length > 1 ? ` (${tournaments.length})` : ""}
@@ -212,17 +208,45 @@ export default async function Home() {
               <p className="mt-1 text-sm text-muted-foreground">
                 Your club&apos;s tournaments will appear here
               </p>
+              {activeClub.role === "ADMIN" && (
+                <Button
+                  size="lg"
+                  nativeButton={false}
+                  render={
+                    <Link href={`/clubs/${activeClub.id}/tournaments/new`} />
+                  }
+                  className="mt-4"
+                >
+                  Create tournament
+                </Button>
+              )}
             </div>
           )}
-          <Link
-            href={`/clubs/${activeClub.id}/tournaments`}
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-          >
-            All tournaments
-            <ArrowRightIcon className="size-4" />
-          </Link>
+          {featuredTournament && (
+            <Link
+              href={`/clubs/${activeClub.id}/tournaments`}
+              className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              All tournaments
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          )}
         </CardContent>
       </Card>
+
+      <ActivityHomeSummary
+        clubId={activeClub.id}
+        summary={activitySummary}
+      />
+
+      <LeaderboardPreview
+        clubName={activeClub.name}
+        rowsByFormat={{
+          SINGLES: singles.filter((row) => row.wins + row.losses > 0),
+          DOUBLES: doubles.filter((row) => row.wins + row.losses > 0),
+          TEAM: team.filter((row) => row.wins + row.losses > 0),
+        }}
+      />
 
       {/* One club is already named in the hero and the nav — only show the
           club list when the user actually has more than one. */}

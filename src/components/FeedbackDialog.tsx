@@ -152,7 +152,7 @@ export default function FeedbackDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
-        className="inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground/60 underline-offset-4 transition-colors outline-none hover:text-muted-foreground hover:underline focus-visible:text-muted-foreground"
+        className="inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground/85 underline-offset-4 transition-colors outline-none hover:text-muted-foreground hover:underline focus-visible:text-muted-foreground"
       >
         <MessageSquareIcon className="size-3.5" aria-hidden="true" />
         Send feedback
@@ -232,7 +232,7 @@ export default function FeedbackDialog({
                 <div className="flex flex-col gap-2">
                   <Label className="eyebrow" htmlFor="feedback-email">
                     Your email{" "}
-                    <span className="normal-case tracking-normal text-muted-foreground/70">
+                    <span className="normal-case tracking-normal text-muted-foreground/85">
                       (optional — so we can reply)
                     </span>
                   </Label>

@@ -16,8 +16,9 @@ export default function SiteFooter({
         />
         <span>badminton</span>
       </div>
-      {/* Deliberately quiet — feedback stays discoverable without shouting. */}
-      <div className="text-xs text-muted-foreground/60">
+      {/* Deliberately quiet — feedback stays discoverable without shouting.
+          /85 keeps the quiet look while holding 4.5:1 WCAG AA contrast. */}
+      <div className="text-xs text-muted-foreground/85">
         Found a bug or have an idea? <FeedbackDialog userEmail={userEmail ?? null} />
       </div>
     </footer>

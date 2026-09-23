@@ -67,6 +67,10 @@ describe("Home dashboard", () => {
     expect(screen.getByText("No tournaments yet")).toBeInTheDocument();
     // A single club is already named in the hero — no YOUR CLUBS card.
     expect(screen.queryByText(/YOUR CLUBS/i)).not.toBeInTheDocument();
+    // Without an admin role the empty state stays read-only.
+    expect(
+      screen.queryByRole("button", { name: "Create tournament" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows YOUR CLUBS only when the member has multiple clubs", async () => {
@@ -80,13 +84,13 @@ describe("Home dashboard", () => {
     expect(screen.getByText("Dropshot")).toBeInTheDocument();
   });
 
-  it("orders activity and leaderboard ahead of the match center", async () => {
+  it("orders the match center ahead of activity and the leaderboard", async () => {
     const { container } = render(await Home());
 
     const sections = [
+      "MATCH CENTER",
       "CLUB ACTIVITY",
       "ALL-TIME",
-      "MATCH CENTER",
     ].map((label) =>
       Array.from(container.querySelectorAll("span")).find(
         (el) =>
@@ -101,6 +105,23 @@ describe("Home dashboard", () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
+  });
+
+  it("gives admins a create-tournament CTA when the club has none", async () => {
+    listClubsForUser.mockResolvedValue([
+      {
+        id: "club-1",
+        name: "Smashville",
+        skillLevel: 3,
+        role: "ADMIN",
+        status: "ACTIVE",
+      },
+    ]);
+    render(await Home());
+
+    expect(screen.getByText("No tournaments yet")).toBeInTheDocument();
+    const cta = screen.getByRole("button", { name: "Create tournament" });
+    expect(cta).toHaveAttribute("href", "/clubs/club-1/tournaments/new");
   });
 
   it("shows the top ten doubles records and links to tournaments", async () => {

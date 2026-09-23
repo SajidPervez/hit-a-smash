@@ -136,6 +136,13 @@ browse/reference. Today tournaments sit ~2.5 screens down on mobile.
   nav, eyebrows, badges, meta lines). Anything below 4.5:1 gets a lighter
   token value or a one-step size bump — check `globals.css` tokens first so
   the fix is systemic, not per-element.
+- **Outcome:** base token passes AA everywhere — 6.28:1 on `background`,
+  5.90:1 on `card`, 5.62:1 on `elevated`. No token change. However the
+  opacity variants failed (`/60` = 2.94:1, `/70` = 3.62:1); the real-text
+  usages (footer feedback line, Send-feedback trigger, "optional" label,
+  input/textarea placeholders) were bumped to `/85`, which measures
+  4.74–4.82:1 on their actual surfaces. The light-theme tokens are unused
+  (the app always renders `dark`) and were left as-is.
 
 ---
 

@@ -16,7 +16,8 @@ describe("SiteFooter", () => {
 
     const trigger = screen.getByRole("button", { name: /send feedback/i });
     expect(trigger).not.toBeNull();
-    // The trigger is styled quieter than the footer's default text.
-    expect(trigger.className).toContain("text-muted-foreground/60");
+    // The trigger is styled quieter than the footer's default text, while still
+    // holding 4.5:1 WCAG AA contrast (/85 — see the contrast audit in the UX plan).
+    expect(trigger.className).toContain("text-muted-foreground/85");
   });
 });
