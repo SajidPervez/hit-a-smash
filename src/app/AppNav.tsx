@@ -4,12 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ActivityIcon,
   BuildingIcon,
   CheckIcon,
   ChevronDownIcon,
+  HomeIcon,
   LogOutIcon,
+  MenuIcon,
+  SwordsIcon,
+  TrophyIcon,
   UserIcon,
+  UsersIcon,
   ZapIcon,
+  type LucideIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -21,6 +28,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+type NavTab = {
+  key: string;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+};
 
 export default function AppNav({
   activeClubId = null,
@@ -54,19 +68,18 @@ export default function AppNav({
     ? `/clubs/${activeClubId}/tournaments`
     : "/clubs";
 
-  const tabs = [
-    { key: "home", label: "HOME", href: "/" },
-    { key: "tournaments", label: "TOURNAMENTS", href: tournamentsHref },
+  const tabs: NavTab[] = [
+    { key: "home", label: "HOME", href: "/", icon: HomeIcon },
+    { key: "tournaments", label: "TOURNAMENTS", href: tournamentsHref, icon: TrophyIcon },
     {
       key: "activity",
       label: "ACTIVITY",
-      href: activeClubId
-        ? `/clubs/${activeClubId}/activity`
-        : "/clubs",
+      href: activeClubId ? `/clubs/${activeClubId}/activity` : "/clubs",
+      icon: ActivityIcon,
     },
-    { key: "matches", label: "MATCHES", href: "/matches" },
-    { key: "clubs", label: "CLUBS", href: "/clubs" },
-    { key: "profile", label: "PROFILE", href: "/profile" },
+    { key: "matches", label: "MATCHES", href: "/matches", icon: SwordsIcon },
+    { key: "clubs", label: "CLUBS", href: "/clubs", icon: UsersIcon },
+    { key: "profile", label: "PROFILE", href: "/profile", icon: UserIcon },
   ];
   let current = "home";
   if (pathname.includes("/activity")) {
@@ -82,6 +95,19 @@ export default function AppNav({
   } else if (pathname.startsWith("/clubs")) {
     current = "clubs";
   }
+  const moreActive =
+    current === "tournaments" || current === "clubs" || current === "profile";
+
+  // Mobile bottom bar: the four destinations people use constantly. The rest
+  // of the tab set lives behind MORE so every destination stays reachable
+  // without horizontal scrolling.
+  const mobileTabKeys = ["home", "matches", "activity"] as const;
+  const mobileTabs = mobileTabKeys
+    .map((key) => tabs.find((tab) => tab.key === key))
+    .filter((tab): tab is NavTab => Boolean(tab));
+  const moreItems = tabs.filter((tab) =>
+    ["tournaments", "clubs", "profile"].includes(tab.key),
+  );
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -91,38 +117,44 @@ export default function AppNav({
   }
 
   return (
-    <nav className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
-        {/* Brand mark on every breakpoint: icon-only on mobile, wordmark from sm up. */}
-        <span
-          aria-hidden="true"
-          className="inline-flex shrink-0 items-center gap-1.5 text-primary"
-        >
-          <ZapIcon className="size-4" />
-          <span className="hidden font-brand text-sm tracking-[0.06em] sm:inline">
-            RALLY CLUB
+    <>
+      <nav
+        aria-label="Main"
+        className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md"
+      >
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
+          {/* Brand mark on every breakpoint: icon-only on mobile, wordmark from sm up. */}
+          <span
+            aria-hidden="true"
+            className="inline-flex shrink-0 items-center gap-1.5 text-primary"
+          >
+            <ZapIcon className="size-4" />
+            <span className="hidden font-brand text-sm tracking-[0.06em] sm:inline">
+              RALLY CLUB
+            </span>
           </span>
-        </span>
 
-        {clubs.length > 1 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label="Switch club"
-                  className="shrink-0 gap-1.5 font-mono text-[0.6875rem] font-semibold tracking-[0.06em]"
-                  disabled={switchingClub}
-                >
-                  <BuildingIcon className="size-3.5 text-muted-foreground" />
-                  <span className="max-w-32 truncate">
-                    {activeClub?.name ?? "Select club"}
-                  </span>
-                  <ChevronDownIcon className="size-3.5 text-muted-foreground" />
-                </Button>
-              }
-            >
+          {clubs.length > 1 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label="Switch club"
+                    className="min-h-11 shrink-0 gap-1.5 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] md:min-h-8"
+                    disabled={switchingClub}
+                  >
+                    <BuildingIcon className="size-3.5 text-muted-foreground" />
+                    <span className="max-w-32 truncate">
+                      {activeClub?.name ?? "Select club"}
+                    </span>
+                    <ChevronDownIcon className="size-3.5 text-muted-foreground" />
+                  </Button>
+                }
+              />
+              {/* Content sits as a sibling of the self-closed trigger —
+                  nesting it inside the trigger keeps the menu from opening. */}
               <DropdownMenuContent align="start" className="min-w-44">
                 <DropdownMenuLabel>Default club</DropdownMenuLabel>
                 {clubs.map((club) => (
@@ -143,65 +175,128 @@ export default function AppNav({
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
-            </DropdownMenuTrigger>
-          </DropdownMenu>
-        )}
+            </DropdownMenu>
+          )}
 
-        <div className="relative flex min-w-0 flex-1 items-center">
-          <div className="scrollbar-none flex items-center gap-0.5 overflow-x-auto">
-            {tabs.map((tab) => (
-              <Link
-                key={tab.key}
-                href={tab.href}
-                aria-current={current === tab.key ? "page" : undefined}
-                className={cn(
-                  "relative shrink-0 rounded-none px-2 py-4 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground transition-colors hover:text-foreground lg:px-3",
-                  current === tab.key &&
-                    "active text-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary after:content-[''] hover:text-primary",
-                )}
-              >
-                {tab.label}
-                {tab.key === "activity" && hasFreshActivity && (
-                  <span
-                    aria-label="New activity"
-                    className="ml-1 inline-block size-1.5 rounded-full bg-primary align-middle"
-                  />
-                )}
-              </Link>
-            ))}
+          {/* md+: the full tab row inline. Below md the bottom bar takes over. */}
+          <div className="relative hidden min-w-0 flex-1 items-center md:flex">
+            <div className="scrollbar-none flex items-center gap-1 overflow-x-auto">
+              {tabs.map((tab) => (
+                <Link
+                  key={tab.key}
+                  href={tab.href}
+                  aria-current={current === tab.key ? "page" : undefined}
+                  className={cn(
+                    "relative shrink-0 rounded-none px-3 py-4 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground transition-colors hover:text-foreground",
+                    current === tab.key &&
+                      "active text-primary after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary after:content-[''] hover:text-primary",
+                  )}
+                >
+                  {tab.label}
+                  {tab.key === "activity" && hasFreshActivity && (
+                    <span
+                      aria-label="New activity"
+                      className="ml-1 inline-block size-1.5 rounded-full bg-primary align-middle"
+                    />
+                  )}
+                </Link>
+              ))}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-background to-transparent"
+            />
           </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-background to-transparent"
-          />
-        </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                aria-label="Account menu"
-                className="shrink-0 gap-1 rounded-md px-2 py-2 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground hover:bg-muted hover:text-foreground"
+          {/* Mobile: spacer pushes the account menu to the right edge. */}
+          <div aria-hidden="true" className="min-w-0 flex-1 md:hidden" />
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  aria-label="Account menu"
+                  className="min-h-11 shrink-0 gap-1 rounded-md px-2 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <UserIcon className="size-3.5" />
+                  <span className="hidden sm:inline">ACCOUNT</span>
+                  <ChevronDownIcon className="size-3.5" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={loggingOut}
+                onClick={handleLogout}
               >
-                <UserIcon className="size-3.5" />
-                <span className="hidden sm:inline">ACCOUNT</span>
-                <ChevronDownIcon className="size-3.5" />
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={loggingOut}
-              onClick={handleLogout}
+                <LogOutIcon />
+                {loggingOut ? "Logging out…" : "Log out"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </nav>
+
+      {/* Mobile bottom tab bar — thumb-reachable primary destinations. */}
+      <nav
+        aria-label="Mobile"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-md md:hidden"
+      >
+        <div className="mx-auto flex w-full max-w-6xl items-stretch justify-around gap-1 px-2 pb-[env(safe-area-inset-bottom)]">
+          {mobileTabs.map((tab) => (
+            <Link
+              key={tab.key}
+              href={tab.href}
+              aria-current={current === tab.key ? "page" : undefined}
+              className={cn(
+                "relative flex min-w-14 grow flex-col items-center justify-center gap-0.5 px-1 pb-2 pt-2.5 font-mono text-[0.625rem] font-semibold tracking-[0.06em] text-muted-foreground transition-colors hover:text-foreground",
+                current === tab.key &&
+                  "text-primary after:absolute after:inset-x-6 after:top-0 after:h-0.5 after:rounded-full after:bg-primary after:content-[''] hover:text-primary",
+              )}
             >
-              <LogOutIcon />
-              {loggingOut ? "Logging out…" : "Log out"}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </nav>
+              <tab.icon className="size-5" />
+              {tab.label}
+              {tab.key === "activity" && hasFreshActivity && (
+                <span
+                  aria-label="New activity"
+                  className="absolute right-4 top-1.5 size-1.5 rounded-full bg-primary"
+                />
+              )}
+            </Link>
+          ))}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  aria-label="More navigation"
+                  className={cn(
+                    "relative flex min-w-14 grow flex-col items-center justify-center gap-0.5 rounded-none px-1 pb-2 pt-2.5 font-mono text-[0.625rem] font-semibold tracking-[0.06em] text-muted-foreground hover:bg-muted hover:text-foreground",
+                    moreActive && "text-primary hover:text-primary",
+                  )}
+                >
+                  <MenuIcon className="size-5" />
+                  MORE
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="center" side="top" className="min-w-44">
+              {moreItems.map((item) => (
+                <DropdownMenuItem
+                  key={item.key}
+                  render={<Link href={item.href} />}
+                  className={cn(item.key === current && "text-primary")}
+                >
+                  {item.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </nav>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AppNav from "./AppNav";
 
@@ -20,9 +20,12 @@ describe("AppNav", () => {
     vi.stubGlobal("fetch", vi.fn());
   });
 
-  it("orders Home, Tournaments, Activity, Matches, Clubs, and Profile", () => {
+  it("orders Home, Tournaments, Activity, Matches, Clubs, and Profile in the main nav", () => {
     render(<AppNav activeClubId="club-1" />);
-    const links = screen.getAllByRole("link").map((link) => link.textContent);
+    const main = screen.getByRole("navigation", { name: "Main" });
+    const links = within(main)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
 
     expect(links).toEqual([
       "HOME",
@@ -32,25 +35,63 @@ describe("AppNav", () => {
       "CLUBS",
       "PROFILE",
     ]);
-    expect(screen.getByRole("link", { name: "TOURNAMENTS" })).toHaveAttribute(
+    expect(within(main).getByRole("link", { name: "TOURNAMENTS" })).toHaveAttribute(
       "href",
       "/clubs/club-1/tournaments",
     );
-    expect(screen.getByRole("link", { name: "ACTIVITY" })).toHaveAttribute(
+    expect(within(main).getByRole("link", { name: "ACTIVITY" })).toHaveAttribute(
       "href",
       "/clubs/club-1/activity",
     );
-    expect(screen.getByRole("link", { name: "MATCHES" })).toHaveAttribute(
+    expect(within(main).getByRole("link", { name: "MATCHES" })).toHaveAttribute(
       "href",
       "/matches",
     );
   });
 
-  it("marks Matches active for a nested match route", () => {
+  it("renders a mobile bottom bar with primary tabs and a More menu", async () => {
+    const user = userEvent.setup();
+    render(<AppNav activeClubId="club-1" />);
+
+    const mobile = screen.getByRole("navigation", { name: "Mobile" });
+    expect(
+      within(mobile)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["HOME", "MATCHES", "ACTIVITY"]);
+    expect(within(mobile).getByRole("link", { name: "HOME" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+
+    await user.click(
+      within(mobile).getByRole("button", { name: "More navigation" }),
+    );
+    const menu = await screen.findByRole("menu");
+    for (const [label, href] of [
+      ["TOURNAMENTS", "/clubs/club-1/tournaments"],
+      ["CLUBS", "/clubs"],
+      ["PROFILE", "/profile"],
+    ] as const) {
+      expect(within(menu).getByRole("menuitem", { name: label })).toHaveAttribute(
+        "href",
+        href,
+      );
+    }
+  });
+
+  it("marks Matches active for a nested match route in both navs", () => {
     pathname = "/clubs/club-1/tournaments/tournament-1/matches/match-1/live";
     render(<AppNav activeClubId="club-1" />);
 
-    expect(screen.getByRole("link", { name: "MATCHES" })).toHaveClass("active");
+    const main = screen.getByRole("navigation", { name: "Main" });
+    expect(within(main).getByRole("link", { name: "MATCHES" })).toHaveClass(
+      "active",
+    );
+    const mobile = screen.getByRole("navigation", { name: "Mobile" });
+    expect(
+      within(mobile).getByRole("link", { name: "MATCHES" }),
+    ).toHaveClass("text-primary");
   });
 
   it("logs out from the account menu via onClick", async () => {

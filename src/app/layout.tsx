@@ -34,6 +34,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Required for env(safe-area-inset-bottom) on iOS, used by the mobile
+  // bottom navigation bar.
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -69,6 +72,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         )}
         <div className="flex flex-1 flex-col">{children}</div>
         <SiteFooter userEmail={user?.email ?? null} />
+        {/* Reserve space for the fixed mobile bottom nav so the footer is
+            never hidden behind it (bar is hidden at md+). */}
+        {user && (
+          <div
+            aria-hidden="true"
+            className="h-[calc(3.5rem+env(safe-area-inset-bottom))] md:hidden"
+          />
+        )}
       </body>
     </html>
   );
