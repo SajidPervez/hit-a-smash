@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table,
@@ -30,6 +32,8 @@ const FORMAT_LABELS: Record<Format, string> = {
   TEAM: "TEAMS",
 };
 
+const FORMAT_ORDER: Format[] = ["SINGLES", "DOUBLES", "TEAM"];
+
 export default function LeaderboardPreview({
   clubName,
   rowsByFormat,
@@ -37,7 +41,12 @@ export default function LeaderboardPreview({
   clubName: string;
   rowsByFormat: Record<Format, Row[]>;
 }) {
-  const [format, setFormat] = useState<Format>("DOUBLES");
+  // Default to the first format that actually has records, so the card's first
+  // impression is data rather than an empty state; fall back to SINGLES when
+  // the club has no scores at all.
+  const [format, setFormat] = useState<Format>(
+    () => FORMAT_ORDER.find((f) => rowsByFormat[f].length > 0) ?? "SINGLES",
+  );
   const rows = rowsByFormat[format].slice(0, 10);
 
   return (
@@ -54,6 +63,7 @@ export default function LeaderboardPreview({
               size="sm"
               variant={format === f ? "default" : "outline"}
               onClick={() => setFormat(f)}
+              className="min-h-11 md:min-h-8"
             >
               {FORMAT_LABELS[f]}
             </Button>
@@ -61,13 +71,22 @@ export default function LeaderboardPreview({
         </div>
 
         {rows.length === 0 ? (
-          <div className="py-8 text-center">
+          <div className="flex flex-col items-center gap-1 py-8 text-center">
             <p className="font-heading text-base font-semibold">
               No {FORMAT_LABELS[format].toLowerCase()} records yet
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Leaderboard stats appear after scores are recorded
             </p>
+            <Button
+              size="sm"
+              className="mt-2 min-h-11 md:min-h-8"
+              nativeButton={false}
+              render={<Link href="/matches" />}
+            >
+              Record a match
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
           </div>
         ) : (
           <Table>

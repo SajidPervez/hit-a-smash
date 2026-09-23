@@ -19,6 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { formatDisplayName } from "@/lib/displayName";
 
 export default async function Home() {
   const user = await getCurrentUserFromCookies();
@@ -43,7 +44,7 @@ export default async function Home() {
           <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
             <span className="font-brand text-lg tracking-[0.04em] text-primary">RALLY CLUB</span>
             <CardTitle as="h1" className="text-2xl">
-              Welcome, {user.name}
+              Welcome, {formatDisplayName(user.name)}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4 pt-6">
@@ -95,7 +96,7 @@ export default async function Home() {
       accent: myRank >= 0,
     },
     {
-      label: "SEASON W–L",
+      label: "W–L",
       value:
         myRow && myRow.wins + myRow.losses > 0
           ? `${myRow.wins}–${myRow.losses}`
@@ -122,7 +123,7 @@ export default async function Home() {
                 {activeClub.name} · BADMINTON
               </span>
               <CardTitle as="h1" className="mt-1 text-2xl sm:text-3xl">
-                Welcome, {user.name}
+                Welcome, {formatDisplayName(user.name)}
               </CardTitle>
             </div>
             {activeClub.skillLevel != null && (
@@ -136,7 +137,7 @@ export default async function Home() {
         <CardContent className="pt-6">
           <div className="grid grid-cols-3 gap-3">
             {stats.map((s) => (
-              <div key={s.label} className="stat-tile">
+              <div key={s.label} className="stat-tile flex flex-col justify-center">
                 <div
                   className={cn(
                     "font-heading text-2xl font-bold tracking-tight sm:text-3xl",
@@ -145,7 +146,7 @@ export default async function Home() {
                 >
                   {s.value}
                 </div>
-                <div className="eyebrow mt-1">{s.label}</div>
+                <div className="eyebrow mt-1 whitespace-nowrap">{s.label}</div>
               </div>
             ))}
           </div>
@@ -168,16 +169,9 @@ export default async function Home() {
 
       <Card>
         <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-          <span className="eyebrow">MATCH CENTER</span>
-          {isFeaturedLive ? (
-            <LiveBadge />
-          ) : (
-            featuredTournament && (
-              <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                {featuredTournament.status}
-              </span>
-            )
-          )}
+          <span className="eyebrow">
+            MATCH CENTER{tournaments.length > 1 ? ` (${tournaments.length})` : ""}
+          </span>
         </CardHeader>
         <CardContent>
           {featuredTournament ? (
@@ -185,7 +179,7 @@ export default async function Home() {
               href={`/clubs/${activeClub.id}/tournaments/${featuredTournament.id}`}
               className="group flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-elevated px-4 py-4 transition-colors hover:border-primary/40"
             >
-              <div>
+              <div className="min-w-0">
                 <div className="font-heading text-lg font-bold tracking-tight sm:text-xl">
                   {featuredTournament.title ?? featuredTournament.format}
                 </div>
@@ -197,9 +191,17 @@ export default async function Home() {
                   · {featuredTournament._count?.entrants ?? 0} ENTRANTS
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-[0.06em] text-primary transition-transform group-hover:translate-x-0.5">
-                OPEN
-                <ArrowRightIcon className="size-3.5" />
+              {/* Status lives in the row as a badge, so the link affordance
+                  (chevron) never reads like a status word. */}
+              <span className="inline-flex items-center gap-2">
+                {isFeaturedLive ? (
+                  <LiveBadge />
+                ) : (
+                  <Badge variant="secondary">
+                    {featuredTournament.status}
+                  </Badge>
+                )}
+                <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
               </span>
             </Link>
           ) : (
@@ -222,37 +224,41 @@ export default async function Home() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <span className="eyebrow">YOUR CLUBS ({clubs.length})</span>
-        </CardHeader>
-        <CardContent>
-          <ul className="divide-y divide-border">
-            {clubs.map((club) => (
-              <li
-                key={club.id}
-                className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
-              >
-                <Link
-                  href={`/clubs/${club.id}`}
-                  className="flex min-w-0 items-center gap-2.5 font-medium text-foreground hover:text-primary"
+      {/* One club is already named in the hero and the nav — only show the
+          club list when the user actually has more than one. */}
+      {clubs.length > 1 && (
+        <Card>
+          <CardHeader>
+            <span className="eyebrow">YOUR CLUBS ({clubs.length})</span>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y divide-border">
+              {clubs.map((club) => (
+                <li
+                  key={club.id}
+                  className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                 >
-                  <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="truncate">{club.name}</span>
-                  {club.id === activeClub.id && (
-                    <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-muted-foreground">
-                      · current
-                    </span>
-                  )}
-                </Link>
-                <Badge variant={club.role === "ADMIN" ? "default" : "secondary"}>
-                  {club.role} · {club.status}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+                  <Link
+                    href={`/clubs/${club.id}`}
+                    className="flex min-w-0 items-center gap-2.5 font-medium text-foreground hover:text-primary"
+                  >
+                    <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{club.name}</span>
+                    {club.id === activeClub.id && (
+                      <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-muted-foreground">
+                        · current
+                      </span>
+                    )}
+                  </Link>
+                  <Badge variant={club.role === "ADMIN" ? "default" : "secondary"}>
+                    {club.role} · {club.status}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
     </main>
   );
 }

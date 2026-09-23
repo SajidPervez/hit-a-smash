@@ -13,22 +13,46 @@ function rows(prefix: string, count: number) {
 }
 
 describe("LeaderboardPreview", () => {
-  it("defaults to doubles and shows the top ten records without View all", () => {
+  it("defaults to the first format that has records and caps at ten", () => {
     render(
       <LeaderboardPreview
         clubName="Smashville"
         rowsByFormat={{
-          SINGLES: rows("Singles", 2),
-          DOUBLES: rows("Doubles", 11),
+          SINGLES: rows("Singles", 11),
+          DOUBLES: rows("Doubles", 5),
           TEAM: rows("Teams", 2),
         }}
       />,
     );
 
-    expect(screen.getByText("Doubles 1")).toBeInTheDocument();
-    expect(screen.getByText("Doubles 10")).toBeInTheDocument();
-    expect(screen.queryByText("Doubles 11")).not.toBeInTheDocument();
+    // Singles is populated and first in order, so it wins the default.
+    expect(screen.getByText("Singles 1")).toBeInTheDocument();
+    expect(screen.getByText("Singles 10")).toBeInTheDocument();
+    expect(screen.queryByText("Singles 11")).not.toBeInTheDocument();
+    expect(screen.queryByText("Doubles 1")).not.toBeInTheDocument();
     expect(screen.queryByText(/view all/i)).not.toBeInTheDocument();
+  });
+
+  it("falls back to singles when no format has records, with a record CTA", () => {
+    render(
+      <LeaderboardPreview
+        clubName="Smashville"
+        rowsByFormat={{
+          SINGLES: [],
+          DOUBLES: [],
+          TEAM: [],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("No singles records yet")).toBeInTheDocument();
+    // Base UI renders the Button-as-Link with role="button" + href (same
+    // pattern as the matches page), so query by button role.
+    const cta = screen.getByRole("button", { name: /record a match/i });
+    expect(cta).toHaveAttribute("href", "/matches");
+
+    fireEvent.click(screen.getByRole("button", { name: "DOUBLES" }));
+    expect(screen.getByText("No doubles records yet")).toBeInTheDocument();
   });
 
   it("switches format and keeps the empty state explicit", () => {
@@ -43,10 +67,12 @@ describe("LeaderboardPreview", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "SINGLES" }));
     expect(screen.getByText("Singles 1")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "DOUBLES" }));
     expect(screen.getByText("No doubles records yet")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "SINGLES" }));
+    expect(screen.getByText("Singles 1")).toBeInTheDocument();
   });
 });

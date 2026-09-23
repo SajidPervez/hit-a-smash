@@ -61,8 +61,23 @@ describe("Home dashboard", () => {
   it("shows explicit empty states for a club without activity", async () => {
     render(await Home());
 
-    expect(screen.getByText("No doubles records yet")).toBeInTheDocument();
+    // The leaderboard defaults to the first format with records; with no
+    // scores at all it falls back to singles and says so explicitly.
+    expect(screen.getByText("No singles records yet")).toBeInTheDocument();
     expect(screen.getByText("No tournaments yet")).toBeInTheDocument();
+    // A single club is already named in the hero — no YOUR CLUBS card.
+    expect(screen.queryByText(/YOUR CLUBS/i)).not.toBeInTheDocument();
+  });
+
+  it("shows YOUR CLUBS only when the member has multiple clubs", async () => {
+    listClubsForUser.mockResolvedValue([
+      { id: "club-1", name: "Smashville", skillLevel: 3, role: "ADMIN", status: "ACTIVE" },
+      { id: "club-2", name: "Dropshot", skillLevel: null, role: "MEMBER", status: "ACTIVE" },
+    ]);
+    render(await Home());
+
+    expect(screen.getByText("YOUR CLUBS (2)")).toBeInTheDocument();
+    expect(screen.getByText("Dropshot")).toBeInTheDocument();
   });
 
   it("orders activity and leaderboard ahead of the match center", async () => {

@@ -56,7 +56,7 @@ export default function AppNav({
 
   const tabs = [
     { key: "home", label: "HOME", href: "/" },
-    { key: "tournaments", label: "TOURNAMENT", href: tournamentsHref },
+    { key: "tournaments", label: "TOURNAMENTS", href: tournamentsHref },
     {
       key: "activity",
       label: "ACTIVITY",
@@ -93,12 +93,15 @@ export default function AppNav({
   return (
     <nav className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
+        {/* Brand mark on every breakpoint: icon-only on mobile, wordmark from sm up. */}
         <span
           aria-hidden="true"
-          className="hidden shrink-0 items-center gap-1.5 font-brand text-sm tracking-[0.06em] text-primary sm:inline-flex"
+          className="inline-flex shrink-0 items-center gap-1.5 text-primary"
         >
-          <ZapIcon className="size-3.5" />
-          RALLY CLUB
+          <ZapIcon className="size-4" />
+          <span className="hidden font-brand text-sm tracking-[0.06em] sm:inline">
+            RALLY CLUB
+          </span>
         </span>
 
         {clubs.length > 1 && (
