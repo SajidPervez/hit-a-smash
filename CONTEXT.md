@@ -22,6 +22,14 @@ A member taken out of the club, either by an admin or by leaving voluntarily —
 **Skill level**:
 A member's self-assessed ability (1-5), set once during onboarding and editable afterward by the member themselves or by any admin. Changing it only affects future tournaments — each Entrant snapshots the skill level it was created with, so a change never retroactively alters a tournament that's already been seeded.
 
+**Onboarding tour**:
+The one-time spotlight walkthrough of the club dashboard shown the first time a member opens a club after completing onboarding. It anchors to real page elements — the invite code (admins), the tournaments card, and the members card — with role-appropriate copy. Finished or skipped once per *person* (stored on the User, not per membership), so a second club never replays it.
+_Avoid_: Tutorial, coach marks (implementation details, not the concept).
+
+**Setup checklist**:
+The admin-only "Get started" card at the top of a club dashboard listing that club's remaining setup steps — skill level (already done by onboarding), recruiting up to the 4-active-member tournament floor, and creating the first tournament. Items are computed from real club state, never tracked separately. Dismissing hides it for that membership in that club only; another club's checklist is unaffected.
+_Avoid_: Onboarding (that's the skill-level step), tour (that's the **Onboarding tour**).
+
 **Admin**:
 A member with elevated standing in a club — can create tournaments, promote other active members to admin, remove non-admin members, regenerate the club's invite code, and change any member's skill level. A club can have multiple admins simultaneously; the creator becomes the first one automatically. Promotion is one-way in this version: any current admin can promote any active member to admin, but there's no demotion yet.
 _Avoid_: Owner, organizer

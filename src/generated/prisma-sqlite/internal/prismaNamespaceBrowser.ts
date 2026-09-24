@@ -89,7 +89,8 @@ export const UserScalarFieldEnum = {
   name: 'name',
   avatarUrl: 'avatarUrl',
   createdAt: 'createdAt',
-  activeClubId: 'activeClubId'
+  activeClubId: 'activeClubId',
+  tourCompletedAt: 'tourCompletedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -135,6 +136,7 @@ export const MembershipScalarFieldEnum = {
   role: 'role',
   status: 'status',
   skillLevel: 'skillLevel',
+  setupChecklistDismissedAt: 'setupChecklistDismissedAt',
   createdAt: 'createdAt'
 } as const
 

@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   submitSkillLevel,
   updateSkillLevel,
+  completeOnboardingTour,
+  dismissSetupChecklist,
   InvalidSkillLevelError,
   ForbiddenError,
   NotActiveMemberError,
@@ -169,5 +171,79 @@ describe("updateSkillLevel", () => {
         skillLevel: 0,
       }),
     ).rejects.toThrow(InvalidSkillLevelError);
+  });
+});
+
+describe("completeOnboardingTour", () => {
+  it("sets tourCompletedAt once and is idempotent", async () => {
+    const user = await signUp({
+      email: "tour-user@example.com",
+      password: "password123",
+      name: "Tour User",
+    });
+
+    const first = await completeOnboardingTour({ userId: user.id });
+    expect(first.tourCompletedAt).not.toBeNull();
+
+    const second = await completeOnboardingTour({ userId: user.id });
+    expect(second.tourCompletedAt).toEqual(first.tourCompletedAt);
+  });
+
+  it("rejects an unknown user", async () => {
+    await expect(
+      completeOnboardingTour({ userId: "no-such-user" }),
+    ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe("dismissSetupChecklist", () => {
+  it("sets setupChecklistDismissedAt on the member's own membership and is idempotent", async () => {
+    const owner = await signUp({
+      email: "checklist-owner@example.com",
+      password: "password123",
+      name: "Checklist Owner",
+    });
+    const { membership } = await createClub({
+      userId: owner.id,
+      name: "Checklist Club",
+    });
+
+    const first = await dismissSetupChecklist({
+      membershipId: membership.id,
+      userId: owner.id,
+    });
+    expect(first.setupChecklistDismissedAt).not.toBeNull();
+
+    const second = await dismissSetupChecklist({
+      membershipId: membership.id,
+      userId: owner.id,
+    });
+    expect(second.setupChecklistDismissedAt).toEqual(
+      first.setupChecklistDismissedAt,
+    );
+  });
+
+  it("rejects dismissing someone else's membership", async () => {
+    const owner = await signUp({
+      email: "checklist-owner2@example.com",
+      password: "password123",
+      name: "Checklist Owner",
+    });
+    const { membership } = await createClub({
+      userId: owner.id,
+      name: "Checklist Club 2",
+    });
+    const outsider = await signUp({
+      email: "checklist-outsider@example.com",
+      password: "password123",
+      name: "Outsider",
+    });
+
+    await expect(
+      dismissSetupChecklist({
+        membershipId: membership.id,
+        userId: outsider.id,
+      }),
+    ).rejects.toThrow(ForbiddenError);
   });
 });

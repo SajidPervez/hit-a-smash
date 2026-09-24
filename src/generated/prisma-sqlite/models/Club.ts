@@ -352,10 +352,6 @@ export type ClubUpdateOneWithoutActiveForUsersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ClubUpdateToOneWithWhereWithoutActiveForUsersInput, Prisma.ClubUpdateWithoutActiveForUsersInput>, Prisma.ClubUncheckedUpdateWithoutActiveForUsersInput>
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type ClubCreateNestedOneWithoutMembershipsInput = {
   create?: Prisma.XOR<Prisma.ClubCreateWithoutMembershipsInput, Prisma.ClubUncheckedCreateWithoutMembershipsInput>
   connectOrCreate?: Prisma.ClubCreateOrConnectWithoutMembershipsInput

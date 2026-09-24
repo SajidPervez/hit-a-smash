@@ -41,6 +41,7 @@ export type MembershipMinAggregateOutputType = {
   role: string | null
   status: string | null
   skillLevel: number | null
+  setupChecklistDismissedAt: Date | null
   createdAt: Date | null
 }
 
@@ -51,6 +52,7 @@ export type MembershipMaxAggregateOutputType = {
   role: string | null
   status: string | null
   skillLevel: number | null
+  setupChecklistDismissedAt: Date | null
   createdAt: Date | null
 }
 
@@ -61,6 +63,7 @@ export type MembershipCountAggregateOutputType = {
   role: number
   status: number
   skillLevel: number
+  setupChecklistDismissedAt: number
   createdAt: number
   _all: number
 }
@@ -81,6 +84,7 @@ export type MembershipMinAggregateInputType = {
   role?: true
   status?: true
   skillLevel?: true
+  setupChecklistDismissedAt?: true
   createdAt?: true
 }
 
@@ -91,6 +95,7 @@ export type MembershipMaxAggregateInputType = {
   role?: true
   status?: true
   skillLevel?: true
+  setupChecklistDismissedAt?: true
   createdAt?: true
 }
 
@@ -101,6 +106,7 @@ export type MembershipCountAggregateInputType = {
   role?: true
   status?: true
   skillLevel?: true
+  setupChecklistDismissedAt?: true
   createdAt?: true
   _all?: true
 }
@@ -198,6 +204,7 @@ export type MembershipGroupByOutputType = {
   role: string
   status: string
   skillLevel: number | null
+  setupChecklistDismissedAt: Date | null
   createdAt: Date
   _count: MembershipCountAggregateOutputType | null
   _avg: MembershipAvgAggregateOutputType | null
@@ -231,6 +238,7 @@ export type MembershipWhereInput = {
   role?: Prisma.StringFilter<"Membership"> | string
   status?: Prisma.StringFilter<"Membership"> | string
   skillLevel?: Prisma.IntNullableFilter<"Membership"> | number | null
+  setupChecklistDismissedAt?: Prisma.DateTimeNullableFilter<"Membership"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   club?: Prisma.XOR<Prisma.ClubScalarRelationFilter, Prisma.ClubWhereInput>
@@ -245,6 +253,7 @@ export type MembershipOrderByWithRelationInput = {
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
   skillLevel?: Prisma.SortOrderInput | Prisma.SortOrder
+  setupChecklistDismissedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   club?: Prisma.ClubOrderByWithRelationInput
@@ -263,6 +272,7 @@ export type MembershipWhereUniqueInput = Prisma.AtLeast<{
   role?: Prisma.StringFilter<"Membership"> | string
   status?: Prisma.StringFilter<"Membership"> | string
   skillLevel?: Prisma.IntNullableFilter<"Membership"> | number | null
+  setupChecklistDismissedAt?: Prisma.DateTimeNullableFilter<"Membership"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   club?: Prisma.XOR<Prisma.ClubScalarRelationFilter, Prisma.ClubWhereInput>
@@ -277,6 +287,7 @@ export type MembershipOrderByWithAggregationInput = {
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
   skillLevel?: Prisma.SortOrderInput | Prisma.SortOrder
+  setupChecklistDismissedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.MembershipCountOrderByAggregateInput
   _avg?: Prisma.MembershipAvgOrderByAggregateInput
@@ -295,6 +306,7 @@ export type MembershipScalarWhereWithAggregatesInput = {
   role?: Prisma.StringWithAggregatesFilter<"Membership"> | string
   status?: Prisma.StringWithAggregatesFilter<"Membership"> | string
   skillLevel?: Prisma.IntNullableWithAggregatesFilter<"Membership"> | number | null
+  setupChecklistDismissedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Membership"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Membership"> | Date | string
 }
 
@@ -303,6 +315,7 @@ export type MembershipCreateInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutMembershipsInput
   club: Prisma.ClubCreateNestedOneWithoutMembershipsInput
@@ -317,6 +330,7 @@ export type MembershipUncheckedCreateInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   entrantMembers?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutMembershipInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
@@ -327,6 +341,7 @@ export type MembershipUpdateInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutMembershipsNestedInput
   club?: Prisma.ClubUpdateOneRequiredWithoutMembershipsNestedInput
@@ -341,6 +356,7 @@ export type MembershipUncheckedUpdateInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrantMembers?: Prisma.EntrantMemberUncheckedUpdateManyWithoutMembershipNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
@@ -353,6 +369,7 @@ export type MembershipCreateManyInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
 }
 
@@ -361,6 +378,7 @@ export type MembershipUpdateManyMutationInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -371,6 +389,7 @@ export type MembershipUncheckedUpdateManyInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -396,6 +415,7 @@ export type MembershipCountOrderByAggregateInput = {
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
   skillLevel?: Prisma.SortOrder
+  setupChecklistDismissedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -410,6 +430,7 @@ export type MembershipMaxOrderByAggregateInput = {
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
   skillLevel?: Prisma.SortOrder
+  setupChecklistDismissedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -420,6 +441,7 @@ export type MembershipMinOrderByAggregateInput = {
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
   skillLevel?: Prisma.SortOrder
+  setupChecklistDismissedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -557,6 +579,7 @@ export type MembershipCreateWithoutUserInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutMembershipsInput
   entrantMembers?: Prisma.EntrantMemberCreateNestedManyWithoutMembershipInput
@@ -569,6 +592,7 @@ export type MembershipUncheckedCreateWithoutUserInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   entrantMembers?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutMembershipInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
@@ -609,6 +633,7 @@ export type MembershipScalarWhereInput = {
   role?: Prisma.StringFilter<"Membership"> | string
   status?: Prisma.StringFilter<"Membership"> | string
   skillLevel?: Prisma.IntNullableFilter<"Membership"> | number | null
+  setupChecklistDismissedAt?: Prisma.DateTimeNullableFilter<"Membership"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
 }
 
@@ -617,6 +642,7 @@ export type MembershipCreateWithoutClubInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutMembershipsInput
   entrantMembers?: Prisma.EntrantMemberCreateNestedManyWithoutMembershipInput
@@ -629,6 +655,7 @@ export type MembershipUncheckedCreateWithoutClubInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   entrantMembers?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutMembershipInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
@@ -664,6 +691,7 @@ export type MembershipCreateWithoutEnrollmentsInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutMembershipsInput
   club: Prisma.ClubCreateNestedOneWithoutMembershipsInput
@@ -677,6 +705,7 @@ export type MembershipUncheckedCreateWithoutEnrollmentsInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   entrantMembers?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutMembershipInput
 }
@@ -702,6 +731,7 @@ export type MembershipUpdateWithoutEnrollmentsInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutMembershipsNestedInput
   club?: Prisma.ClubUpdateOneRequiredWithoutMembershipsNestedInput
@@ -715,6 +745,7 @@ export type MembershipUncheckedUpdateWithoutEnrollmentsInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrantMembers?: Prisma.EntrantMemberUncheckedUpdateManyWithoutMembershipNestedInput
 }
@@ -724,6 +755,7 @@ export type MembershipCreateWithoutEntrantMembersInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutMembershipsInput
   club: Prisma.ClubCreateNestedOneWithoutMembershipsInput
@@ -737,6 +769,7 @@ export type MembershipUncheckedCreateWithoutEntrantMembersInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
 }
@@ -762,6 +795,7 @@ export type MembershipUpdateWithoutEntrantMembersInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutMembershipsNestedInput
   club?: Prisma.ClubUpdateOneRequiredWithoutMembershipsNestedInput
@@ -775,6 +809,7 @@ export type MembershipUncheckedUpdateWithoutEntrantMembersInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
 }
@@ -785,6 +820,7 @@ export type MembershipCreateManyUserInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
 }
 
@@ -793,6 +829,7 @@ export type MembershipUpdateWithoutUserInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutMembershipsNestedInput
   entrantMembers?: Prisma.EntrantMemberUpdateManyWithoutMembershipNestedInput
@@ -805,6 +842,7 @@ export type MembershipUncheckedUpdateWithoutUserInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrantMembers?: Prisma.EntrantMemberUncheckedUpdateManyWithoutMembershipNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
@@ -816,6 +854,7 @@ export type MembershipUncheckedUpdateManyWithoutUserInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -825,6 +864,7 @@ export type MembershipCreateManyClubInput = {
   role?: string
   status?: string
   skillLevel?: number | null
+  setupChecklistDismissedAt?: Date | string | null
   createdAt?: Date | string
 }
 
@@ -833,6 +873,7 @@ export type MembershipUpdateWithoutClubInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutMembershipsNestedInput
   entrantMembers?: Prisma.EntrantMemberUpdateManyWithoutMembershipNestedInput
@@ -845,6 +886,7 @@ export type MembershipUncheckedUpdateWithoutClubInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrantMembers?: Prisma.EntrantMemberUncheckedUpdateManyWithoutMembershipNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
@@ -856,6 +898,7 @@ export type MembershipUncheckedUpdateManyWithoutClubInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -906,6 +949,7 @@ export type MembershipSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   role?: boolean
   status?: boolean
   skillLevel?: boolean
+  setupChecklistDismissedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
@@ -921,6 +965,7 @@ export type MembershipSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   role?: boolean
   status?: boolean
   skillLevel?: boolean
+  setupChecklistDismissedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
@@ -933,6 +978,7 @@ export type MembershipSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   role?: boolean
   status?: boolean
   skillLevel?: boolean
+  setupChecklistDismissedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
@@ -945,10 +991,11 @@ export type MembershipSelectScalar = {
   role?: boolean
   status?: boolean
   skillLevel?: boolean
+  setupChecklistDismissedAt?: boolean
   createdAt?: boolean
 }
 
-export type MembershipOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "clubId" | "role" | "status" | "skillLevel" | "createdAt", ExtArgs["result"]["membership"]>
+export type MembershipOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "clubId" | "role" | "status" | "skillLevel" | "setupChecklistDismissedAt" | "createdAt", ExtArgs["result"]["membership"]>
 export type MembershipInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
@@ -980,6 +1027,7 @@ export type $MembershipPayload<ExtArgs extends runtime.Types.Extensions.Internal
     role: string
     status: string
     skillLevel: number | null
+    setupChecklistDismissedAt: Date | null
     createdAt: Date
   }, ExtArgs["result"]["membership"]>
   composites: {}
@@ -1414,6 +1462,7 @@ export interface MembershipFieldRefs {
   readonly role: Prisma.FieldRef<"Membership", 'String'>
   readonly status: Prisma.FieldRef<"Membership", 'String'>
   readonly skillLevel: Prisma.FieldRef<"Membership", 'Int'>
+  readonly setupChecklistDismissedAt: Prisma.FieldRef<"Membership", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Membership", 'DateTime'>
 }
     

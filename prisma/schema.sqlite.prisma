@@ -22,6 +22,10 @@ model User {
   activeClubId String?
   activeClub   Club?    @relation(fields: [activeClubId], references: [id])
 
+  // Set when the one-time dashboard spotlight tour (the onboarding quick tour)
+  // is finished or skipped — once per person, not per club.
+  tourCompletedAt DateTime?
+
   memberships Membership[]
   sessions    Session[]
   feedback    Feedback[]
@@ -68,7 +72,9 @@ model Membership {
   role       String   @default("MEMBER")
   status     String   @default("PENDING")
   skillLevel Int?
-  createdAt  DateTime @default(now())
+  // Admin setup checklist (see CONTEXT.md "Setup checklist"): null = visible.
+  setupChecklistDismissedAt DateTime?
+  createdAt DateTime @default(now())
 
   entrantMembers EntrantMember[]
   enrollments    Enrollment[]

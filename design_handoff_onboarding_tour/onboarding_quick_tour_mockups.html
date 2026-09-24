@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding Quick Tour — Interactive Mockups</title>
+<!--
+  DESIGN REFERENCE ONLY — not production code.
+  Three interaction patterns for the post-skill-level onboarding tour:
+    Option A — Carousel coach cards (lightest lift)
+    Option B — Spotlight tour (app shell with dimmed backdrop, step highlighting)
+    Option C — Persistent checklist card on the club dashboard
+  All copy and steps below are illustrative and editable before implementation.
+-->
+<style>
+  :root {
+    --bg: #0b0d12;
+    --card: #12151c;
+    --elevated: #161a24;
+    --border: rgba(255,255,255,.08);
+    --border-strong: rgba(255,255,255,.14);
+    --fg: #f2f4f8;
+    --muted: #8a93a3;
+    --accent: #5b7fff;
+    --accent-fg: #0b0d12;
+    --gold: #f2b705;
+    --success: #4ade80;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    padding: 32px 16px 80px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 6px; max-width: 640px; line-height: 1.5; }
+  .section { margin-top: 48px; }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .section h2 { font-size: 19px; font-weight: 700; margin-top: 4px; }
+  .section .desc { color: var(--muted); font-size: 13.5px; margin-top: 6px; line-height: 1.55; max-width: 720px; }
+  .pros { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .pros b { color: var(--fg); font-weight: 600; }
+
+  /* ---- phone frame ---- */
+  .phone {
+    width: 390px; height: 720px; margin: 24px auto 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 28px; overflow: hidden;
+    background: var(--bg);
+    position: relative;
+    display: flex; flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  .screen-head {
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); position: relative; z-index: 5;
+  }
+  .brand { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
+  .club-chip { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .pill {
+    font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600;
+    letter-spacing: .06em; text-transform: uppercase;
+    border: 1px solid var(--border-strong); border-radius: 20px;
+    padding: 3px 8px; color: var(--muted);
+  }
+  .pill.success { color: var(--success); border-color: rgba(74,222,128,.4); }
+  .pill.gold { color: var(--gold); border-color: rgba(242,183,5,.4); }
+  .screen-body { flex: 1; overflow: visible; position: relative; display: flex; flex-direction: column; }
+  .bottom-bar {
+    border-top: 1px solid var(--border); background: var(--card);
+    display: flex; justify-content: space-around; padding: 10px 8px calc(10px + 4px);
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-family: 'JetBrains Mono', monospace; font-size: 8.5px; letter-spacing: .06em;
+    color: var(--muted); width: 64px;
+  }
+  .tab svg { width: 20px; height: 20px; }
+  .tab.on { color: var(--accent); }
+
+  /* ---- generic cards ---- */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin: 16px;
+  }
+  .card h3 { font-size: 15px; font-weight: 700; }
+  .card p { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-top: 4px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 8px; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 700;
+    padding: 10px 16px; transition: opacity .15s;
+  }
+  .btn:hover { opacity: .88; }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); }
+  .btn.outline { background: transparent; color: var(--fg); border: 1px solid var(--border-strong); }
+  .btn.ghost { background: transparent; color: var(--muted); padding: 8px 10px; }
+  .btn.block { width: 100%; }
+  .dotrow { display: flex; gap: 6px; justify-content: center; padding: 12px 0 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); transition: all .2s; }
+  .dot.on { background: var(--accent); width: 18px; border-radius: 3px; }
+
+  /* ---- A: carousel ---- */
+  .coach {
+    position: absolute; left: 0; right: 0; bottom: 64px;
+    background: var(--card); border-top: 1px solid var(--border-strong);
+    border-radius: 16px 16px 0 0; padding: 20px 20px 14px;
+    box-shadow: 0 -12px 40px rgba(0,0,0,.55);
+    transition: transform .3s ease;
+  }
+  .coach .step-tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+    letter-spacing: .1em; color: var(--accent); text-transform: uppercase;
+  }
+  .coach h3 { font-size: 17px; font-weight: 700; margin-top: 8px; }
+  .coach p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
+  .coach .row { display: flex; gap: 8px; margin-top: 16px; }
+
+  /* ---- B: spotlight ---- */
+  .spot-backdrop {
+    position: absolute; inset: 0; z-index: 10;
+    background: rgba(5,6,10,.72);
+    transition: opacity .25s;
+  }
+  .spot-hole {
+    position: absolute; z-index: 11; border-radius: var(--radius);
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 4px rgba(91,127,255,.25), 0 0 30px rgba(91,127,255,.35);
+    pointer-events: none; transition: all .3s ease;
+  }
+  .spot-tip {
+    position: absolute; z-index: 12;
+    background: var(--elevated); border: 1px solid var(--border-strong);
+    border-radius: var(--radius); padding: 14px 16px;
+    width: 300px; box-shadow: 0 16px 40px rgba(0,0,0,.6);
+    transition: all .3s ease;
+  }
+  .spot-tip .step-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; }
+  .spot-tip h4 { font-size: 14.5px; font-weight: 700; margin-top: 6px; }
+  .spot-tip p { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-top: 4px; }
+  .spot-tip .row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .spot-tip .count { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted); }
+
+  /* ---- C: checklist ---- */
+  .check-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 0; border-top: 1px solid var(--border);
+  }
+  .check-item:first-of-type { border-top: none; }
+  .check-box {
+    width: 18px; height: 18px; border-radius: 6px; flex: none; margin-top: 1px;
+    border: 1.5px solid var(--border-strong); display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent-fg);
+  }
+  .check-item.done .check-box { background: var(--success); border-color: var(--success); }
+  .check-item.done h5 { color: var(--muted); text-decoration: line-through; }
+  .check-item h5 { font-size: 13px; font-weight: 600; }
+  .check-item p { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+  .check-item .go { margin-left: auto; align-self: center; font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; cursor: pointer; }
+  .progress-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 10px; }
+  .progress-fill { height: 100%; background: var(--success); border-radius: 2px; transition: width .3s; }
+
+  /* fake tournament rows for dashboard dressing */
+  .trow {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px; font-size: 13px;
+  }
+  .trow .mono { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: .06em; }
+  .invite-code {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700;
+    letter-spacing: .15em; color: var(--accent);
+    border: 1px solid rgba(91,127,255,.4); background: rgba(91,127,255,.1);
+    border-radius: 6px; padding: 4px 10px; display: inline-block;
+  }
+
+  /* toast (skip-confirmation demo) */
+  .toast {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: 80px; z-index: 30;
+    background: var(--elevated); border: 1px solid var(--border-strong);
+    border-radius: 10px; padding: 10px 14px; font-size: 12.5px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.5); white-space: nowrap;
+  }
+  .toast button { color: var(--accent); font-weight: 700; cursor: pointer; background: none; border: none; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="eyebrow">Hit-a-Smash · Onboarding</span>
+  <h1>Post-skill-level Quick Tour — 3 example patterns</h1>
+  <p class="sub">
+    What happens right after the member submits their skill level. All three are
+    interactive — click the buttons inside each phone. Steps and copy are
+    illustrative; they'd be tuned to real routes before implementation.
+  </p>
+
+  <!-- ============ OPTION A ============ -->
+  <div class="section">
+    <span class="eyebrow">Option A</span>
+    <h2>Carousel coach cards</h2>
+    <p class="desc">
+      After "Finish" on the skill-level screen, the onboarding page swaps its card
+      content for a 3-slide click-through carousel, then lands on the club dashboard.
+      No routing changes — purely an extra state inside the existing
+      <code>/onboarding/[membershipId]</code> page.
+    </p>
+    <p class="pros">
+      <b>Pros:</b> smallest implementation surface · works identically for joiners and club creators · dismissible per step.<br>
+      <b>Cons:</b> generic — shows before the user has context of their actual club.
+    </p>
+    <div class="phone">
+      <div class="screen-head">
+        <span class="brand">RALLY CLUB</span>
+        <span class="pill success">Player setup</span>
+      </div>
+      <div class="screen-body">
+        <div class="card" style="margin-top:24px">
+          <span class="eyebrow" style="color:var(--accent)">Step 1 of 3 · Quick tour</span>
+          <h3 id="a-title" style="margin-top:8px">Join or create a club</h3>
+          <p id="a-body">Every tournament lives inside a club. If your friends already play, use the invite code they share — it's a short code like <b style="color:var(--fg)">5M752D</b>.</p>
+          <div style="margin-top:14px; border:1px solid var(--border); border-radius:8px; padding:12px; background:var(--elevated)">
+            <span class="eyebrow">Example invite code</span>
+            <div style="margin-top:6px; font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700; letter-spacing:.2em; color:var(--gold)">5M752D</div>
+            <p style="margin-top:4px">Type this on <b style="color:var(--fg)">Clubs → Join a club</b>.</p>
+          </div>
+        </div>
+        <div class="dotrow" id="a-dots">
+          <span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <div style="display:flex; gap:8px; margin: 8px 16px">
+          <button class="btn outline" style="flex:1" onclick="aSkip()">Skip tour</button>
+          <button class="btn primary" style="flex:1" id="a-next" onclick="aNext()">Next</button>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>HOME</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l3 6-9 12L3 9z"/></svg>CLUBS</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/></svg>PROFILE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OPTION B ============ -->
+  <div class="section">
+    <span class="eyebrow">Option B</span>
+    <h2>Spotlight tour on the real dashboard</h2>
+    <p class="desc">
+      After "Finish", the member lands on their club dashboard as usual — but a
+      one-time spotlight overlay dims the page and walks through 3 real UI spots
+      (invite code / join action, tournaments list, their own profile). Uses the
+      user's real club name and code, so each step is literally where the thing is.
+    </p>
+    <p class="pros">
+      <b>Pros:</b> most instructive — teaches the actual screen, with the user's real data · naturally branches (creator sees "share invite code", joiner sees "where to find another club").<br>
+      <b>Cons:</b> most implementation work — needs per-branch step definitions and anchor positions.
+    </p>
+    <div class="phone" id="b-phone" onclick="bStep()">
+      <div class="screen-head">
+        <span class="brand">RALLY CLUB</span>
+        <span class="club-chip">Smash Club <span class="pill">ADMIN</span></span>
+      </div>
+      <div class="screen-body">
+        <!-- dressed-up dashboard -->
+        <div class="card">
+          <span class="eyebrow">Smash Club · Badminton</span>
+          <h3 style="margin-top:4px">Welcome, Sp Guzara</h3>
+          <div style="margin-top:10px; display:flex; align-items:center; gap:8px" id="b-invite">
+            <span class="invite-code">7KQ2XA</span>
+            <span class="pill">Share with players</span>
+          </div>
+        </div>
+        <div class="card" id="b-tournaments">
+          <span class="eyebrow">Tournaments</span>
+          <div style="margin-top:10px">
+            <div class="trow"><span>Spring Doubles</span><span class="pill success">Enrolling</span></div>
+            <div class="trow"><span>Monday Night Singles</span><span class="pill">Completed</span></div>
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin-top:6px">Need 4 active members before a tournament can open.</p>
+        </div>
+        <div class="spot-backdrop" id="b-backdrop"></div>
+        <div class="spot-hole" id="b-hole"></div>
+        <div class="spot-tip" id="b-tip">
+          <span class="step-tag" id="b-step">Step 1 of 3</span>
+          <h4 id="b-t">Share your invite code</h4>
+          <p id="b-p">Your club needs at least 4 players. Send this code to your crew — they'll join and set their own skill level.</p>
+          <div class="row">
+            <button class="btn ghost" onclick="bEnd(event)">Skip</button>
+            <span class="count" id="b-count">1 / 3</span>
+            <button class="btn primary" onclick="bStep(event)" id="b-btn">Next</button>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>HOME</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l3 6-9 12L3 9z"/></svg>CLUBS</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/></svg>PROFILE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OPTION C ============ -->
+  <div class="section">
+    <span class="eyebrow">Option C</span>
+    <h2>Persistent "Get started" checklist</h2>
+    <p class="desc">
+      No overlay at all. The dashboard shows a checklist card at the top until
+      every item is done (persisted per membership, so it survives reloads and
+      returns visits). Each row deep-links to the actual screen. Dismissable
+      anytime — completion is optional, progress is just guidance.
+    </p>
+    <p class="pros">
+      <b>Pros:</b> survives revisits (good for step "recruit 3 more players", which can't happen in one sitting) · zero interruption · doubles as admin progress tracking.<br>
+      <b>Cons:</b> least guided — no sequencing or explanation of the tournament loop unless items link to docs.
+    </p>
+    <div class="phone">
+      <div class="screen-head">
+        <span class="brand">RALLY CLUB</span>
+        <span class="club-chip">Smash Club <span class="pill">ADMIN</span></span>
+      </div>
+      <div class="screen-body">
+        <div class="card" id="c-card">
+          <div style="display:flex; justify-content:space-between; align-items:center">
+            <span class="eyebrow" style="color:var(--accent)">Get started · 1 of 3</span>
+            <button class="btn ghost" style="font-size:11px" onclick="cDismiss(event)">Dismiss</button>
+          </div>
+          <h3 style="margin-top:4px">Set up Smash Club</h3>
+          <div class="check-item done" id="c-i0">
+            <div class="check-box">✓</div>
+            <div><h5>Set your skill level</h5><p>Done — you're an active member now.</p></div>
+          </div>
+          <div class="check-item" id="c-i1">
+            <div class="check-box">2</div>
+            <div>
+              <h5>Recruit 3 more players</h5>
+              <p>Share your invite code so tournaments can open.</p>
+            </div>
+            <span class="go" onclick="cGo(event,1)">Show code →</span>
+          </div>
+          <div class="check-item" id="c-i2">
+            <div class="check-box">3</div>
+            <div>
+              <h5>Create your first tournament</h5>
+              <p>Pick a format — we seed balanced entrants automatically.</p>
+            </div>
+            <span class="go" onclick="cGo(event,2)">Create →</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="c-fill" style="width:33%"></div></div>
+        </div>
+        <div class="card">
+          <span class="eyebrow">Tournaments</span>
+          <div style="margin-top:10px">
+            <div class="trow"><span>—</span><span class="pill">None yet</span></div>
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin-top:6px">Your club's tournaments will appear here.</p>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>HOME</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l3 6-9 12L3 9z"/></svg>CLUBS</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/></svg>PROFILE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RECOMMENDATION ============ -->
+  <div class="section">
+    <span class="eyebrow">Suggested combination</span>
+    <h2>B for the immediate branch + C for long-running steps</h2>
+    <p class="desc">
+      The two actions after skill level are fundamentally different: <b>join vs.
+      create</b> is a one-time fork (spotlight it now, with the user's real club in
+      front of them), while <b>recruiting players</b> and <b>running the first
+      tournament</b> take days — a checklist keeps those visible without nagging.
+      A-only or C-only loses one half of that.
+    </p>
+  </div>
+</div>
+
+<script>
+/* ---------- Option A ---------- */
+const A_STEPS = [
+  {
+    t: "Join or create a club",
+    b: `Every tournament lives inside a club. If your friends already play, use the invite code they share — it's a short code like <b style="color:var(--fg)">5M752D</b>.
+       <div style="margin-top:14px; border:1px solid var(--border); border-radius:8px; padding:12px; background:var(--elevated)">
+         <span class="eyebrow">Example invite code</span>
+         <div style="margin-top:6px; font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700; letter-spacing:.2em; color:var(--gold)">5M752D</div>
+         <p style="margin-top:4px">Type this on <b style="color:var(--fg)">Clubs → Join a club</b>.</p>
+       </div>`,
+  },
+  {
+    t: "Starting your own club?",
+    b: `Tap <b style="color:var(--fg)">Clubs → Create a club</b>. You become its first admin, get a shareable invite code, and can open tournaments once 4 members are in.`,
+  },
+  {
+    t: "What's next",
+    b: `Once your club has 4 active members, an admin creates a tournament. You enroll, get paired with similarly-skilled players, and scores update live. That's the whole loop — see you on court 🏸`,
+  },
+];
+let aIdx = 0;
+function aRender() {
+  document.getElementById("a-title").textContent = A_STEPS[aIdx].t;
+  document.getElementById("a-body").innerHTML = A_STEPS[aIdx].b;
+  document.querySelectorAll("#a-dots .dot").forEach((d, i) => d.classList.toggle("on", i === aIdx));
+  document.getElementById("a-next").textContent = aIdx === A_STEPS.length - 1 ? "Take me to my club" : "Next";
+}
+function aNext() {
+  if (aIdx < A_STEPS.length - 1) { aIdx++; aRender(); }
+  else alert("→ navigates to /clubs/[clubId]");
+}
+function aSkip() { alert("→ skips straight to /clubs/[clubId]"); }
+aRender();
+
+/* ---------- Option B ---------- */
+const B_STEPS = [
+  {
+    sel: "#b-invite", label: "Step 1 of 3",
+    t: "Share your invite code",
+    p: "Your club needs at least 4 players. Send this code to your crew — they'll join and set their own skill level.",
+    btn: "Next",
+  },
+  {
+    sel: "#b-tournaments", label: "Step 2 of 3",
+    t: "Tournaments live here",
+    p: "When your club is ready, create one from this list. Players enroll, we seed balanced entrants, and every match scores live.",
+    btn: "Next",
+  },
+  {
+    sel: ".screen-head .club-chip", label: "Step 3 of 3",
+    t: "You're all set",
+    p: "Switch between clubs any time from here. You can change your skill level later from your club page.",
+    btn: "Start playing",
+  },
+];
+let bIdx = 0;
+let bDone = false;
+function bPosition() {
+  if (!document.getElementById("b-tip")) return;
+  const phone = document.getElementById("b-phone").getBoundingClientRect();
+  const body = document.querySelector("#b-phone .screen-body").getBoundingClientRect();
+  const el = document.querySelector("#b-phone " + B_STEPS[bIdx].sel);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const hole = document.getElementById("b-hole");
+  hole.style.left = (r.left - body.left - 6) + "px";
+  hole.style.top = (r.top - body.top - 6) + "px";
+  hole.style.width = (r.width + 12) + "px";
+  hole.style.height = (r.height + 12) + "px";
+  const tip = document.getElementById("b-tip");
+  const tipH = 150;
+  const below = r.bottom - body.top + 12;
+  const wantTop = below + tipH < body.height ? below : (r.top - body.top - tipH - 12);
+  tip.style.top = Math.max(8, wantTop) + "px";
+  tip.style.left = Math.max(12, Math.min(r.left - body.left, body.width - 312)) + "px";
+}
+function bRender() {
+  const s = B_STEPS[bIdx];
+  document.getElementById("b-step").textContent = s.label;
+  document.getElementById("b-t").textContent = s.t;
+  document.getElementById("b-p").textContent = s.p;
+  document.getElementById("b-btn").textContent = s.btn;
+  document.getElementById("b-count").textContent = (bIdx + 1) + " / 3";
+  requestAnimationFrame(bPosition);
+}
+function bStep(e) {
+  if (e) e.stopPropagation();
+  if (bDone) return;
+  if (bIdx < B_STEPS.length - 1) { bIdx++; bRender(); }
+  else bEnd();
+}
+function bEnd(e) {
+  if (e) e.stopPropagation();
+  bDone = true;
+  document.getElementById("b-backdrop").style.opacity = 0;
+  document.getElementById("b-hole").style.opacity = 0;
+  document.getElementById("b-tip").style.opacity = 0;
+  setTimeout(() => {
+    document.getElementById("b-backdrop").remove();
+    document.getElementById("b-hole").remove();
+    document.getElementById("b-tip").remove();
+  }, 300);
+}
+bRender();
+window.addEventListener("resize", () => { if (bIdx < 3) bPosition(); });
+
+/* ---------- Option C ---------- */
+function cGo(e, i) {
+  e.stopPropagation();
+  document.getElementById("c-i" + i).classList.add("done");
+  cUpdate();
+}
+function cDismiss(e) {
+  e.stopPropagation();
+  document.getElementById("c-card").style.display = "none";
+}
+function cUpdate() {
+  const done = [0,1,2].filter(i => document.getElementById("c-i" + i).classList.contains("done")).length;
+  document.getElementById("c-fill").style.width = (done / 3 * 100) + "%";
+  document.querySelector("#c-card .eyebrow").textContent = `Get started · ${done} of 3`;
+}
+</script>
+</body>
+</html>

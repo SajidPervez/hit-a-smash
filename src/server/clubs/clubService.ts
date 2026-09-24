@@ -162,6 +162,8 @@ export async function getClubDetail(clubId: string) {
       role: m.role,
       status: m.status,
       skillLevel: m.skillLevel,
+      // Drives the admin setup checklist's visibility on the dashboard.
+      setupChecklistDismissedAt: m.setupChecklistDismissedAt,
     })),
   };
 }

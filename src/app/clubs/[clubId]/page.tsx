@@ -12,6 +12,9 @@ import EditSkillLevelForm from "./EditSkillLevelForm";
 import RegenerateInviteCodeButton from "./RegenerateInviteCodeButton";
 import CopyButton from "@/components/CopyButton";
 import DeleteClubButton from "./DeleteClubButton";
+import SetupChecklist from "./SetupChecklist";
+import WelcomeTour from "./WelcomeTour";
+import { hasCompletedOnboardingTour } from "@/server/onboarding/onboardingService";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,9 +70,13 @@ export default async function ClubDashboardPage({
   const tournaments = await listTournamentsForClub(club.id);
 
   const visibleMembers = club.memberships.filter((m) => m.status !== "REMOVED");
+  const activeMemberCount = club.memberships.filter(
+    (m) => m.status === "ACTIVE",
+  ).length;
   const activeTournamentCount = tournaments.filter(
     (t) => t.status === "ACTIVE",
   ).length;
+  const showTour = !(await hasCompletedOnboardingTour(user.id));
 
   const stats = [
     { label: "Members", value: visibleMembers.length },
@@ -82,6 +89,17 @@ export default async function ClubDashboardPage({
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
+        {myMembership.role === "ADMIN" &&
+          !myMembership.setupChecklistDismissedAt && (
+            <SetupChecklist
+              clubId={club.id}
+              membershipId={myMembership.id}
+              clubName={club.name}
+              inviteCode={club.inviteCode}
+              activeMemberCount={activeMemberCount}
+              hasAnyTournament={tournaments.length > 0}
+            />
+          )}
         <Card>
           <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
             <Link
@@ -94,7 +112,10 @@ export default async function ClubDashboardPage({
               {club.name}
             </CardTitle>
             {myMembership.role === "ADMIN" && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div
+                className="flex flex-wrap items-center gap-2 pt-1"
+                data-tour-anchor="invite-code"
+              >
                 <span className="eyebrow">Invite code</span>
                 <code className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-sm font-bold tracking-[0.15em] text-primary">
                   {club.inviteCode}
@@ -118,7 +139,7 @@ export default async function ClubDashboardPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card data-tour-anchor="members">
           <CardHeader>
             <span className="eyebrow">MEMBERS ({visibleMembers.length})</span>
           </CardHeader>
@@ -182,7 +203,7 @@ export default async function ClubDashboardPage({
           )}
         </Card>
 
-        <Card>
+        <Card data-tour-anchor="tournaments">
           <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
             <span className="eyebrow">TOURNAMENTS</span>
             {myMembership.role === "ADMIN" && (
@@ -233,6 +254,7 @@ export default async function ClubDashboardPage({
           </CardContent>
         </Card>
       </div>
+      {showTour && <WelcomeTour role={myMembership.role} />}
     </main>
   );
 }
