@@ -39,7 +39,7 @@ export default function Error({
         </CardHeader>
         <CardContent className="flex flex-col gap-4 pt-6">
           <p className="text-sm text-muted-foreground">
-            This part of Rally Club hit an unexpected error. Trying again
+            This part of Hit a smash hit an unexpected error. Trying again
             usually fixes it — your scores and tournaments are safe.
           </p>
           {error.digest ? (

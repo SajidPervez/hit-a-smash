@@ -412,7 +412,7 @@ function MilestoneCard({
   let body: string;
   if (meta?.milestone === "MATCH_COUNT") {
     heading = `🎉 ${meta.value} Matches Played`;
-    body = `${subject} has played their ${meta.value}${meta.value === 1 ? "st" : meta.value === 2 ? "nd" : meta.value === 3 ? "rd" : "th"} Rally Club match.`;
+    body = `${subject} has played their ${meta.value}${meta.value === 1 ? "st" : meta.value === 2 ? "nd" : meta.value === 3 ? "rd" : "th"} Hit a smash match.`;
   } else if (meta?.milestone === "WIN_STREAK") {
     heading = `🔥 ${meta.value} Win Streak`;
     body = `${subject} is on a ${meta.value}-match win streak.`;

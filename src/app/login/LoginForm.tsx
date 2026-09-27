@@ -4,11 +4,12 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ZapIcon } from "lucide-react";
 import { getSafeNextPath } from "@/lib/safeNavigation";
 import SocialSignInButtons, {
   socialErrorText,
 } from "@/components/SocialSignInButtons";
+import BrandMark, { BrandTagline } from "@/components/BrandMark";
+import BrandPillars from "@/components/BrandPillars";
 import TypewriterText from "@/components/TypewriterText";
 
 async function getLoginError(response: Response): Promise<string> {
@@ -111,15 +112,18 @@ function LoginFormInner({
       <div className="pointer-events-none absolute inset-0 z-[1] hidden bg-background/25 sm:block" />
 
       <div className="relative z-10 mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-6xl flex-col items-center gap-8 px-4 py-10 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-16">
-        <div className="inline-flex items-center gap-2 font-brand text-3xl leading-none tracking-[0.04em] text-primary lg:hidden">
-          <ZapIcon className="size-7" />
-          RALLY CLUB
+        <div className="flex flex-col items-center gap-2 text-center lg:hidden">
+          <BrandMark className="text-3xl" iconClassName="size-7" />
+          <BrandTagline />
         </div>
 
         <div className="order-2 hidden flex-col gap-5 lg:order-1 lg:flex">
-          <div className="inline-flex items-center gap-2 font-brand text-4xl leading-none tracking-[0.04em] text-primary sm:text-5xl">
-            <ZapIcon className="size-7 sm:size-8" />
-            RALLY CLUB
+          <div className="flex flex-col gap-2.5">
+            <BrandMark
+              className="gap-2 text-4xl sm:text-5xl"
+              iconClassName="size-7 sm:size-8"
+            />
+            <BrandTagline className="text-xs" />
           </div>
           <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
             Run skill-balanced tournaments your club will actually enjoy.
@@ -128,24 +132,9 @@ function LoginFormInner({
             className="max-w-md font-medium text-primary"
             text="Set up a social tournament your club will talk about in minutes."
           />
-          <p className="max-w-md text-muted-foreground">
-            Singles, doubles, and team brackets — seeded automatically, scored
-            in real time, with live scoreboards for every match.
-          </p>
-          <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
-            <li className="flex items-center gap-2.5">
-              <span className="size-1.5 rounded-full bg-primary" />
-              Fair, skill-balanced brackets for every player
-            </li>
-            <li className="flex items-center gap-2.5">
-              <span className="size-1.5 rounded-full bg-primary" />
-              Live results, reactions, and club moments in one place
-            </li>
-            <li className="flex items-center gap-2.5">
-              <span className="size-1.5 rounded-full bg-primary" />
-              Milestones and highlights your club can celebrate
-            </li>
-          </ul>
+          {/* The three pillars carry the product story — the bullets they
+              replaced overlapped them, so no extra paragraph is needed. */}
+          <BrandPillars className="max-w-md lg:max-w-none" />
         </div>
 
         <div className="order-1 flex w-full justify-center lg:order-2">

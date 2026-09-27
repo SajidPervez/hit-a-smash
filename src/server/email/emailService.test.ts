@@ -36,7 +36,7 @@ beforeEach(() => {
   );
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("RESEND_API_KEY", "re_test_key");
-  vi.stubEnv("MAIL_FROM", "Rally Club <test@example.com>");
+  vi.stubEnv("MAIL_FROM", "Hit a smash <test@example.com>");
 });
 
 afterEach(() => {
@@ -52,9 +52,9 @@ describe("emailService", () => {
     await sendSignupNotification({ name: "Ada", email: "ada@example.com" });
 
     const body = lastCallBody();
-    expect(body.from).toBe("Rally Club <test@example.com>");
+    expect(body.from).toBe("Hit a smash <test@example.com>");
     expect(body.to).toEqual(["owner@example.com"]);
-    expect(body.subject).toBe("New Rally Club signup: Ada");
+    expect(body.subject).toBe("New Hit a smash signup: Ada");
     expect(body.text).toContain("ada@example.com");
     expect(body.reply_to).toBeUndefined();
     expect(body.attachments).toBeUndefined();

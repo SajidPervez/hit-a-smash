@@ -1,4 +1,6 @@
 import { HeartIcon } from "lucide-react";
+
+import { APP_TAGLINE } from "@/lib/brand";
 import FeedbackDialog from "@/components/FeedbackDialog";
 
 export default function SiteFooter({
@@ -9,6 +11,10 @@ export default function SiteFooter({
 }) {
   return (
     <footer className="flex flex-col items-center gap-2 py-4 text-sm text-muted-foreground">
+      {/* Brand tagline, kept deliberately quiet to match the footer. */}
+      <p className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.3em] text-muted-foreground/70">
+        {APP_TAGLINE}
+      </p>
       <div className="flex items-center justify-center gap-1.5">
         <HeartIcon
           className="size-4 fill-red-500 text-red-500"

@@ -8,6 +8,7 @@ import { getClubActivitySummary } from "@/server/activity/activityService";
 import LeaderboardPreview from "./LeaderboardPreview";
 import ActivityHomeSummary from "./ActivityHomeSummary";
 import LiveBadge from "@/components/LiveBadge";
+import BrandMark from "@/components/BrandMark";
 import LoginForm from "./login/LoginForm";
 import { isProviderConfigured } from "@/server/auth/oauthService";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -42,7 +43,7 @@ export default async function Home() {
       <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
         <Card>
           <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
-            <span className="font-brand text-lg tracking-[0.04em] text-primary">RALLY CLUB</span>
+            <BrandMark className="text-lg" iconClassName="size-5" />
             <CardTitle as="h1" className="text-2xl">
               Welcome, {formatDisplayName(user.name)}
             </CardTitle>

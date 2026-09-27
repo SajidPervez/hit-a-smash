@@ -15,10 +15,10 @@ import {
   TrophyIcon,
   UserIcon,
   UsersIcon,
-  ZapIcon,
   type LucideIcon,
 } from "lucide-react";
 
+import BrandMark from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -125,15 +125,12 @@ export default function AppNav({
       >
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
           {/* Brand mark on every breakpoint: icon-only on mobile, wordmark from sm up. */}
-          <span
+          <BrandMark
             aria-hidden="true"
-            className="inline-flex shrink-0 items-center gap-1.5 text-primary"
-          >
-            <ZapIcon className="size-4" />
-            <span className="hidden font-brand text-sm tracking-[0.06em] sm:inline">
-              RALLY CLUB
-            </span>
-          </span>
+            className="shrink-0"
+            iconClassName="size-4"
+            wordmarkClassName="hidden text-sm tracking-[0.06em] sm:inline"
+          />
 
           {clubs.length > 1 && (
             <DropdownMenu>

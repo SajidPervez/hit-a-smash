@@ -5,7 +5,7 @@
  * Configuration (Vercel env vars, mirrored into .env.local via
  * `vercel env pull` for local runs):
  * - RESEND_API_KEY — Resend API key (re_...)
- * - MAIL_FROM      — e.g. "Rally Club <noreply@yourdomain.com>"
+ * - MAIL_FROM      — e.g. "Hit a smash <noreply@yourdomain.com>"
  * - NOTIFY_EMAIL   — optional override; defaults to owner@example.com
  *
  * Every sender is best-effort: when the env is missing, or the API call
@@ -112,16 +112,16 @@ export async function sendSignupNotification(user: {
 
   const now = new Date().toISOString();
   await sendEmail({
-    subject: `New Rally Club signup: ${user.name}`,
+    subject: `New Hit a smash signup: ${user.name}`,
     text: [
-      "A new player just signed up for Rally Club.",
+      "A new player just signed up for Hit a smash.",
       "",
       `Name:  ${user.name}`,
       `Email: ${user.email}`,
       `Time:  ${now}`,
     ].join("\n"),
     html: [
-      "<p>A new player just signed up for Rally Club.</p>",
+      "<p>A new player just signed up for Hit a smash.</p>",
       "<ul>",
       `<li><strong>Name:</strong> ${escapeHtml(user.name)}</li>`,
       `<li><strong>Email:</strong> ${escapeHtml(user.email)}</li>`,
@@ -161,7 +161,7 @@ export async function sendFeedbackNotification(
   const name = feedback.userName ? ` (${feedback.userName})` : "";
 
   const textLines = [
-    `New ${label.toLowerCase()} submitted from Rally Club.`,
+    `New ${label.toLowerCase()} submitted from Hit a smash.`,
     "",
     `From:    ${who}${name}`,
     `Page:    ${feedback.pageUrl ?? "(unknown)"}`,
@@ -184,10 +184,10 @@ export async function sendFeedbackNotification(
     : undefined;
 
   await sendEmail({
-    subject: `[Rally Club] ${label} from ${who}`,
+    subject: `[Hit a smash] ${label} from ${who}`,
     text: textLines.join("\n"),
     html: [
-      `<p>New <strong>${escapeHtml(label)}</strong> submitted from Rally Club.</p>`,
+      `<p>New <strong>${escapeHtml(label)}</strong> submitted from Hit a smash.</p>`,
       "<ul>",
       `<li><strong>From:</strong> ${escapeHtml(who)}${escapeHtml(name)}</li>`,
       `<li><strong>Page:</strong> ${escapeHtml(feedback.pageUrl ?? "(unknown)")}</li>`,

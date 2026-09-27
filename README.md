@@ -45,7 +45,7 @@ silently and nothing else changes):
 | Variable         | Purpose                                                        |
 | ---------------- | -------------------------------------------------------------- |
 | `RESEND_API_KEY` | Resend API key (`re_...`).                                     |
-| `MAIL_FROM`      | Verified sender, e.g. `Rally Club <noreply@yourdomain.com>`.   |
+| `MAIL_FROM`      | Verified sender, e.g. `Hit a smash <noreply@yourdomain.com>`.  |
 | `NOTIFY_EMAIL`   | Optional recipient override; defaults to `owner@example.com`. |
 
 Feedback submissions are also persisted in the `Feedback` table (with an

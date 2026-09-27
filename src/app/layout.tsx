@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import "./globals.css";
+import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { getClubActivitySummary } from "@/server/activity/activityService";
@@ -28,8 +29,8 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
 });
 export const metadata: Metadata = {
-  title: "Rally Club",
-  description: "Social badminton tournaments with skill-balanced pairing",
+  title: APP_NAME,
+  description: `${APP_TAGLINE} Social badminton tournaments with skill-balanced pairing.`,
 };
 
 export const viewport: Viewport = {
