@@ -4,6 +4,7 @@ import {
   buildAuthorizeUrl,
   isOAuthProvider,
   isProviderConfigured,
+  requestOrigin,
 } from "@/server/auth/oauthService";
 
 /** Starts the social sign-in flow: sets the CSRF state cookie and redirects
@@ -24,13 +25,24 @@ export async function GET(
     );
   }
 
+  // Build the redirect_uri from the origin the browser is actually on so the
+  // round-trip comes back to the same host. The state cookie below is
+  // host-scoped, so a redirect to a different host (e.g. a fixed APP_URL
+  // while browsing the custom domain) would lose the cookie and fail the
+  // state check in the callback. Each origin must be registered in the
+  // provider's console for this to be accepted.
+  const origin = requestOrigin(request);
+
   const state = randomBytes(32).toString("hex");
   const response = NextResponse.redirect(
-    new URL(buildAuthorizeUrl(provider, state)),
+    new URL(buildAuthorizeUrl(provider, state, origin)),
   );
   response.cookies.set(`oauth_state_${provider}`, state, {
     httpOnly: true,
     sameSite: "lax",
+    // An https origin (any real deployment) gets a Secure cookie; plain-http
+    // local dev must not, or the browser would silently drop it.
+    secure: origin.startsWith("https://"),
     path: "/",
     maxAge: 600, // 10 minutes to complete the provider round-trip
   });

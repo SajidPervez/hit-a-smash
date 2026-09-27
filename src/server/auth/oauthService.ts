@@ -9,9 +9,16 @@ import {
  * Social sign-in (Google / Facebook OAuth 2.0).
  *
  * Credentials come from env (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET,
- * FACEBOOK_CLIENT_ID / FACEBOOK_CLIENT_SECRET, APP_URL). Providers that
- * aren't configured keep their sign-in buttons disabled and their routes
- * redirect back to the login form with a friendly error.
+ * FACEBOOK_CLIENT_ID / FACEBOOK_CLIENT_SECRET). Providers that aren't
+ * configured keep their sign-in buttons disabled and their routes redirect
+ * back to the login form with a friendly error.
+ *
+ * The redirect URI is derived from the origin the browser is actually on
+ * (see requestOrigin), so the OAuth round-trip always stays on one host —
+ * the CSRF state cookie is host-scoped, so a redirect to any other host
+ * would lose the cookie. Every host the app is served from therefore needs
+ * its own callback URI registered in the provider's console (e.g. both
+ * https://www.hitasmash.com and https://play-rally-club.vercel.app).
  */
 
 export type OAuthProvider = "google" | "facebook";
@@ -82,20 +89,40 @@ function requireConfig(provider: OAuthProvider) {
   };
 }
 
-function callbackUri(provider: OAuthProvider): string {
-  const base = process.env.APP_URL ?? "http://localhost:3000";
-  return `${base.replace(/\/$/, "")}/api/auth/oauth/${provider}/callback`;
+/**
+ * Public origin the browser is on. Behind the Vercel edge the real host and
+ * scheme arrive in forwarded headers (request.url can reflect the internal
+ * deployment host); fall back to the request URL when they're absent, e.g.
+ * in local dev and unit tests.
+ */
+export function requestOrigin(request: Request): string {
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  if (forwardedHost) {
+    const forwardedProto =
+      request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ??
+      "https";
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+  return new URL(request.url).origin;
+}
+
+function callbackUri(provider: OAuthProvider, origin: string): string {
+  return `${origin.replace(/\/$/, "")}/api/auth/oauth/${provider}/callback`;
 }
 
 /** Consent-screen URL the start route redirects the browser to. */
 export function buildAuthorizeUrl(
   provider: OAuthProvider,
   state: string,
+  origin: string,
 ): string {
   const config = requireConfig(provider);
   const params = new URLSearchParams({
     client_id: config.clientId,
-    redirect_uri: callbackUri(provider),
+    redirect_uri: callbackUri(provider, origin),
     response_type: "code",
     scope: config.scope,
     state,
@@ -120,9 +147,13 @@ type FacebookProfile = {
 export async function exchangeCodeForProfile(
   provider: OAuthProvider,
   code: string,
+  origin: string,
 ): Promise<OAuthProfile> {
   const config = requireConfig(provider);
-  const redirectUri = callbackUri(provider);
+  // Must byte-match the redirect_uri sent in the authorize step; the callback
+  // request comes from the same host the flow started on, so deriving the
+  // origin again there yields the same URI.
+  const redirectUri = callbackUri(provider, origin);
 
   let accessToken: string | undefined;
   if (provider === "google") {

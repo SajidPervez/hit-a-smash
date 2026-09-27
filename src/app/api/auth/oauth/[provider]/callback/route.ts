@@ -5,6 +5,7 @@ import {
   exchangeCodeForProfile,
   findOrCreateOAuthUser,
   isOAuthProvider,
+  requestOrigin,
 } from "@/server/auth/oauthService";
 
 function loginUrlWithError(request: Request, error: string): NextResponse {
@@ -60,7 +61,14 @@ export async function GET(
 
   let userId: string;
   try {
-    const profile = await exchangeCodeForProfile(provider, code);
+    // Derive the origin from this callback request: Google sent the browser
+    // to the redirect_uri chosen at the start step, so this yields the exact
+    // same URI the token exchange must present (Google enforces a byte match).
+    const profile = await exchangeCodeForProfile(
+      provider,
+      code,
+      requestOrigin(request),
+    );
     const user = await findOrCreateOAuthUser(profile);
     userId = user.id;
   } catch (err) {
