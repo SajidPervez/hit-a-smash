@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   listClubsForUser,
   switchActiveClub,
-  ensureActiveClub,
   promoteToAdmin,
   removeMember,
   leaveClub,
@@ -14,7 +13,6 @@ import {
 import { createClub, joinClub } from "@/server/clubs/clubService";
 import { signUp } from "@/server/auth/authService";
 import { submitSkillLevel } from "@/server/onboarding/onboardingService";
-import { prisma } from "@/lib/prisma";
 
 describe("listClubsForUser", () => {
   it("lists every club a user belongs to", async () => {
@@ -81,55 +79,6 @@ describe("switchActiveClub", () => {
     await expect(
       switchActiveClub({ userId: user.id, clubId: club.id }),
     ).rejects.toThrow(NotAMemberError);
-  });
-});
-
-describe("ensureActiveClub", () => {
-  it("sets the active club even when the user's activeClubId is null", async () => {
-    // SQL `<>` excludes NULL rows — a user whose active club was never set
-    // used to stay stuck on the first-club fallback forever.
-    const user = await signUp({
-      email: "nullactive@example.com",
-      password: "password123",
-      name: "Null Active",
-    });
-    const owner = await signUp({
-      email: "nullactive-owner@example.com",
-      password: "password123",
-      name: "Null Active Owner",
-    });
-    const { club } = await createClub({ userId: owner.id, name: "A" });
-    const { joinClub } = await import("@/server/clubs/clubService");
-    await joinClub({ userId: user.id, inviteCode: club.inviteCode });
-    // Simulate a legacy user row with no active club selected.
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { activeClubId: null },
-    });
-
-    await ensureActiveClub(user.id, club.id);
-
-    const refreshed = await prisma.user.findUniqueOrThrow({
-      where: { id: user.id },
-      select: { activeClubId: true },
-    });
-    expect(refreshed.activeClubId).toBe(club.id);
-  });
-
-  it("leaves the active club untouched when it is already current", async () => {
-    const user = await signUp({
-      email: "sameactive@example.com",
-      password: "password123",
-      name: "Same Active",
-    });
-    const { club } = await createClub({ userId: user.id, name: "A" });
-
-    await ensureActiveClub(user.id, club.id);
-    const refreshed = await prisma.user.findUniqueOrThrow({
-      where: { id: user.id },
-      select: { activeClubId: true },
-    });
-    expect(refreshed.activeClubId).toBe(club.id);
   });
 });
 

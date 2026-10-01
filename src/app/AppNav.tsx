@@ -37,6 +37,32 @@ type NavTab = {
   icon: LucideIcon;
 };
 
+/** Sections that exist under every club. A deeper route (a specific
+ * tournament's bracket, a live match) belongs to the old club, so switching
+ * from one of those lands on the new club's section root instead of a deep
+ * link that would 404. */
+const CLUB_SECTIONS = new Set(["tournaments", "activity", "leaderboard"]);
+
+/**
+ * The same screen under the new club, when the current path is club-scoped
+ * (`/clubs/{fromClubId}/...`), else null. Collapses deeper paths to the
+ * section root — see CLUB_SECTIONS.
+ */
+export function switchClubPath(
+  pathname: string,
+  fromClubId: string,
+  toClubId: string,
+): string | null {
+  const prefix = `/clubs/${fromClubId}`;
+  if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) return null;
+  const section = pathname
+    .slice(prefix.length)
+    .replace(/^\//, "")
+    .split("/")[0];
+  const suffix = section && CLUB_SECTIONS.has(section) ? `/${section}` : "";
+  return `/clubs/${toClubId}${suffix}`;
+}
+
 export default function AppNav({
   activeClubId = null,
   clubs = [],
@@ -56,12 +82,28 @@ export default function AppNav({
   async function switchClub(clubId: string) {
     if (clubId === activeClubId || switchingClub) return;
     setSwitchingClub(true);
-    await fetch("/api/clubs/active", {
+    const response = await fetch("/api/clubs/active", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ clubId }),
     });
     setSwitchingClub(false);
+    if (!response.ok) {
+      // The switch didn't persist — re-sync the UI with the server state.
+      router.refresh();
+      return;
+    }
+    // On a club-scoped screen (tournaments, activity, …) the page data is
+    // keyed by the club in the URL, so a bare refresh would keep showing the
+    // old club's content. Follow the user to the same screen of the new club.
+    const nextPath = activeClubId
+      ? switchClubPath(pathname, activeClubId, clubId)
+      : null;
+    if (nextPath) {
+      router.push(nextPath);
+    }
+    // Re-render the shared layout so the nav reflects the new active club —
+    // push alone reuses the cached layout segment (same combo as logout).
     router.refresh();
   }
 

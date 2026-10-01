@@ -5,7 +5,6 @@ import {
   getViewerMembershipId,
   markClubActivitySeen,
 } from "@/server/activity/activityService";
-import { ensureActiveClub } from "@/server/membership/membershipService";
 import ActivityFeed from "@/app/clubs/[clubId]/activity/ActivityFeed";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
@@ -31,7 +30,8 @@ export default async function ActivityPage({
     );
   }
 
-  await ensureActiveClub(user.id, clubId);
+  // Note: no ensureActiveClub here — visiting a club must never silently
+  // rewrite the user's default club (see tournaments/page.tsx).
   const page = await getClubActivity(clubId, {
     viewerMembershipId: membershipId,
     limit: 20,

@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { TrophyIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
-import { ensureActiveClub } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -53,7 +52,11 @@ export default async function ClubTournamentsPage({
     redirect(`/onboarding/${myMembership.id}`);
   }
 
-  await ensureActiveClub(user.id, club.id);
+  // Note: no ensureActiveClub here. Visiting a club must never silently
+  // rewrite the user's default club — a router.refresh() of this page after
+  // switching clubs in the nav used to revert the switch (the page render
+  // reset activeClubId back to this URL's club mid-refresh), leaving the nav
+  // and every other page disagreeing about the current club.
 
   const activeCount = club.memberships.filter(
     (m) => m.status === "ACTIVE",

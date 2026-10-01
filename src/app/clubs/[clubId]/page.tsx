@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { ChevronDownIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
-import { ensureActiveClub } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import PromoteButton from "./PromoteButton";
 import RemoveMemberButton from "./RemoveMemberButton";
@@ -65,7 +64,8 @@ export default async function ClubDashboardPage({
     redirect(`/onboarding/${myMembership.id}`);
   }
 
-  await ensureActiveClub(user.id, club.id);
+  // Note: no ensureActiveClub here — visiting a club must never silently
+  // rewrite the user's default club (see tournaments/page.tsx).
 
   const tournaments = await listTournamentsForClub(club.id);
 

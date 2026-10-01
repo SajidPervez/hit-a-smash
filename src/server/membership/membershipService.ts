@@ -86,20 +86,6 @@ export async function getEffectiveActiveClub(
   return clubs.find((c) => c.id === preferredClubId) ?? clubs[0];
 }
 
-/** Marks `clubId` as the user's active club if it isn't already.
- * The where-clause must match NULL active clubs explicitly: SQL `<>`
- * comparisons exclude NULL rows, which would leave users whose active
- * club was never set stuck on the first-club fallback forever. */
-export async function ensureActiveClub(userId: string, clubId: string) {
-  await prisma.user.updateMany({
-    where: {
-      id: userId,
-      OR: [{ activeClubId: null }, { activeClubId: { not: clubId } }],
-    },
-    data: { activeClubId: clubId },
-  });
-}
-
 export async function switchActiveClub(input: {
   userId: string;
   clubId: string;

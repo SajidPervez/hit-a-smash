@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import AppNav from "./AppNav";
+import AppNav, { switchClubPath } from "./AppNav";
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -124,6 +124,167 @@ describe("AppNav", () => {
       }),
     );
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("navigates to the new club's tournaments when switching on a tournaments page", async () => {
+    pathname = "/clubs/club-1/tournaments";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(
+      <AppNav
+        activeClubId="club-1"
+        clubs={[
+          { id: "club-1", name: "Smashville" },
+          { id: "club-2", name: "Dropshot" },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Switch club" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Dropshot" }),
+    );
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/clubs/club-2/tournaments"));
+    // The shared layout must re-render too, or the nav keeps showing the old
+    // club while the page shows the new one.
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("follows the user on club HQ, activity, and leaderboard pages", async () => {
+    pathname = "/clubs/club-1/activity";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(
+      <AppNav
+        activeClubId="club-1"
+        clubs={[
+          { id: "club-1", name: "Smashville" },
+          { id: "club-2", name: "Dropshot" },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Switch club" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Dropshot" }),
+    );
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/clubs/club-2/activity"));
+  });
+
+  it("collapses a deep tournament route to the new club's section root", async () => {
+    // The tournament belongs to the old club; its bracket has no meaning
+    // under the new club, so land on the section root instead of a 404.
+    pathname = "/clubs/club-1/tournaments/tournament-9/bracket";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(
+      <AppNav
+        activeClubId="club-1"
+        clubs={[
+          { id: "club-1", name: "Smashville" },
+          { id: "club-2", name: "Dropshot" },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Switch club" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Dropshot" }),
+    );
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/clubs/club-2/tournaments"));
+  });
+
+  it("refreshes without navigating when the current page is not club-scoped", async () => {
+    pathname = "/matches";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(
+      <AppNav
+        activeClubId="club-1"
+        clubs={[
+          { id: "club-1", name: "Smashville" },
+          { id: "club-2", name: "Dropshot" },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Switch club" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Dropshot" }),
+    );
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("resyncs with a refresh when the switch request fails", async () => {
+    pathname = "/clubs/club-1/tournaments";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 403 });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(
+      <AppNav
+        activeClubId="club-1"
+        clubs={[
+          { id: "club-1", name: "Smashville" },
+          { id: "club-2", name: "Dropshot" },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Switch club" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Dropshot" }),
+    );
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  describe("switchClubPath", () => {
+    it("rewrites the club segment of club-scoped paths", () => {
+      expect(switchClubPath("/clubs/a", "a", "b")).toBe("/clubs/b");
+      expect(switchClubPath("/clubs/a/tournaments", "a", "b")).toBe(
+        "/clubs/b/tournaments",
+      );
+      expect(switchClubPath("/clubs/a/activity", "a", "b")).toBe(
+        "/clubs/b/activity",
+      );
+      expect(switchClubPath("/clubs/a/leaderboard", "a", "b")).toBe(
+        "/clubs/b/leaderboard",
+      );
+    });
+
+    it("collapses deeper routes to the section root of the new club", () => {
+      expect(
+        switchClubPath("/clubs/a/tournaments/t1", "a", "b"),
+      ).toBe("/clubs/b/tournaments");
+      expect(
+        switchClubPath("/clubs/a/tournaments/t1/matches/m2/live", "a", "b"),
+      ).toBe("/clubs/b/tournaments");
+    });
+
+    it("drops unknown sections and returns null for unrelated paths", () => {
+      expect(switchClubPath("/clubs/a/unknown-section", "a", "b")).toBe(
+        "/clubs/b",
+      );
+      expect(switchClubPath("/matches", "a", "b")).toBeNull();
+      expect(switchClubPath("/clubs/other-club", "a", "b")).toBeNull();
+      // Guard against a prefix-only match: /clubs/abc must not match /clubs/ab.
+      expect(switchClubPath("/clubs/abc/tournaments", "ab", "b")).toBeNull();
+    });
   });
 
   it("logs out from the account menu via onClick", async () => {

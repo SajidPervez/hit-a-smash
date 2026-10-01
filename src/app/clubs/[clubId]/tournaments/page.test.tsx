@@ -5,7 +5,6 @@ import ClubTournamentsPage from "./page";
 const mocks = vi.hoisted(() => ({
   getCurrentUserFromCookies: vi.fn(),
   getClubDetail: vi.fn(),
-  ensureActiveClub: vi.fn(),
   listTournamentsForClub: vi.fn(),
 }));
 
@@ -18,9 +17,6 @@ vi.mock("@/server/auth/serverSession", () => ({
 }));
 vi.mock("@/server/clubs/clubService", () => ({
   getClubDetail: mocks.getClubDetail,
-}));
-vi.mock("@/server/membership/membershipService", () => ({
-  ensureActiveClub: mocks.ensureActiveClub,
 }));
 vi.mock("@/server/tournaments/tournamentService", () => ({
   listTournamentsForClub: mocks.listTournamentsForClub,
@@ -39,7 +35,6 @@ describe("ClubTournamentsPage", () => {
         { userId: "user-1", status: "ACTIVE", role: "ADMIN" },
       ],
     });
-    mocks.ensureActiveClub.mockResolvedValue(undefined);
     mocks.listTournamentsForClub.mockResolvedValue([
       {
         id: "tournament-1",
