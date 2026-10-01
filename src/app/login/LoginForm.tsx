@@ -8,6 +8,7 @@ import { getSafeNextPath } from "@/lib/safeNavigation";
 import SocialSignInButtons, {
   socialErrorText,
 } from "@/components/SocialSignInButtons";
+import MagicLinkRequestForm from "@/components/MagicLinkRequestForm";
 import BrandMark, { BrandTagline } from "@/components/BrandMark";
 import BrandPillars from "@/components/BrandPillars";
 import TypewriterText from "@/components/TypewriterText";
@@ -41,22 +42,31 @@ import {
 } from "@/components/ui/card";
 import homeBackground from "../../../images/home-bg.png";
 
+type MagicLinkProps = {
+  enabled: boolean;
+  formIssuedAt: number;
+};
+
 export default function LoginForm({
-  social = { google: false, facebook: false },
+  social = { google: false },
+  magicLink = { enabled: false, formIssuedAt: 0 },
 }: {
-  social?: { google: boolean; facebook: boolean };
+  social?: { google: boolean };
+  magicLink?: MagicLinkProps;
 }) {
   return (
     <Suspense fallback={null}>
-      <LoginFormInner social={social} />
+      <LoginFormInner social={social} magicLink={magicLink} />
     </Suspense>
   );
 }
 
 function LoginFormInner({
   social,
+  magicLink,
 }: {
-  social: { google: boolean; facebook: boolean };
+  social: { google: boolean };
+  magicLink: MagicLinkProps;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -208,9 +218,15 @@ function LoginFormInner({
 
               <SocialSignInButtons
                 googleEnabled={social.google}
-                facebookEnabled={social.facebook}
                 className="mt-5 border-t border-border pt-5"
               />
+
+              {magicLink.enabled && (
+                <MagicLinkRequestForm
+                  formIssuedAt={magicLink.formIssuedAt}
+                  className="mt-5 border-t border-border pt-5"
+                />
+              )}
 
               <p className="text-center text-sm text-muted-foreground">
                 No account?{" "}

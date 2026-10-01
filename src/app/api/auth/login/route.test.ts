@@ -12,12 +12,20 @@ function jsonRequest(url: string, body: unknown) {
 }
 
 describe("POST /api/auth/login", () => {
+  // The signup route is bot-guarded; these tests go through it to create
+  // users, so they send the hidden-captcha fields like the real form does.
+  const botGuardFields = {
+    website: "",
+    formIssuedAt: Date.now() - 30_000,
+  };
+
   it("logs in with correct credentials and sets a session cookie", async () => {
     await signup(
       jsonRequest("http://localhost/api/auth/signup", {
         email: "login-route@example.com",
         password: "password123",
         name: "Login Route",
+        ...botGuardFields,
       }),
     );
 
@@ -50,6 +58,7 @@ describe("POST /api/auth/login", () => {
         email: "limited-login@example.com",
         password: "password123",
         name: "Limited Login",
+        ...botGuardFields,
       }),
     );
 

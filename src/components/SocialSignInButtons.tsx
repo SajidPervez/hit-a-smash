@@ -3,21 +3,25 @@ import { cn } from "@/lib/utils";
 
 const SOCIAL_ERRORS: Record<string, string> = {
   oauth_not_configured:
-    "Social sign-in isn't configured on this server yet. Ask the admin to add Google/Facebook credentials.",
+    "Social sign-in isn't configured on this server yet. Ask the admin to add Google credentials.",
   oauth_state:
     "That sign-in attempt expired or was tampered with. Please try again.",
   oauth_cancelled: "Sign-in was cancelled.",
   oauth_failed: "Could not complete social sign-in.",
+  // Magic-link failures redirect back with error=magic_link&message=….
+  magic_link: "Could not complete email sign-in.",
 };
 
-/** Friendly text for the ?error= values the OAuth routes redirect with. */
+/** Friendly text for the ?error= values the auth routes redirect with. */
 export function socialErrorText(
   error: string | null,
   message: string | null,
 ): string | null {
   if (!error) return null;
-  if (error === "oauth_failed" && message) return message;
-  return SOCIAL_ERRORS[error] ?? "Could not complete social sign-in.";
+  if ((error === "oauth_failed" || error === "magic_link") && message) {
+    return message;
+  }
+  return SOCIAL_ERRORS[error] ?? "Could not complete sign-in.";
 }
 
 function GoogleIcon() {
@@ -43,30 +47,17 @@ function GoogleIcon() {
   );
 }
 
-function FacebookIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4">
-      <path
-        fill="#1877F2"
-        d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.87v2.25h3.32l-.53 3.49h-2.79V24C19.61 23.09 24 18.1 24 12.07z"
-      />
-    </svg>
-  );
-}
-
-/** Social sign-in buttons for the auth pages. Disabled (with a hint) when a
- * provider isn't configured on the server. */
+/** Social sign-in button (Google) for the auth pages. Disabled (with a hint)
+ * when the provider isn't configured on the server. */
 export default function SocialSignInButtons({
   googleEnabled,
-  facebookEnabled,
   className,
 }: {
   googleEnabled: boolean;
-  facebookEnabled: boolean;
   className?: string;
 }) {
   const buttonClass =
-    "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-elevated text-sm font-semibold text-foreground transition-colors hover:border-primary/40";
+    "inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-elevated text-sm font-semibold text-foreground transition-colors hover:border-primary/40";
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -75,44 +66,20 @@ export default function SocialSignInButtons({
         <span className="eyebrow">or continue with</span>
         <span className="h-px flex-1 bg-border" />
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        {googleEnabled ? (
-          <Link
-            href="/api/auth/oauth/google"
-            prefetch={false}
-            className={buttonClass}
-          >
-            <GoogleIcon />
-            Google
-          </Link>
-        ) : (
-          <span
-            className={cn(buttonClass, "cursor-not-allowed opacity-50")}
-            title="Google sign-in isn't configured on this server"
-          >
-            <GoogleIcon />
-            Google
-          </span>
-        )}
-        {facebookEnabled ? (
-          <Link
-            href="/api/auth/oauth/facebook"
-            prefetch={false}
-            className={buttonClass}
-          >
-            <FacebookIcon />
-            Facebook
-          </Link>
-        ) : (
-          <span
-            className={cn(buttonClass, "cursor-not-allowed opacity-50")}
-            title="Facebook sign-in isn't configured on this server"
-          >
-            <FacebookIcon />
-            Facebook
-          </span>
-        )}
-      </div>
+      {googleEnabled ? (
+        <Link href="/api/auth/oauth/google" prefetch={false} className={buttonClass}>
+          <GoogleIcon />
+          Google
+        </Link>
+      ) : (
+        <span
+          className={cn(buttonClass, "cursor-not-allowed opacity-50")}
+          title="Google sign-in isn't configured on this server"
+        >
+          <GoogleIcon />
+          Google
+        </span>
+      )}
     </div>
   );
 }

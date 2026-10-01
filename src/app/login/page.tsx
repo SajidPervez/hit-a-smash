@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { isProviderConfigured } from "@/server/auth/oauthService";
+import { isMagicLinkEnabled } from "@/server/auth/magicLinkService";
+import { newFormIssuedAt } from "@/lib/botGuardFields";
 import LoginForm from "./LoginForm";
 
 export default async function LoginPage() {
@@ -9,10 +11,8 @@ export default async function LoginPage() {
 
   return (
     <LoginForm
-      social={{
-        google: isProviderConfigured("google"),
-        facebook: isProviderConfigured("facebook"),
-      }}
+      social={{ google: isProviderConfigured("google") }}
+      magicLink={{ enabled: isMagicLinkEnabled(), formIssuedAt: newFormIssuedAt() }}
     />
   );
 }

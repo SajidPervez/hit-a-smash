@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     }
     if (err instanceof SocialOnlyAccountError) {
       return NextResponse.json(
-        { error: `${err.message}. Use the social sign-in buttons below.` },
+        { error: `${err.message}. Use one of the sign-in options below.` },
         { status: 401 },
       );
     }

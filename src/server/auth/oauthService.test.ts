@@ -5,8 +5,6 @@ beforeEach(() => {
   // fresh import for every test.
   vi.stubEnv("GOOGLE_CLIENT_ID", "google-client-id");
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "google-client-secret");
-  vi.stubEnv("FACEBOOK_CLIENT_ID", "facebook-client-id");
-  vi.stubEnv("FACEBOOK_CLIENT_SECRET", "facebook-client-secret");
   vi.resetModules();
 });
 
@@ -61,13 +59,8 @@ describe("buildAuthorizeUrl", () => {
     expect(authorizeUrl.searchParams.get("response_type")).toBe("code");
   });
 
-  it("keeps Facebook callbacks on the given origin too", async () => {
-    const { buildAuthorizeUrl } = await import("./oauthService");
-    const authorizeUrl = new URL(
-      buildAuthorizeUrl("facebook", "state-456", "http://localhost:3000"),
-    );
-    expect(authorizeUrl.searchParams.get("redirect_uri")).toBe(
-      "http://localhost:3000/api/auth/oauth/facebook/callback",
-    );
+  it("no longer accepts Facebook as a provider", async () => {
+    const { isOAuthProvider } = await import("./oauthService");
+    expect(isOAuthProvider("facebook")).toBe(false);
   });
 });

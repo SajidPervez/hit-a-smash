@@ -10,6 +10,16 @@ function signupRequest(body: unknown) {
   });
 }
 
+// What the real signup form sends: an empty honeypot and a server-minted
+// render timestamp old enough to pass the fill-time check.
+function botGuardFields(overrides: Record<string, unknown> = {}) {
+  return {
+    website: "",
+    formIssuedAt: Date.now() - 30_000,
+    ...overrides,
+  };
+}
+
 describe("POST /api/auth/signup", () => {
   it("creates a user, returns 201, and sets a session cookie", async () => {
     const response = await POST(
@@ -17,6 +27,7 @@ describe("POST /api/auth/signup", () => {
         email: "route@example.com",
         password: "password123",
         name: "Router",
+        ...botGuardFields(),
       }),
     );
 
@@ -37,6 +48,7 @@ describe("POST /api/auth/signup", () => {
         email: "dupe-route@example.com",
         password: "password123",
         name: "First",
+        ...botGuardFields(),
       }),
     );
 
@@ -45,6 +57,7 @@ describe("POST /api/auth/signup", () => {
         email: "dupe-route@example.com",
         password: "password123",
         name: "Second",
+        ...botGuardFields(),
       }),
     );
 
@@ -66,6 +79,7 @@ describe("POST /api/auth/signup", () => {
         email: "letters-only@example.com",
         password: "abcdefgh",
         name: "Letters Only",
+        ...botGuardFields(),
       }),
     );
 
@@ -76,11 +90,64 @@ describe("POST /api/auth/signup", () => {
       }),
     ).toBeNull();
   });
+
+  it("rejects a filled honeypot without creating anything", async () => {
+    const response = await POST(
+      signupRequest({
+        email: "bot@example.com",
+        password: "password123",
+        name: "Spam Bot",
+        ...botGuardFields({ website: "http://spam.example" }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(
+      await prisma.user.findUnique({ where: { email: "bot@example.com" } }),
+    ).toBeNull();
+  });
+
+  it("rejects a submission faster than a human could fill the form", async () => {
+    const response = await POST(
+      signupRequest({
+        email: "instant@example.com",
+        password: "password123",
+        name: "Too Fast",
+        ...botGuardFields({ formIssuedAt: Date.now() }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(
+      await prisma.user.findUnique({
+        where: { email: "instant@example.com" },
+      }),
+    ).toBeNull();
+  });
+
+  it("rejects a submission without the hidden-captcha fields", async () => {
+    const response = await POST(
+      signupRequest({
+        email: "raw-post@example.com",
+        password: "password123",
+        name: "Raw Post",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(
+      await prisma.user.findUnique({
+        where: { email: "raw-post@example.com" },
+      }),
+    ).toBeNull();
+  });
+
   it("returns 429 after the email window is exhausted without mutating state", async () => {
     const payload = {
       email: "limited-signup@example.com",
       password: "password123",
       name: "Limited Signup",
+      ...botGuardFields(),
     };
     for (let attempt = 0; attempt < 5; attempt++) {
       const response = await POST(signupRequest(payload));
@@ -104,6 +171,7 @@ describe("POST /api/auth/signup", () => {
           email: `limited-signup-ip-${attempt}@example.com`,
           password: "password123",
           name: "Limited Signup",
+          ...botGuardFields(),
         }),
       );
       expect(response.status).toBe(201);
@@ -115,6 +183,7 @@ describe("POST /api/auth/signup", () => {
         email: "limited-signup-ip-final@example.com",
         password: "password123",
         name: "Limited Signup",
+        ...botGuardFields(),
       }),
     );
 

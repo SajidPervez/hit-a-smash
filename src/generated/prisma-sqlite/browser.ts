@@ -33,6 +33,11 @@ export type Session = Prisma.SessionModel
  */
 export type AuthAttemptWindow = Prisma.AuthAttemptWindowModel
 /**
+ * Model MagicLinkToken
+ * 
+ */
+export type MagicLinkToken = Prisma.MagicLinkTokenModel
+/**
  * Model Club
  * 
  */

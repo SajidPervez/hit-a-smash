@@ -123,4 +123,27 @@ describe("LoginForm", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
   });
+
+  it("hides the magic-link form when it isn't enabled", () => {
+    render(<LoginForm />);
+
+    expect(
+      screen.queryByRole("button", { name: /email me a sign-in link/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the magic-link form when enabled and renders only Google socially", () => {
+    render(
+      <LoginForm
+        social={{ google: true }}
+        magicLink={{ enabled: true, formIssuedAt: Date.now() }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /email me a sign-in link/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/facebook/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/google/i)).toBeInTheDocument();
+  });
 });

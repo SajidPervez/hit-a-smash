@@ -27,13 +27,17 @@ beforeEach(() => {
 });
 
 describe("SignupForm", () => {
+  // Server-minted render timestamp (the real pages pass Date.now()); old
+  // enough to pass the hidden-captcha timing check in these tests.
+  const FORM_ISSUED_AT = Date.now() - 30_000;
+
   it("submits the form, refreshes server components, and redirects home", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => ({ user: { id: "1", name: "Ana" } }),
     });
 
-    render(<SignupForm />);
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText(/name/i), "Ana");
@@ -49,6 +53,28 @@ describe("SignupForm", () => {
       "/api/auth/signup",
       expect.objectContaining({ method: "POST" }),
     );
+    const body = JSON.parse(
+      (fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body,
+    );
+    expect(body).toMatchObject({ website: "" });
+    expect(body.formIssuedAt).toBe(FORM_ISSUED_AT);
+  });
+
+  it("renders the hidden-captcha fields out of sight and out of the tab order", () => {
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
+
+    const honeypot = document.querySelector('input[name="website"]');
+    expect(honeypot).not.toBeNull();
+    // Invisible to people (CSS-hidden wrapper), not focusable, and marked
+    // aria-hidden so assistive tech skips it — but present in the DOM for
+    // bots that blindly fill every input.
+    expect(honeypot!.closest("div")!.className).toContain("hidden");
+    expect(honeypot!.getAttribute("tabindex")).toBe("-1");
+    const wrapper = honeypot!.closest('div[aria-hidden="true"]');
+    expect(wrapper).not.toBeNull();
+    expect(
+      document.querySelector('input[name="formIssuedAt"]'),
+    ).toHaveValue(String(FORM_ISSUED_AT));
   });
 
   it("shows an error message when signup fails", async () => {
@@ -57,7 +83,7 @@ describe("SignupForm", () => {
       json: async () => ({ error: "Email already in use" }),
     });
 
-    render(<SignupForm />);
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText(/name/i), "Ana");
@@ -76,7 +102,7 @@ describe("SignupForm", () => {
       json: async () => ({ user: { id: "1", name: "Ana" } }),
     });
 
-    render(<SignupForm />);
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText(/name/i), "Ana");
@@ -90,7 +116,7 @@ describe("SignupForm", () => {
   it("carries the next param through to the log in link", () => {
     searchParams = new URLSearchParams({ next: "/clubs/join" });
 
-    render(<SignupForm />);
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
 
     expect(screen.getByRole("link", { name: /log in/i })).toHaveAttribute(
       "href",
@@ -105,7 +131,7 @@ describe("SignupForm", () => {
       json: async () => ({ user: { id: "1" } }),
     });
 
-    render(<SignupForm />);
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/name/i), "Ana");
     await user.type(screen.getByLabelText(/email/i), "ana@example.com");
@@ -116,7 +142,7 @@ describe("SignupForm", () => {
   });
 
   it("shows live password requirements that check off while typing", async () => {
-    render(<SignupForm />);
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText("Password"), "abcdefgh");
@@ -134,7 +160,7 @@ describe("SignupForm", () => {
   });
 
   it("blocks submit with a weak password and explains why", async () => {
-    render(<SignupForm />);
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText("Name"), "Ana");
@@ -152,7 +178,7 @@ describe("SignupForm", () => {
   });
 
   it("hides the requirements hint until the password field has input", () => {
-    render(<SignupForm />);
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
 
     expect(
       screen.queryByRole("list", { name: /password requirements/i }),

@@ -6,12 +6,11 @@ import {
 } from "@/server/email/emailService";
 
 /**
- * Social sign-in (Google / Facebook OAuth 2.0).
+ * Social sign-in (Google OAuth 2.0).
  *
- * Credentials come from env (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET,
- * FACEBOOK_CLIENT_ID / FACEBOOK_CLIENT_SECRET). Providers that aren't
- * configured keep their sign-in buttons disabled and their routes redirect
- * back to the login form with a friendly error.
+ * Credentials come from env (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).
+ * When they aren't configured the sign-in button stays disabled and the
+ * route redirects back to the login form with a friendly error.
  *
  * The redirect URI is derived from the origin the browser is actually on
  * (see requestOrigin), so the OAuth round-trip always stays on one host —
@@ -21,7 +20,7 @@ import {
  * https://www.hitasmash.com and https://play-rally-club.vercel.app).
  */
 
-export type OAuthProvider = "google" | "facebook";
+export type OAuthProvider = "google";
 
 export class OAuthNotConfiguredError extends Error {
   constructor(provider: OAuthProvider) {
@@ -59,17 +58,10 @@ const PROVIDERS: Record<OAuthProvider, ProviderConfig> = {
     tokenUrl: "https://oauth2.googleapis.com/token",
     scope: "openid email profile",
   },
-  facebook: {
-    clientId: process.env.FACEBOOK_CLIENT_ID,
-    clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
-    authorizeUrl: "https://www.facebook.com/v19.0/dialog/oauth",
-    tokenUrl: "https://graph.facebook.com/v19.0/oauth/access_token",
-    scope: "email,public_profile",
-  },
 };
 
 export function isOAuthProvider(value: string): value is OAuthProvider {
-  return value === "google" || value === "facebook";
+  return value === "google";
 }
 
 export function isProviderConfigured(provider: OAuthProvider): boolean {
@@ -138,11 +130,6 @@ type GoogleProfile = {
   name?: string;
 };
 
-type FacebookProfile = {
-  email?: string;
-  name?: string;
-};
-
 /** Exchanges the OAuth code for the provider profile (verified email + name). */
 export async function exchangeCodeForProfile(
   provider: OAuthProvider,
@@ -155,73 +142,38 @@ export async function exchangeCodeForProfile(
   // origin again there yields the same URI.
   const redirectUri = callbackUri(provider, origin);
 
-  let accessToken: string | undefined;
-  if (provider === "google") {
-    const response = await fetch(config.tokenUrl, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        code,
-        client_id: config.clientId,
-        client_secret: config.clientSecret,
-        redirect_uri: redirectUri,
-        grant_type: "authorization_code",
-      }),
-    });
-    if (!response.ok) {
-      throw new OAuthProfileError("Google rejected the sign-in attempt");
-    }
-    const token = (await response.json()) as TokenResponse;
-    accessToken = token.access_token;
-  } else {
-    const params = new URLSearchParams({
+  const response = await fetch(config.tokenUrl, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
       code,
       client_id: config.clientId,
       client_secret: config.clientSecret,
       redirect_uri: redirectUri,
-    });
-    const response = await fetch(`${config.tokenUrl}?${params.toString()}`);
-    if (!response.ok) {
-      throw new OAuthProfileError("Facebook rejected the sign-in attempt");
-    }
-    const token = (await response.json()) as TokenResponse;
-    accessToken = token.access_token;
+      grant_type: "authorization_code",
+    }),
+  });
+  if (!response.ok) {
+    throw new OAuthProfileError("Google rejected the sign-in attempt");
   }
+  const token = (await response.json()) as TokenResponse;
+  const accessToken = token.access_token;
 
   if (!accessToken) {
     throw new OAuthProfileError("No access token returned by the provider");
   }
 
-  if (provider === "google") {
-    const response = await fetch(
-      "https://openidconnect.googleapis.com/v1/userinfo",
-      { headers: { authorization: `Bearer ${accessToken}` } },
-    );
-    if (!response.ok) {
-      throw new OAuthProfileError("Could not read the Google profile");
-    }
-    const profile = (await response.json()) as GoogleProfile;
-    if (!profile.email || profile.email_verified === false) {
-      throw new OAuthProfileError(
-        "Your Google account didn't share a verified email address",
-      );
-    }
-    return {
-      email: profile.email.toLowerCase(),
-      name: profile.name?.trim() || profile.email,
-    };
-  }
-
-  const response = await fetch(
-    `https://graph.facebook.com/me?fields=id,name,email&access_token=${accessToken}`,
+  const profileResponse = await fetch(
+    "https://openidconnect.googleapis.com/v1/userinfo",
+    { headers: { authorization: `Bearer ${accessToken}` } },
   );
-  if (!response.ok) {
-    throw new OAuthProfileError("Could not read the Facebook profile");
+  if (!profileResponse.ok) {
+    throw new OAuthProfileError("Could not read the Google profile");
   }
-  const profile = (await response.json()) as FacebookProfile;
-  if (!profile.email) {
+  const profile = (await profileResponse.json()) as GoogleProfile;
+  if (!profile.email || profile.email_verified === false) {
     throw new OAuthProfileError(
-      "Your Facebook account didn't share an email address",
+      "Your Google account didn't share a verified email address",
     );
   }
   return {

@@ -14,7 +14,6 @@ function loginUrlWithError(request: Request, error: string): NextResponse {
   );
   // Always drop the state cookie on the way out.
   response.cookies.delete("oauth_state_google");
-  response.cookies.delete("oauth_state_facebook");
   return response;
 }
 

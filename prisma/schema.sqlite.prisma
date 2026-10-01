@@ -51,6 +51,22 @@ model AuthAttemptWindow {
   @@index([expiresAt])
 }
 
+// One-time magic-link sign-in token. Only the SHA-256 hash of the token is
+// stored, so a database leak can't be replayed as a sign-in link. `email` is
+// stored instead of a userId because a link may arrive before the account
+// exists — the magic-link flow creates the user on first use.
+model MagicLinkToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
+}
+
 model Club {
   id         String   @id @default(cuid())
   name       String

@@ -23,7 +23,7 @@ export class InvalidCredentialsError extends Error {
 }
 
 export class SocialOnlyAccountError extends Error {
-  constructor(message = "This account signs in with Google or Facebook") {
+  constructor(message = "This account signs in with Google") {
     super(message);
     this.name = "SocialOnlyAccountError";
   }
@@ -137,7 +137,7 @@ export async function updateProfile(input: {
   if (email !== user.email) {
     if (!user.passwordHash) {
       throw new SocialOnlyAccountError(
-        "Email can't be changed on an account that signs in with Google or Facebook",
+        "Email can't be changed on an account that signs in with Google",
       );
     }
     if (!input.currentPassword) {

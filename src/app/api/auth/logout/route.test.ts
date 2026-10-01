@@ -18,6 +18,9 @@ describe("POST /api/auth/logout", () => {
         email: "logout-route@example.com",
         password: "password123",
         name: "Logout Route",
+        // Hidden-captcha fields the real form posts.
+        website: "",
+        formIssuedAt: Date.now() - 30_000,
       }),
     );
     const token = signupResponse.cookies.get("session")!.value;

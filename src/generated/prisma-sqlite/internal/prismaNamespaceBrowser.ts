@@ -54,6 +54,7 @@ export const ModelName = {
   User: 'User',
   Session: 'Session',
   AuthAttemptWindow: 'AuthAttemptWindow',
+  MagicLinkToken: 'MagicLinkToken',
   Club: 'Club',
   Membership: 'Membership',
   Tournament: 'Tournament',
@@ -116,6 +117,18 @@ export const AuthAttemptWindowScalarFieldEnum = {
 } as const
 
 export type AuthAttemptWindowScalarFieldEnum = (typeof AuthAttemptWindowScalarFieldEnum)[keyof typeof AuthAttemptWindowScalarFieldEnum]
+
+
+export const MagicLinkTokenScalarFieldEnum = {
+  id: 'id',
+  tokenHash: 'tokenHash',
+  email: 'email',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type MagicLinkTokenScalarFieldEnum = (typeof MagicLinkTokenScalarFieldEnum)[keyof typeof MagicLinkTokenScalarFieldEnum]
 
 
 export const ClubScalarFieldEnum = {

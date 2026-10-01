@@ -11,6 +11,7 @@
 export type * from './models/User'
 export type * from './models/Session'
 export type * from './models/AuthAttemptWindow'
+export type * from './models/MagicLinkToken'
 export type * from './models/Club'
 export type * from './models/Membership'
 export type * from './models/Tournament'

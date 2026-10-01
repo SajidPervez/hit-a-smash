@@ -24,11 +24,11 @@
   "models": [
     {
       "name": "User",
-      "description": "An account. Password is optional for social sign-in accounts (Google/Facebook).",
+      "description": "An account. Password is optional for social/magic-link sign-in accounts (Google or an emailed link).",
       "fields": [
         { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
         { "name": "email", "type": "String", "nullable": false, "unique": true },
-        { "name": "passwordHash", "type": "String", "nullable": true, "comment": "Null for social sign-in (Google/Facebook) accounts." },
+        { "name": "passwordHash", "type": "String", "nullable": true, "comment": "Null for social sign-in (Google) and magic-link-only accounts." },
         { "name": "name", "type": "String", "nullable": false },
         { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" },
         { "name": "activeClubId", "type": "String", "nullable": true, "comment": "The user's chosen default/current club." }
@@ -70,6 +70,24 @@
       "relations": [],
       "uniqueConstraints": [],
       "indexes": [{ "fields": ["expiresAt"], "name": "expiresAt_idx" }]
+    },
+    {
+      "name": "MagicLinkToken",
+      "description": "One-time magic-link sign-in token. Only the SHA-256 hash of the token is stored, so a database leak can't be replayed as a sign-in link. Holds the email rather than a userId because a link may arrive before the account exists — the magic-link flow creates the user on first use.",
+      "fields": [
+        { "name": "id", "type": "String", "nullable": false, "primaryKey": true, "default": "cuid()" },
+        { "name": "tokenHash", "type": "String", "nullable": false, "unique": true },
+        { "name": "email", "type": "String", "nullable": false },
+        { "name": "expiresAt", "type": "DateTime", "nullable": false },
+        { "name": "usedAt", "type": "DateTime", "nullable": true, "comment": "Set when the link is consumed; a consumed token can never sign in again." },
+        { "name": "createdAt", "type": "DateTime", "nullable": false, "default": "now()" }
+      ],
+      "relations": [],
+      "uniqueConstraints": [{ "fields": ["tokenHash"], "name": "tokenHash_key" }],
+      "indexes": [
+        { "fields": ["email"], "name": "email_idx" },
+        { "fields": ["expiresAt"], "name": "expiresAt_idx" }
+      ]
     },
     {
       "name": "Club",

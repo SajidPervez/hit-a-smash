@@ -8,9 +8,11 @@
  * - MAIL_FROM      — e.g. "Hit a smash <noreply@yourdomain.com>"
  * - NOTIFY_EMAIL   — optional override; defaults to owner@example.com
  *
- * Every sender is best-effort: when the env is missing, or the API call
- * fails, we log and give up instead of disturbing the user-facing flow
- * (signup must never break because an email couldn't be sent).
+ * Most senders are best-effort owner notifications: when the env is missing,
+ * or the API call fails, we log and give up instead of disturbing the
+ * user-facing flow (signup must never break because an email couldn't be
+ * sent). The exception is sendMagicLinkEmail — it reports success/failure so
+ * the request route can tell the user to retry.
  */
 
 import { after } from "next/server";
@@ -47,6 +49,8 @@ type SendEmailInput = {
   subject: string;
   text: string;
   html?: string;
+  /** Recipient; defaults to the site-owner notification address. */
+  to?: string;
   /** Set so the owner can hit "reply" and answer the user directly. */
   replyTo?: string;
   /** Base64-encoded attachment bodies (no data: URL prefix). */
@@ -67,9 +71,10 @@ async function sendEmail(input: SendEmailInput): Promise<boolean> {
     return false;
   }
 
+  const to = input.to ?? NOTIFY_EMAIL_TO;
   const payload = {
     from,
-    to: [NOTIFY_EMAIL_TO],
+    to: [to],
     subject: input.subject,
     text: input.text,
     ...(input.html ? { html: input.html } : {}),
@@ -95,7 +100,7 @@ async function sendEmail(input: SendEmailInput): Promise<boolean> {
       return false;
     }
     const body = (await response.json()) as ResendSendResponse;
-    console.log(`[email] sent "${input.subject}" to ${NOTIFY_EMAIL_TO} (id: ${body.id ?? "unknown"})`);
+    console.log(`[email] sent "${input.subject}" to ${to} (id: ${body.id ?? "unknown"})`);
     return true;
   } catch (err) {
     console.error("[email] failed to send notification email:", err);
@@ -127,6 +132,43 @@ export async function sendSignupNotification(user: {
       `<li><strong>Email:</strong> ${escapeHtml(user.email)}</li>`,
       `<li><strong>Time:</strong> ${now}</li>`,
       "</ul>",
+    ].join(""),
+  });
+}
+
+/**
+ * Emails the magic-link sign-in URL to the person who requested it. Unlike
+ * the owner notifications above this one is user-facing — the caller tells
+ * the user "check your inbox" based on the boolean result — but it stays
+ * fire-safe (never throws); the request route turns a `false` into a
+ * retryable error message.
+ */
+export async function sendMagicLinkEmail(input: {
+  to: string;
+  /** Absolute verify URL, e.g. https://…/api/auth/magic-link/verify?token=… */
+  url: string;
+  expiresInMinutes: number;
+}): Promise<boolean> {
+  if (!isEmailDeliveryConfigured()) return false;
+
+  return sendEmail({
+    to: input.to,
+    subject: "Your Hit a smash sign-in link",
+    text: [
+      "Sign in to Hit a smash with this one-time link:",
+      "",
+      input.url,
+      "",
+      `The link expires in ${input.expiresInMinutes} minutes and can only be used once.`,
+      "If you didn't request it, you can safely ignore this email.",
+    ].join("\n"),
+    html: [
+      `<p style="margin:0 0 12px">Hi,</p>`,
+      `<p style="margin:0 0 16px">Use the button below to sign in to <strong>Hit a smash</strong>. The link expires in ${input.expiresInMinutes} minutes and can only be used once.</p>`,
+      `<p style="margin:0 0 16px"><a href="${input.url}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px">Sign in to Hit a smash</a></p>`,
+      `<p style="margin:0 0 8px">Or paste this link into your browser:</p>`,
+      `<p style="margin:0 0 16px"><a href="${input.url}">${input.url}</a></p>`,
+      `<p style="margin:0;color:#6b7280">If you didn't request this link, you can safely ignore this email.</p>`,
     ].join(""),
   });
 }

@@ -9,6 +9,8 @@ import { getSafeNextPath } from "@/lib/safeNavigation";
 import SocialSignInButtons, {
   socialErrorText,
 } from "@/components/SocialSignInButtons";
+import MagicLinkRequestForm from "@/components/MagicLinkRequestForm";
+import BotGuardFields from "@/components/BotGuardFields";
 import BrandMark, { BrandTagline } from "@/components/BrandMark";
 import BrandPillars from "@/components/BrandPillars";
 import TypewriterText from "@/components/TypewriterText";
@@ -23,22 +25,40 @@ import {
 } from "@/components/ui/card";
 import homeBackground from "../../../images/home-bg.png";
 
+type MagicLinkProps = {
+  enabled: boolean;
+  formIssuedAt: number;
+};
+
 export default function SignupForm({
-  social = { google: false, facebook: false },
+  social = { google: false },
+  magicLink = { enabled: false, formIssuedAt: 0 },
+  formIssuedAt,
 }: {
-  social?: { google: boolean; facebook: boolean };
+  social?: { google: boolean };
+  magicLink?: MagicLinkProps;
+  /** Server-minted render timestamp for the hidden-captcha timing check. */
+  formIssuedAt: number;
 }) {
   return (
     <Suspense fallback={null}>
-      <SignupFormInner social={social} />
+      <SignupFormInner
+        social={social}
+        magicLink={magicLink}
+        formIssuedAt={formIssuedAt}
+      />
     </Suspense>
   );
 }
 
 function SignupFormInner({
   social,
+  magicLink,
+  formIssuedAt,
 }: {
-  social: { google: boolean; facebook: boolean };
+  social: { google: boolean };
+  magicLink: MagicLinkProps;
+  formIssuedAt: number;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -57,7 +77,7 @@ function SignupFormInner({
   const hasNumber = /[0-9]/.test(password);
   const passwordValid = hasMinLength && hasLetter && hasNumber;
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     if (!passwordValid) {
@@ -68,10 +88,20 @@ function SignupFormInner({
     }
     setSubmitting(true);
 
+    // Hidden-captcha values are read straight off the DOM so a bot that sets
+    // input values programmatically (without firing input events) is caught.
+    const formData = new FormData(e.currentTarget);
+
     const response = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({
+        name,
+        email,
+        password,
+        website: String(formData.get("website") ?? ""),
+        formIssuedAt: Number(formData.get("formIssuedAt")),
+      }),
     });
 
     setSubmitting(false);
@@ -155,6 +185,8 @@ function SignupFormInner({
                 </p>
               )}
               <form className="flex flex-col gap-5 pt-6" onSubmit={handleSubmit}>
+                <BotGuardFields issuedAt={formIssuedAt} />
+
                 <div className="flex flex-col gap-2">
                   <Label className="eyebrow" htmlFor="name">
                     Name
@@ -233,9 +265,15 @@ function SignupFormInner({
 
               <SocialSignInButtons
                 googleEnabled={social.google}
-                facebookEnabled={social.facebook}
                 className="mt-5 border-t border-border pt-5"
               />
+
+              {magicLink.enabled && (
+                <MagicLinkRequestForm
+                  formIssuedAt={magicLink.formIssuedAt}
+                  className="mt-5 border-t border-border pt-5"
+                />
+              )}
 
               <p className="text-center text-sm text-muted-foreground">
                 Already have an account?{" "}

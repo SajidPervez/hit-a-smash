@@ -3,6 +3,7 @@ import { z } from "zod";
 import { signUp, DuplicateEmailError } from "@/server/auth/authService";
 import { createSession } from "@/server/auth/sessionService";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
+import { checkBotGuard } from "@/server/auth/botGuard";
 import {
   consumeAuthAttempt,
   getRequestIp,
@@ -25,6 +26,9 @@ const signupSchema = z.object({
   email: z.string().email(),
   password: passwordSchema,
   name: z.string().min(1),
+  // Hidden-captcha fields; validated by checkBotGuard, not the schema.
+  website: z.string().optional(),
+  formIssuedAt: z.number().optional(),
 });
 
 export async function POST(request: Request) {
@@ -35,6 +39,19 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+
+  // Hidden captcha first: a rejected bot shouldn't even reach the rate
+  // limiter's counters or the bcrypt hashing on the way to a duplicate check.
+  const guard = checkBotGuard(parsed.data);
+  if (!guard.ok) {
+    // Deliberately vague: revealing which hidden check tripped would help
+    // bot authors iterate. A human who hit a false positive can just retry.
+    return NextResponse.json(
+      { error: "Could not sign up. Please try again." },
+      { status: 400 },
+    );
+  }
+
   const limit = await consumeAuthAttempt({
     routeKey: "auth:signup",
     ip: getRequestIp(request),
