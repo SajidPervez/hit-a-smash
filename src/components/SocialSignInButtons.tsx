@@ -47,8 +47,12 @@ function GoogleIcon() {
   );
 }
 
-/** Social sign-in button (Google) for the auth pages. Disabled (with a hint)
- * when the provider isn't configured on the server. */
+/**
+ * Google sign-in button for the auth pages. Rendered with clear contrast so
+ * it reads as an available choice; when the provider isn't configured on the
+ * server it's hidden entirely rather than shown in a disabled-looking state —
+ * callers place their own divider so no orphaned "or" is left behind.
+ */
 export default function SocialSignInButtons({
   googleEnabled,
   className,
@@ -56,30 +60,18 @@ export default function SocialSignInButtons({
   googleEnabled: boolean;
   className?: string;
 }) {
-  const buttonClass =
-    "inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-elevated text-sm font-semibold text-foreground transition-colors hover:border-primary/40";
+  if (!googleEnabled) return null;
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="flex items-center gap-3">
-        <span className="h-px flex-1 bg-border" />
-        <span className="eyebrow">or continue with</span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
-      {googleEnabled ? (
-        <Link href="/api/auth/oauth/google" prefetch={false} className={buttonClass}>
-          <GoogleIcon />
-          Google
-        </Link>
-      ) : (
-        <span
-          className={cn(buttonClass, "cursor-not-allowed opacity-50")}
-          title="Google sign-in isn't configured on this server"
-        >
-          <GoogleIcon />
-          Google
-        </span>
-      )}
+      <Link
+        href="/api/auth/oauth/google"
+        prefetch={false}
+        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground/25 bg-elevated text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5"
+      >
+        <GoogleIcon />
+        Continue with Google
+      </Link>
     </div>
   );
 }

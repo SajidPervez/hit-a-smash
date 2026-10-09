@@ -11,10 +11,15 @@ import {
   consumeAuthAttempt,
   getRequestIp,
 } from "@/server/auth/authAttemptLimiter";
+import { verifyTurnstileToken } from "@/server/auth/turnstile";
 
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  // Cloudflare Turnstile token; required server-side whenever the secret key
+  // is configured. Frontend-only checks are bypassable, so the token is
+  // verified against siteverify before anything else happens.
+  turnstileToken: z.string().nullish(),
 });
 
 export async function POST(request: Request) {
@@ -25,9 +30,22 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+
+  const ip = getRequestIp(request);
+  const turnstile = await verifyTurnstileToken(parsed.data.turnstileToken, ip);
+  if (!turnstile.ok) {
+    return NextResponse.json(
+      {
+        error: "Verification failed. Please try again.",
+        verificationFailed: true,
+      },
+      { status: 400 },
+    );
+  }
+
   const limit = await consumeAuthAttempt({
     routeKey: "auth:login",
-    ip: getRequestIp(request),
+    ip,
     email: parsed.data.email,
   });
   if (!limit.allowed) {

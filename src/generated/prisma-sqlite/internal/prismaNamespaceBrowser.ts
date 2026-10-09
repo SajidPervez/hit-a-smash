@@ -55,14 +55,17 @@ export const ModelName = {
   Session: 'Session',
   AuthAttemptWindow: 'AuthAttemptWindow',
   MagicLinkToken: 'MagicLinkToken',
+  PasswordResetToken: 'PasswordResetToken',
   Club: 'Club',
   Membership: 'Membership',
+  SkillRating: 'SkillRating',
   Tournament: 'Tournament',
   Enrollment: 'Enrollment',
   Entrant: 'Entrant',
   EntrantMember: 'EntrantMember',
   Match: 'Match',
   Game: 'Game',
+  Court: 'Court',
   MatchPoint: 'MatchPoint',
   ActivityEvent: 'ActivityEvent',
   ActivityFeedState: 'ActivityFeedState',
@@ -131,6 +134,18 @@ export const MagicLinkTokenScalarFieldEnum = {
 export type MagicLinkTokenScalarFieldEnum = (typeof MagicLinkTokenScalarFieldEnum)[keyof typeof MagicLinkTokenScalarFieldEnum]
 
 
+export const PasswordResetTokenScalarFieldEnum = {
+  id: 'id',
+  tokenHash: 'tokenHash',
+  email: 'email',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PasswordResetTokenScalarFieldEnum = (typeof PasswordResetTokenScalarFieldEnum)[keyof typeof PasswordResetTokenScalarFieldEnum]
+
+
 export const ClubScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -149,11 +164,25 @@ export const MembershipScalarFieldEnum = {
   role: 'role',
   status: 'status',
   skillLevel: 'skillLevel',
+  selfSkillLevel: 'selfSkillLevel',
+  skillOverride: 'skillOverride',
   setupChecklistDismissedAt: 'setupChecklistDismissedAt',
   createdAt: 'createdAt'
 } as const
 
 export type MembershipScalarFieldEnum = (typeof MembershipScalarFieldEnum)[keyof typeof MembershipScalarFieldEnum]
+
+
+export const SkillRatingScalarFieldEnum = {
+  id: 'id',
+  membershipId: 'membershipId',
+  ratedByMembershipId: 'ratedByMembershipId',
+  value: 'value',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SkillRatingScalarFieldEnum = (typeof SkillRatingScalarFieldEnum)[keyof typeof SkillRatingScalarFieldEnum]
 
 
 export const TournamentScalarFieldEnum = {
@@ -166,6 +195,7 @@ export const TournamentScalarFieldEnum = {
   structure: 'structure',
   knockoutCutoff: 'knockoutCutoff',
   bestOf3: 'bestOf3',
+  startsAt: 'startsAt',
   createdAt: 'createdAt'
 } as const
 
@@ -211,6 +241,7 @@ export const MatchScalarFieldEnum = {
   winnerId: 'winnerId',
   scoreA: 'scoreA',
   scoreB: 'scoreB',
+  courtId: 'courtId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   resultRecordedAt: 'resultRecordedAt'
@@ -229,6 +260,16 @@ export const GameScalarFieldEnum = {
 } as const
 
 export type GameScalarFieldEnum = (typeof GameScalarFieldEnum)[keyof typeof GameScalarFieldEnum]
+
+
+export const CourtScalarFieldEnum = {
+  id: 'id',
+  clubId: 'clubId',
+  label: 'label',
+  createdAt: 'createdAt'
+} as const
+
+export type CourtScalarFieldEnum = (typeof CourtScalarFieldEnum)[keyof typeof CourtScalarFieldEnum]
 
 
 export const MatchPointScalarFieldEnum = {

@@ -8,9 +8,12 @@ import { Button } from "@/components/ui/button";
 export default function CopyButton({
   value,
   label = "Copy",
+  ariaLabel,
 }: {
   value: string;
   label?: string;
+  /** Accessible name; defaults to `Copy ${label}` for short labels. */
+  ariaLabel?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -31,7 +34,7 @@ export default function CopyButton({
       variant="outline"
       size="sm"
       onClick={handleCopy}
-      aria-label={`Copy ${label}`}
+      aria-label={ariaLabel ?? `Copy ${label}`}
     >
       {copied ? (
         <CheckIcon className="size-3.5 text-emerald-400" aria-hidden="true" />

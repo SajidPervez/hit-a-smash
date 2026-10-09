@@ -66,6 +66,21 @@ model MagicLinkToken {
   @@index([expiresAt])
 }
 
+/// One-time password reset token. Only the SHA-256 hash is stored; the raw
+/// token exists solely in the emailed link. Single-use, expiring, and a new
+/// request discards any previous live token for the same address.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
+}
+
 model Club {
   id         String    @id @default(cuid())
   name       String
@@ -76,6 +91,7 @@ model Club {
   memberships   Membership[]
   tournaments   Tournament[]
   activeForUsers User[]
+  courts        Court[]
 }
 
 enum MembershipRole {
@@ -98,14 +114,41 @@ model Membership {
   role       MembershipRole   @default(MEMBER)
   status     MembershipStatus @default(PENDING)
   skillLevel Int?
+  // The member's own skill self-assessment (1-5), editable by the member
+  // themselves (Profile) — never written by rating submissions.
+  selfSkillLevel Int?
+  // Explicit admin override of the club skill. When set, the effective
+  // skillLevel is this value rather than the calculated average; players
+  // can't set or clear it through any player-facing endpoint.
+  skillOverride Int?
   // Admin setup checklist (see CONTEXT.md "Setup checklist"): null = visible.
   setupChecklistDismissedAt DateTime?
   createdAt DateTime         @default(now())
 
-  entrantMembers EntrantMember[]
-  enrollments    Enrollment[]
+  entrantMembers       EntrantMember[]
+  enrollments          Enrollment[]
+  skillRatingsReceived SkillRating[]   @relation("SkillRatingTarget")
+  skillRatingsGiven    SkillRating[]   @relation("SkillRatingRater")
 
   @@unique([userId, clubId])
+}
+
+/// A peer skill ranking: one active member's 1-5 rating of another member of
+/// the same club. One row per rater/target pair (upserted on re-rank). The
+/// target's effective skill level is the average of their selfSkillLevel and
+/// every rating received, rounded to a whole number.
+model SkillRating {
+  id                  String     @id @default(cuid())
+  membershipId        String
+  membership          Membership @relation("SkillRatingTarget", fields: [membershipId], references: [id])
+  ratedByMembershipId String
+  ratedBy             Membership @relation("SkillRatingRater", fields: [ratedByMembershipId], references: [id])
+  value               Int
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  @@unique([membershipId, ratedByMembershipId])
+  @@index([ratedByMembershipId])
 }
 
 enum TournamentFormat {
@@ -138,6 +181,9 @@ model Tournament {
   structure      TournamentStructure @default(SINGLE_ELIMINATION)
   knockoutCutoff Int?
   bestOf3        Boolean             @default(false)
+  // Optional tournament start date set by an admin. Setting or changing it
+  // emails the club's active members (see emailService).
+  startsAt       DateTime?
   createdAt      DateTime            @default(now())
 
   entrants    Entrant[]
@@ -198,6 +244,11 @@ model Match {
   winner       Entrant? @relation("Winner", fields: [winnerId], references: [id])
   scoreA       Int?
   scoreB       Int?
+  // Court assigned by an admin. A court can only sit on one undecided match
+  // at a time across the club (enforced by courtService); deciding a match
+  // frees its court.
+  courtId      String?
+  court        Court?  @relation(fields: [courtId], references: [id])
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
   resultRecordedAt DateTime?
@@ -211,6 +262,20 @@ enum MatchSide {
   B
 }
 
+/// A physical court added by a club admin. Match court numbers are assigned
+/// from these; the label is what members see (e.g. "Court 1").
+model Court {
+  id        String   @id @default(cuid())
+  clubId    String
+  club      Club     @relation(fields: [clubId], references: [id])
+  label     String
+  createdAt DateTime @default(now())
+
+  matches Match[]
+
+  @@unique([clubId, label])
+}
+
 enum ActivityType {
   MATCH_COMPLETED
   TOURNAMENT_STARTED
@@ -218,6 +283,7 @@ enum ActivityType {
   TOURNAMENT_COMPLETED
   PLAYER_MILESTONE
   PARTNERSHIP_MILESTONE
+  SKILL_CHANGED
 }
 
 enum ReactionType {

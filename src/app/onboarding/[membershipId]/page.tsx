@@ -12,14 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-
-const SKILL_LEVELS = [
-  { value: 1, label: "Beginner" },
-  { value: 2, label: "Casual" },
-  { value: 3, label: "Intermediate" },
-  { value: 4, label: "Advanced" },
-  { value: 5, label: "Competitive" },
-];
+import { SKILL_LEVELS } from "@/lib/skillLevels";
 
 export default function OnboardingPage() {
   const router = useRouter();

@@ -7,6 +7,13 @@ import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
 import { listEnrollments } from "@/server/tournaments/enrollmentService";
 import { getGroupStandings } from "@/server/tournaments/groupMatchService";
+import {
+  listCourts,
+  listHeldCourtIds,
+} from "@/server/clubs/courtService";
+import {
+  formatTournamentStartDate,
+} from "@/server/tournaments/tournamentNotifications";
 import ScoreEntryForm from "./ScoreEntryForm";
 import CancelTournamentButton from "./CancelTournamentButton";
 import PauseTournamentButton from "./PauseTournamentButton";
@@ -15,6 +22,8 @@ import FinalizePanel from "./FinalizePanel";
 import StandingsTable from "./StandingsTable";
 import MatchGamesPanel from "./MatchGamesPanel";
 import ForfeitButton from "./ForfeitButton";
+import TournamentStartDateForm from "./TournamentStartDateForm";
+import MatchCourtSelect from "./MatchCourtSelect";
 import { getPendingBracketRounds } from "./pendingBracketRounds";
 import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
 import { roundLabel } from "@/lib/rounds";
@@ -92,6 +101,13 @@ export default async function TournamentPage({
     .map((m) => ({ membershipId: m.id, name: m.name }));
 
   const badgesByEntrant = assignEntrantBadges(tournament.entrants);
+
+  // Courts for assignment UI: all club courts plus which ones are currently
+  // held by undecided matches (any tournament in the club).
+  const courts = await listCourts(club.id);
+  const heldCourtIds = [...(await listHeldCourtIds(club.id))];
+  const courtLabelById = new Map(courts.map((c) => [c.id, c.label]));
+  const courtOptions = courts.map((c) => ({ id: c.id, label: c.label }));
 
   const entrantName = (entrantId: string | null) => {
     if (!entrantId) return "Bye";
@@ -254,6 +270,28 @@ export default async function TournamentPage({
                 />
               </div>
             )}
+
+            {tournament.startsAt && (
+              <p className="flex w-fit items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-sm text-primary">
+                <span className="eyebrow">STARTS</span>
+                <strong className="font-heading text-sm font-semibold">
+                  {formatTournamentStartDate(tournament.startsAt)}
+                </strong>
+              </p>
+            )}
+            {isAdmin &&
+              (tournament.status === "ENROLLING" ||
+                tournament.status === "ACTIVE" ||
+                tournament.status === "PAUSED") && (
+                <TournamentStartDateForm
+                  tournamentId={tournament.id}
+                  currentStartsAt={
+                    tournament.startsAt
+                      ? tournament.startsAt.toISOString().slice(0, 10)
+                      : null
+                  }
+                />
+              )}
 
             {userIsEntrant && (
               <div className="inline-flex w-fit items-center gap-1 rounded-lg border border-white/5 bg-black/25 p-1">
@@ -420,6 +458,26 @@ export default async function TournamentPage({
                           <Badge>WINNER: {entrantName(m.winnerId).toUpperCase()}</Badge>
                         </div>
                       )}
+                      {m.courtId && courtLabelById.get(m.courtId) && (
+                        <div className="mt-2.5">
+                          <Badge
+                            variant="outline"
+                            className="font-mono text-[0.6875rem] tracking-[0.08em]"
+                          >
+                            COURT: {courtLabelById.get(m.courtId)}
+                          </Badge>
+                        </div>
+                      )}
+                      {isAdmin && isActive && !isBye && (
+                        <div className="mt-2.5">
+                          <MatchCourtSelect
+                            matchId={m.id}
+                            courts={courtOptions}
+                            assignedCourtId={m.courtId}
+                            inUseCourtIds={heldCourtIds}
+                          />
+                        </div>
+                      )}
                       {canRecord && (
                         <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
                           <ScoreEntryForm
@@ -543,6 +601,26 @@ export default async function TournamentPage({
               {m.winnerId && (
                 <div className="mt-2.5">
                   <Badge>WINNER: {entrantName(m.winnerId).toUpperCase()}</Badge>
+                </div>
+              )}
+              {m.courtId && courtLabelById.get(m.courtId) && (
+                <div className="mt-2.5">
+                  <Badge
+                    variant="outline"
+                    className="font-mono text-[0.6875rem] tracking-[0.08em]"
+                  >
+                    COURT: {courtLabelById.get(m.courtId)}
+                  </Badge>
+                </div>
+              )}
+              {isAdmin && isActive && !m.winnerId && m.entrantBId && (
+                <div className="mt-2.5">
+                  <MatchCourtSelect
+                    matchId={m.id}
+                    courts={courtOptions}
+                    assignedCourtId={m.courtId}
+                    inUseCourtIds={heldCourtIds}
+                  />
                 </div>
               )}
               {(canRecord || canCorrect) && (

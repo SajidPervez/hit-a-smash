@@ -148,6 +148,7 @@ function ActivityDigest({ items }: { items: ActivityFeedItem[] }) {
     count("KNOCKOUT_STARTED") +
     count("TOURNAMENT_COMPLETED");
   const milestones = count("PLAYER_MILESTONE") + count("PARTNERSHIP_MILESTONE");
+  const skillChanges = count("SKILL_CHANGED");
 
   return (
     <Card className="border-primary/20 bg-primary/5">
@@ -157,6 +158,7 @@ function ActivityDigest({ items }: { items: ActivityFeedItem[] }) {
           {matchResults > 0 && <span>🏸 {matchResults} match result{matchResults === 1 ? "" : "s"}</span>}
           {tournamentUpdates > 0 && <span>🏆 {tournamentUpdates} tournament update{tournamentUpdates === 1 ? "" : "s"}</span>}
           {milestones > 0 && <span>🎉 {milestones} milestone{milestones === 1 ? "" : "s"}</span>}
+          {skillChanges > 0 && <span>🎯 {skillChanges} skill update{skillChanges === 1 ? "" : "s"}</span>}
         </div>
       </CardContent>
     </Card>
@@ -190,6 +192,8 @@ function ActivityCard({
           <TournamentEventCard item={item} onReact={onReact} clubId={clubId} />
         ) : item.type === "PLAYER_MILESTONE" || item.type === "PARTNERSHIP_MILESTONE" ? (
           <MilestoneCard item={item} onReact={onReact} />
+        ) : item.type === "SKILL_CHANGED" ? (
+          <SkillChangeCard item={item} />
         ) : null}
         <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
           <span>{relativeTime(item.createdAt.toISOString())}</span>
@@ -435,6 +439,43 @@ function MilestoneCard({
       </p>
       <p className="mt-1 text-sm text-muted-foreground">{body}</p>
       <ReactionBar item={item} onReact={onReact} />
+    </div>
+  );
+}
+
+/**
+ * "Bella's club skill changed from 4 to 5." — attributed to the actor only
+ * for explicit adjustments (admin or the player themselves). Rating-driven
+ * recalculations never name a rater: who rated whom is private.
+ */
+function SkillChangeCard({ item }: { item: ActivityFeedItem }) {
+  const meta = item.metadata as
+    | {
+        memberName?: string;
+        previousSkill?: number | null;
+        newSkill?: number;
+        source?: string;
+        actorName?: string;
+      }
+    | null;
+  const memberName = meta?.memberName ?? "A player";
+  const previous = meta?.previousSkill ?? null;
+  const next = meta?.newSkill;
+
+  const sourceLine =
+    meta?.source === "ADMIN_ADJUSTMENT" && meta.actorName
+      ? `Adjusted by ${meta.actorName}.`
+      : meta?.source === "SELF_ADJUSTMENT"
+        ? `Updated by ${memberName}.`
+        : "Updated from member ratings.";
+
+  return (
+    <div>
+      <span className="eyebrow text-primary">🎯 CLUB SKILL</span>
+      <p className="mt-2 font-heading text-lg font-bold tracking-tight">
+        {memberName}&apos;s club skill changed from {previous ?? "—"} to {next}.
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{sourceLine}</p>
     </div>
   );
 }

@@ -19,6 +19,10 @@ import {
   getMaximumEntrants,
   getRequiredMembersForCutoff,
 } from "@/lib/tournamentCapacity";
+import {
+  notifyMembersOfTournamentStartDate,
+} from "@/server/tournaments/tournamentNotifications";
+import { notifyInBackground } from "@/server/email/emailService";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -102,6 +106,13 @@ export class AlreadyFinishedError extends Error {
   constructor(tournamentId: string) {
     super(`Tournament ${tournamentId} is already finished and can't be cancelled`);
     this.name = "AlreadyFinishedError";
+  }
+}
+
+export class TournamentArchivedError extends Error {
+  constructor(tournamentId: string) {
+    super(`Tournament ${tournamentId} is archived and can't be edited`);
+    this.name = "TournamentArchivedError";
   }
 }
 
@@ -536,4 +547,56 @@ export async function cancelTournament(input: {
     where: { id: input.tournamentId },
     data: { status: TournamentStatus.CANCELLED },
   });
+}
+
+/**
+ * Sets (or clears) the tournament's start date. Allowed while the tournament
+ * can still change — ENROLLING, ACTIVE, or PAUSED — and rejected once
+ * archived (COMPLETED/CANCELLED). When the date is first set or changed, the
+ * club's active members are emailed in the background.
+ */
+export async function setTournamentStartDate(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  /** Parsed start date, or null to clear. */
+  startsAt: Date | null;
+  /** Origin of the request, used to build the email's tournament link. */
+  origin: string;
+}) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+  });
+  if (!tournament) {
+    throw new TournamentNotFoundError(input.tournamentId);
+  }
+
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (
+    tournament.status === TournamentStatus.COMPLETED ||
+    tournament.status === TournamentStatus.CANCELLED
+  ) {
+    throw new TournamentArchivedError(input.tournamentId);
+  }
+
+  const startsAtChanged =
+    input.startsAt === null
+      ? tournament.startsAt !== null
+      : tournament.startsAt?.getTime() !== input.startsAt.getTime();
+
+  const updated = await prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: { startsAt: input.startsAt },
+  });
+
+  if (startsAtChanged && input.startsAt !== null) {
+    notifyInBackground(() =>
+      notifyMembersOfTournamentStartDate({
+        tournamentId: input.tournamentId,
+        startsAt: input.startsAt!,
+        origin: input.origin,
+      }),
+    );
+  }
+
+  return updated;
 }

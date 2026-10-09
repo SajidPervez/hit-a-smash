@@ -4,6 +4,7 @@ import { signUp, DuplicateEmailError } from "@/server/auth/authService";
 import { createSession } from "@/server/auth/sessionService";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
 import { checkBotGuard } from "@/server/auth/botGuard";
+import { verifyTurnstileToken } from "@/server/auth/turnstile";
 import {
   consumeAuthAttempt,
   getRequestIp,
@@ -12,15 +13,7 @@ import {
   notifyInBackground,
   sendSignupNotification,
 } from "@/server/email/emailService";
-
-// Password strength floor: at least 8 characters with both letters and
-// numbers. Symbols/spaces stay allowed — the requirement is a minimum mix,
-// not a restricted charset.
-const passwordSchema = z
-  .string()
-  .min(8)
-  .regex(/[a-zA-Z]/, "Password must include at least one letter")
-  .regex(/[0-9]/, "Password must include at least one number");
+import { passwordSchema } from "@/lib/passwordSchema";
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -29,6 +22,9 @@ const signupSchema = z.object({
   // Hidden-captcha fields; validated by checkBotGuard, not the schema.
   website: z.string().optional(),
   formIssuedAt: z.number().optional(),
+  // Cloudflare Turnstile token; verified against siteverify whenever the
+  // secret key is configured, replacing the bot-guard fallback.
+  turnstileToken: z.string().nullish(),
 });
 
 export async function POST(request: Request) {
@@ -40,21 +36,36 @@ export async function POST(request: Request) {
     );
   }
 
-  // Hidden captcha first: a rejected bot shouldn't even reach the rate
-  // limiter's counters or the bcrypt hashing on the way to a duplicate check.
-  const guard = checkBotGuard(parsed.data);
-  if (!guard.ok) {
-    // Deliberately vague: revealing which hidden check tripped would help
-    // bot authors iterate. A human who hit a false positive can just retry.
+  // Bot protection first: a rejected bot shouldn't even reach the rate
+  // limiter's counters or the bcrypt hashing on the way to a duplicate
+  // check. Turnstile (verified server-side) when configured; the hidden
+  // captcha otherwise.
+  const ip = getRequestIp(request);
+  const turnstile = await verifyTurnstileToken(parsed.data.turnstileToken, ip);
+  if (turnstile.configured && !turnstile.ok) {
     return NextResponse.json(
-      { error: "Could not sign up. Please try again." },
+      {
+        error: "Verification failed. Please try again.",
+        verificationFailed: true,
+      },
       { status: 400 },
     );
+  }
+  if (!turnstile.configured) {
+    const guard = checkBotGuard(parsed.data);
+    if (!guard.ok) {
+      // Deliberately vague: revealing which hidden check tripped would help
+      // bot authors iterate. A human who hit a false positive can just retry.
+      return NextResponse.json(
+        { error: "Could not sign up. Please try again." },
+        { status: 400 },
+      );
+    }
   }
 
   const limit = await consumeAuthAttempt({
     routeKey: "auth:signup",
-    ip: getRequestIp(request),
+    ip,
     email: parsed.data.email,
   });
   if (!limit.allowed) {

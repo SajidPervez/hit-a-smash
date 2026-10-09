@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { MembershipRole, MembershipStatus } from "@/generated/prisma/enums";
+import {
+  recomputeEffectiveSkillLevel,
+  setAdminSkillOverride,
+} from "@/server/membership/skillRatingService";
+import { upsertSkillChangedActivity } from "@/server/activity/activityService";
 
 export class InvalidSkillLevelError extends Error {
   constructor(skillLevel: number) {
@@ -50,10 +55,14 @@ export async function submitSkillLevel(input: {
 
   assertValidSkillLevel(input.skillLevel);
 
+  // The submitted level is the member's own self-assessment; skillLevel is
+  // the effective average across all rankings (just the self level at
+  // onboarding — peers can only rank active members, so none exist yet).
   return prisma.membership.update({
     where: { id: input.membershipId },
     data: {
       skillLevel: input.skillLevel,
+      selfSkillLevel: input.skillLevel,
       status: MembershipStatus.ACTIVE,
     },
   });
@@ -72,6 +81,7 @@ export async function updateSkillLevel(input: {
   }
 
   const isSelf = membership.userId === input.requestedByUserId;
+  let requesterIsAdmin = false;
   if (!isSelf) {
     const requesterMembership = await prisma.membership.findUnique({
       where: {
@@ -84,6 +94,7 @@ export async function updateSkillLevel(input: {
     if (requesterMembership?.role !== MembershipRole.ADMIN) {
       throw new ForbiddenError();
     }
+    requesterIsAdmin = true;
   }
 
   if (membership.status !== MembershipStatus.ACTIVE) {
@@ -92,10 +103,45 @@ export async function updateSkillLevel(input: {
 
   assertValidSkillLevel(input.skillLevel);
 
-  return prisma.membership.update({
+  // Role decides what the write means:
+  // - The player editing themselves updates their self-assessment baseline;
+  //   an active admin override is never touched or replaced by it.
+  // - An admin editing another member sets an explicit admin override of the
+  //   club skill, leaving the player's self-assessment intact.
+  if (requesterIsAdmin) {
+    return setAdminSkillOverride({
+      membershipId: membership.id,
+      requestedByUserId: input.requestedByUserId,
+      value: input.skillLevel,
+    });
+  }
+
+  await prisma.membership.update({
     where: { id: input.membershipId },
-    data: { skillLevel: input.skillLevel },
+    data: { selfSkillLevel: input.skillLevel },
   });
+  const recomputed = await recomputeEffectiveSkillLevel(input.membershipId);
+
+  // Activity event only when the effective club skill actually moved —
+  // same-value retries record nothing. The actor is public for explicit
+  // adjustments (the member themselves).
+  if (recomputed.previousSkillLevel !== recomputed.skillLevel) {
+    const targetUser = await prisma.user.findUniqueOrThrow({
+      where: { id: membership.userId },
+      select: { name: true },
+    });
+    await upsertSkillChangedActivity(prisma, {
+      clubId: membership.clubId,
+      membershipId: membership.id,
+      memberName: targetUser.name,
+      previousSkill: recomputed.previousSkillLevel,
+      newSkill: recomputed.skillLevel!,
+      source: "SELF_ADJUSTMENT",
+      actorName: targetUser.name,
+    });
+  }
+
+  return recomputed;
 }
 
 /**

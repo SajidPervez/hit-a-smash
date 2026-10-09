@@ -67,7 +67,12 @@ async function sendEmail(input: SendEmailInput): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM;
   if (!apiKey || !from) {
-    // Quiet skip in local dev / unconfigured deploys.
+    // Quiet skip in local dev / unconfigured deploys — logged so the
+    // would-have-been-sent email stays visible while testing locally
+    // (the same trick the magic-link flow uses with its printed dev link).
+    console.log(
+      `[email] delivery not configured — skipped "${input.subject}" to ${input.to ?? NOTIFY_EMAIL_TO}`,
+    );
     return false;
   }
 
@@ -244,6 +249,75 @@ export async function sendFeedbackNotification(
     ].filter(Boolean).join(""),
     replyTo: feedback.userEmail ?? undefined,
     attachments,
+  });
+}
+
+/**
+ * Tells a club member the tournament's start date, set by an admin. Sent to
+ * each active member's own address when the date is first set or changed.
+ */
+export async function sendTournamentStartDateEmail(input: {
+  to: string;
+  clubName: string;
+  tournamentTitle: string;
+  /** Already formatted for display, e.g. "Saturday, June 14, 2025". */
+  startsAtLabel: string;
+  /** Absolute link to the tournament page. */
+  url: string;
+}): Promise<void> {
+  const subject = `${input.tournamentTitle} starts ${input.startsAtLabel}`;
+
+  await sendEmail({
+    to: input.to,
+    subject,
+    text: [
+      `${input.tournamentTitle} (${input.clubName}) now has a start date:`,
+      "",
+      input.startsAtLabel,
+      "",
+      `Details and enrollment: ${input.url}`,
+    ].join("\n"),
+    html: [
+      `<p style="margin:0 0 12px">Hi,</p>`,
+      `<p style="margin:0 0 8px"><strong>${escapeHtml(input.tournamentTitle)}</strong> (${escapeHtml(input.clubName)}) now has a start date:</p>`,
+      `<p style="margin:0 0 16px;font-size:18px"><strong>${escapeHtml(input.startsAtLabel)}</strong></p>`,
+      `<p style="margin:0 0 16px"><a href="${input.url}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px">View the tournament</a></p>`,
+    ].join(""),
+  });
+}
+
+/**
+ * Emails the password-reset URL to the person who requested it. User-facing
+ * and fire-safe like the magic link: the route turns a `false` into a
+ * retryable error message.
+ */
+export async function sendPasswordResetEmail(input: {
+  to: string;
+  /** Absolute reset URL, e.g. https://…/reset-password?token=… */
+  url: string;
+  expiresInMinutes: number;
+}): Promise<boolean> {
+  if (!isEmailDeliveryConfigured()) return false;
+
+  return sendEmail({
+    to: input.to,
+    subject: "Reset your Hit a smash password",
+    text: [
+      "Reset your Hit a smash password with this one-time link:",
+      "",
+      input.url,
+      "",
+      `The link expires in ${input.expiresInMinutes} minutes and can only be used once.`,
+      "If you didn't request it, you can safely ignore this email — your password stays as it is.",
+    ].join("\n"),
+    html: [
+      `<p style="margin:0 0 12px">Hi,</p>`,
+      `<p style="margin:0 0 16px">Use the button below to reset your <strong>Hit a smash</strong> password. The link expires in ${input.expiresInMinutes} minutes and can only be used once.</p>`,
+      `<p style="margin:0 0 16px"><a href="${input.url}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px">Reset password</a></p>`,
+      `<p style="margin:0 0 8px">Or paste this link into your browser:</p>`,
+      `<p style="margin:0 0 16px"><a href="${input.url}">${input.url}</a></p>`,
+      `<p style="margin:0;color:#6b7280">If you didn't request this, you can safely ignore this email — your password stays as it is.</p>`,
+    ].join(""),
   });
 }
 

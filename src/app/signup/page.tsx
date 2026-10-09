@@ -16,6 +16,7 @@ export default async function SignupPage() {
       social={{ google: isProviderConfigured("google") }}
       magicLink={{ enabled: isMagicLinkEnabled(), formIssuedAt }}
       formIssuedAt={formIssuedAt}
+      turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
     />
   );
 }

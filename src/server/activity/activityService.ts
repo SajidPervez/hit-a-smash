@@ -487,6 +487,54 @@ export async function recomputeMatchMilestones(
 }
 
 // ---------------------------------------------------------------------------
+// Skill-change events
+// ---------------------------------------------------------------------------
+
+export type SkillChangeSource = "ADMIN_ADJUSTMENT" | "SELF_ADJUSTMENT" | "RATING_RECALCULATION";
+
+/**
+ * Records that a player's effective club skill changed. Called after the
+ * skill change has been saved — callers guard on "the value actually
+ * changed", so same-value retries never reach this upsert. Rating-driven
+ * recalculations never name an actor: who rated whom is private (a member
+ * only sees their own rating and the aggregate), so the card attributes the
+ * change to member ratings as a whole. Admin/self adjustments name the actor
+ * — club roles are visible to every member.
+ */
+export async function upsertSkillChangedActivity(
+  db: {
+    activityEvent: Prisma.ActivityEventDelegate;
+  },
+  input: {
+    clubId: string;
+    membershipId: string;
+    memberName: string;
+    previousSkill: number | null;
+    newSkill: number;
+    source: SkillChangeSource;
+    /** Actor's display name when the source is an explicit adjustment. */
+    actorName: string | null;
+  },
+): Promise<void> {
+  await upsertEvent(db, {
+    // Unique per mutation (the "changed" guard upstream makes retries with
+    // identical values no-ops), with a timestamp so a later genuine change
+    // between the same two levels still records.
+    dedupeKey: `skill-change:${input.membershipId}:${input.previousSkill}:${input.newSkill}:${input.source}:${Date.now()}`,
+    clubId: input.clubId,
+    type: ActivityType.SKILL_CHANGED,
+    membershipId: input.membershipId,
+    metadata: {
+      memberName: input.memberName,
+      previousSkill: input.previousSkill,
+      newSkill: input.newSkill,
+      source: input.source,
+      ...(input.actorName ? { actorName: input.actorName } : {}),
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Tournament events
 // ---------------------------------------------------------------------------
 
@@ -642,6 +690,7 @@ export type ActivitySummary = {
   matchResults: number;
   tournamentUpdates: number;
   milestones: number;
+  skillChanges: number;
   hasFreshActivity: boolean;
 };
 
@@ -703,6 +752,7 @@ export async function getClubActivitySummary(
       ActivityType.PLAYER_MILESTONE,
       ActivityType.PARTNERSHIP_MILESTONE,
     ]),
+    skillChanges: count([ActivityType.SKILL_CHANGED]),
     hasFreshActivity: freshEvents.length > 0,
   };
 }

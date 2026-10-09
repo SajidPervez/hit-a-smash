@@ -69,6 +69,8 @@ export async function listClubsForUser(userId: string) {
     role: m.role,
     status: m.status,
     skillLevel: m.skillLevel,
+    selfSkillLevel: m.selfSkillLevel,
+    skillOverride: m.skillOverride,
   }));
 }
 

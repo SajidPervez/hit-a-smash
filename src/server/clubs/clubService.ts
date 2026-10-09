@@ -147,7 +147,18 @@ export async function deleteClub(input: {
 export async function getClubDetail(clubId: string) {
   const club = await prisma.club.findUnique({
     where: { id: clubId },
-    include: { memberships: { include: { user: true } } },
+    include: {
+      memberships: {
+        include: {
+          user: true,
+          skillRatingsReceived: { select: { value: true } },
+          skillRatingsGiven: {
+            select: { membershipId: true, value: true },
+          },
+        },
+      },
+      courts: { orderBy: { createdAt: "asc" } },
+    },
   });
   if (!club) return null;
 
@@ -155,15 +166,59 @@ export async function getClubDetail(clubId: string) {
     id: club.id,
     name: club.name,
     inviteCode: club.inviteCode,
-    memberships: club.memberships.map((m) => ({
-      id: m.id,
-      userId: m.userId,
-      name: m.user.name,
-      role: m.role,
-      status: m.status,
-      skillLevel: m.skillLevel,
-      // Drives the admin setup checklist's visibility on the dashboard.
-      setupChecklistDismissedAt: m.setupChecklistDismissedAt,
-    })),
+    memberships: club.memberships.map((m) => {
+      // Every ranking the member has: their own self-assessment plus each
+      // peer rating. skillLevel is the whole-number average of these.
+      const rankingValues = [
+        m.selfSkillLevel,
+        ...m.skillRatingsReceived.map((rating) => rating.value),
+      ].filter((value): value is number => typeof value === "number");
+      const ratingCount = rankingValues.length;
+      const skillAverage =
+        ratingCount > 0
+          ? rankingValues.reduce((total, value) => total + value, 0) /
+            ratingCount
+          : null;
+      // Peer ratings only (the self-assessment is shown separately) —
+      // a display-only aggregate; the stored club skill calculation is
+      // unchanged.
+      const peerValues = m.skillRatingsReceived.map((rating) => rating.value);
+      return {
+        id: m.id,
+        userId: m.userId,
+        name: m.user.name,
+        role: m.role,
+        status: m.status,
+        // Effective club skill: the admin override when set, otherwise the
+        // calculated average (self-assessment + member ratings, rounded).
+        skillLevel: m.skillLevel,
+        selfSkillLevel: m.selfSkillLevel,
+        skillOverride: m.skillOverride ?? null,
+        // The average-without-override, for context in the skill dialog.
+        calculatedSkill:
+          rankingValues.length > 0
+            ? Math.round(
+                rankingValues.reduce((total, value) => total + value, 0) /
+                  rankingValues.length,
+              )
+            : null,
+        skillAverage,
+        skillRatingCount: ratingCount,
+        peerRatingAverage:
+          peerValues.length > 0
+            ? peerValues.reduce((total, value) => total + value, 0) /
+              peerValues.length
+            : null,
+        peerRatingCount: peerValues.length,
+        // Peer ratings this member gave others (membershipId → value).
+        ratingsGiven: m.skillRatingsGiven.map((r) => ({
+          membershipId: r.membershipId,
+          value: r.value,
+        })),
+        // Drives the admin setup checklist's visibility on the dashboard.
+        setupChecklistDismissedAt: m.setupChecklistDismissedAt,
+      };
+    }),
+    courts: club.courts,
   };
 }

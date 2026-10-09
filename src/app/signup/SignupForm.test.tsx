@@ -42,7 +42,7 @@ describe("SignupForm", () => {
 
     await user.type(screen.getByLabelText(/name/i), "Ana");
     await user.type(screen.getByLabelText(/email/i), "ana@example.com");
-    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.type(screen.getByLabelText("Password"), "password123");
     await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
@@ -88,7 +88,7 @@ describe("SignupForm", () => {
 
     await user.type(screen.getByLabelText(/name/i), "Ana");
     await user.type(screen.getByLabelText(/email/i), "ana@example.com");
-    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.type(screen.getByLabelText("Password"), "password123");
     await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     expect(await screen.findByText(/email already in use/i)).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe("SignupForm", () => {
 
     await user.type(screen.getByLabelText(/name/i), "Ana");
     await user.type(screen.getByLabelText(/email/i), "ana@example.com");
-    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.type(screen.getByLabelText("Password"), "password123");
     await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/clubs/join"));
@@ -135,7 +135,7 @@ describe("SignupForm", () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/name/i), "Ana");
     await user.type(screen.getByLabelText(/email/i), "ana@example.com");
-    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.type(screen.getByLabelText("Password"), "password123");
     await user.click(screen.getByRole("button", { name: /sign up/i }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
@@ -183,5 +183,70 @@ describe("SignupForm", () => {
     expect(
       screen.queryByRole("list", { name: /password requirements/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("switches to passwordless signup keeping the entered email and name", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ sent: true }),
+    });
+
+    render(
+      <SignupForm
+        formIssuedAt={FORM_ISSUED_AT}
+        magicLink={{ enabled: true, formIssuedAt: FORM_ISSUED_AT }}
+      />,
+    );
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/name/i), "Ana");
+    await user.type(screen.getByLabelText(/email/i), "ana@example.com");
+    await user.click(
+      screen.getByRole("button", { name: /email me a sign-in link instead/i }),
+    );
+
+    // The name and password fields are gone in passwordless mode; the email
+    // survives the switch.
+    expect(screen.queryByLabelText(/name/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toHaveValue("ana@example.com");
+
+    await user.click(
+      screen.getByRole("button", { name: "Email me a sign-in link" }),
+    );
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const call = (fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      (c) => String(c[0]).includes("/api/auth/magic-link/request"),
+    );
+    const body = JSON.parse(call![1].body);
+    expect(body).toMatchObject({ email: "ana@example.com", website: "" });
+    expect(Number.isFinite(body.formIssuedAt)).toBe(true);
+
+    expect(await screen.findByText(/check your inbox/i)).toBeInTheDocument();
+    expect(screen.getByText(/ana@example\.com/)).toBeInTheDocument();
+  });
+
+  it("hides the passwordless toggle when magic links aren't enabled", () => {
+    render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
+
+    expect(
+      screen.queryByRole("button", { name: /email me a sign-in link/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders the Turnstile container only when a site key is provided", () => {
+    const { unmount } = render(<SignupForm formIssuedAt={FORM_ISSUED_AT} />);
+    expect(
+      document.querySelector('[aria-label="Spam protection"]'),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <SignupForm formIssuedAt={FORM_ISSUED_AT} turnstileSiteKey="site-key" />,
+    );
+    expect(
+      document.querySelector('[aria-label="Spam protection"]'),
+    ).toBeInTheDocument();
   });
 });

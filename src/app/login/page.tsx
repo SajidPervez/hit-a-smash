@@ -13,6 +13,7 @@ export default async function LoginPage() {
     <LoginForm
       social={{ google: isProviderConfigured("google") }}
       magicLink={{ enabled: isMagicLinkEnabled(), formIssuedAt: newFormIssuedAt() }}
+      turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
     />
   );
 }

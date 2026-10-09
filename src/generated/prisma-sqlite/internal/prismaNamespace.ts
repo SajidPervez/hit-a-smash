@@ -401,14 +401,17 @@ export const ModelName = {
   Session: 'Session',
   AuthAttemptWindow: 'AuthAttemptWindow',
   MagicLinkToken: 'MagicLinkToken',
+  PasswordResetToken: 'PasswordResetToken',
   Club: 'Club',
   Membership: 'Membership',
+  SkillRating: 'SkillRating',
   Tournament: 'Tournament',
   Enrollment: 'Enrollment',
   Entrant: 'Entrant',
   EntrantMember: 'EntrantMember',
   Match: 'Match',
   Game: 'Game',
+  Court: 'Court',
   MatchPoint: 'MatchPoint',
   ActivityEvent: 'ActivityEvent',
   ActivityFeedState: 'ActivityFeedState',
@@ -429,7 +432,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "authAttemptWindow" | "magicLinkToken" | "club" | "membership" | "tournament" | "enrollment" | "entrant" | "entrantMember" | "match" | "game" | "matchPoint" | "activityEvent" | "activityFeedState" | "activityReaction" | "feedback"
+    modelProps: "user" | "session" | "authAttemptWindow" | "magicLinkToken" | "passwordResetToken" | "club" | "membership" | "skillRating" | "tournament" | "enrollment" | "entrant" | "entrantMember" | "match" | "game" | "court" | "matchPoint" | "activityEvent" | "activityFeedState" | "activityReaction" | "feedback"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -729,6 +732,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PasswordResetToken: {
+      payload: Prisma.$PasswordResetTokenPayload<ExtArgs>
+      fields: Prisma.PasswordResetTokenFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PasswordResetTokenFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PasswordResetTokenFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+        }
+        findFirst: {
+          args: Prisma.PasswordResetTokenFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PasswordResetTokenFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+        }
+        findMany: {
+          args: Prisma.PasswordResetTokenFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>[]
+        }
+        create: {
+          args: Prisma.PasswordResetTokenCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+        }
+        createMany: {
+          args: Prisma.PasswordResetTokenCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PasswordResetTokenCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>[]
+        }
+        delete: {
+          args: Prisma.PasswordResetTokenDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+        }
+        update: {
+          args: Prisma.PasswordResetTokenUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+        }
+        deleteMany: {
+          args: Prisma.PasswordResetTokenDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PasswordResetTokenUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PasswordResetTokenUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>[]
+        }
+        upsert: {
+          args: Prisma.PasswordResetTokenUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+        }
+        aggregate: {
+          args: Prisma.PasswordResetTokenAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePasswordResetToken>
+        }
+        groupBy: {
+          args: Prisma.PasswordResetTokenGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PasswordResetTokenGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PasswordResetTokenCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PasswordResetTokenCountAggregateOutputType> | number
+        }
+      }
+    }
     Club: {
       payload: Prisma.$ClubPayload<ExtArgs>
       fields: Prisma.ClubFieldRefs
@@ -874,6 +951,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.MembershipCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.MembershipCountAggregateOutputType> | number
+        }
+      }
+    }
+    SkillRating: {
+      payload: Prisma.$SkillRatingPayload<ExtArgs>
+      fields: Prisma.SkillRatingFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SkillRatingFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SkillRatingFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>
+        }
+        findFirst: {
+          args: Prisma.SkillRatingFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SkillRatingFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>
+        }
+        findMany: {
+          args: Prisma.SkillRatingFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>[]
+        }
+        create: {
+          args: Prisma.SkillRatingCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>
+        }
+        createMany: {
+          args: Prisma.SkillRatingCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SkillRatingCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>[]
+        }
+        delete: {
+          args: Prisma.SkillRatingDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>
+        }
+        update: {
+          args: Prisma.SkillRatingUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>
+        }
+        deleteMany: {
+          args: Prisma.SkillRatingDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SkillRatingUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SkillRatingUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>[]
+        }
+        upsert: {
+          args: Prisma.SkillRatingUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SkillRatingPayload>
+        }
+        aggregate: {
+          args: Prisma.SkillRatingAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSkillRating>
+        }
+        groupBy: {
+          args: Prisma.SkillRatingGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SkillRatingGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SkillRatingCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SkillRatingCountAggregateOutputType> | number
         }
       }
     }
@@ -1318,6 +1469,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.GameCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.GameCountAggregateOutputType> | number
+        }
+      }
+    }
+    Court: {
+      payload: Prisma.$CourtPayload<ExtArgs>
+      fields: Prisma.CourtFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CourtFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CourtFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>
+        }
+        findFirst: {
+          args: Prisma.CourtFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CourtFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>
+        }
+        findMany: {
+          args: Prisma.CourtFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>[]
+        }
+        create: {
+          args: Prisma.CourtCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>
+        }
+        createMany: {
+          args: Prisma.CourtCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CourtCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>[]
+        }
+        delete: {
+          args: Prisma.CourtDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>
+        }
+        update: {
+          args: Prisma.CourtUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>
+        }
+        deleteMany: {
+          args: Prisma.CourtDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CourtUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CourtUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>[]
+        }
+        upsert: {
+          args: Prisma.CourtUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CourtPayload>
+        }
+        aggregate: {
+          args: Prisma.CourtAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCourt>
+        }
+        groupBy: {
+          args: Prisma.CourtGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CourtGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CourtCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CourtCountAggregateOutputType> | number
         }
       }
     }
@@ -1775,6 +2000,18 @@ export const MagicLinkTokenScalarFieldEnum = {
 export type MagicLinkTokenScalarFieldEnum = (typeof MagicLinkTokenScalarFieldEnum)[keyof typeof MagicLinkTokenScalarFieldEnum]
 
 
+export const PasswordResetTokenScalarFieldEnum = {
+  id: 'id',
+  tokenHash: 'tokenHash',
+  email: 'email',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PasswordResetTokenScalarFieldEnum = (typeof PasswordResetTokenScalarFieldEnum)[keyof typeof PasswordResetTokenScalarFieldEnum]
+
+
 export const ClubScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -1793,11 +2030,25 @@ export const MembershipScalarFieldEnum = {
   role: 'role',
   status: 'status',
   skillLevel: 'skillLevel',
+  selfSkillLevel: 'selfSkillLevel',
+  skillOverride: 'skillOverride',
   setupChecklistDismissedAt: 'setupChecklistDismissedAt',
   createdAt: 'createdAt'
 } as const
 
 export type MembershipScalarFieldEnum = (typeof MembershipScalarFieldEnum)[keyof typeof MembershipScalarFieldEnum]
+
+
+export const SkillRatingScalarFieldEnum = {
+  id: 'id',
+  membershipId: 'membershipId',
+  ratedByMembershipId: 'ratedByMembershipId',
+  value: 'value',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SkillRatingScalarFieldEnum = (typeof SkillRatingScalarFieldEnum)[keyof typeof SkillRatingScalarFieldEnum]
 
 
 export const TournamentScalarFieldEnum = {
@@ -1810,6 +2061,7 @@ export const TournamentScalarFieldEnum = {
   structure: 'structure',
   knockoutCutoff: 'knockoutCutoff',
   bestOf3: 'bestOf3',
+  startsAt: 'startsAt',
   createdAt: 'createdAt'
 } as const
 
@@ -1855,6 +2107,7 @@ export const MatchScalarFieldEnum = {
   winnerId: 'winnerId',
   scoreA: 'scoreA',
   scoreB: 'scoreB',
+  courtId: 'courtId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   resultRecordedAt: 'resultRecordedAt'
@@ -1873,6 +2126,16 @@ export const GameScalarFieldEnum = {
 } as const
 
 export type GameScalarFieldEnum = (typeof GameScalarFieldEnum)[keyof typeof GameScalarFieldEnum]
+
+
+export const CourtScalarFieldEnum = {
+  id: 'id',
+  clubId: 'clubId',
+  label: 'label',
+  createdAt: 'createdAt'
+} as const
+
+export type CourtScalarFieldEnum = (typeof CourtScalarFieldEnum)[keyof typeof CourtScalarFieldEnum]
 
 
 export const MatchPointScalarFieldEnum = {
@@ -2191,14 +2454,17 @@ export type GlobalOmitConfig = {
   session?: Prisma.SessionOmit
   authAttemptWindow?: Prisma.AuthAttemptWindowOmit
   magicLinkToken?: Prisma.MagicLinkTokenOmit
+  passwordResetToken?: Prisma.PasswordResetTokenOmit
   club?: Prisma.ClubOmit
   membership?: Prisma.MembershipOmit
+  skillRating?: Prisma.SkillRatingOmit
   tournament?: Prisma.TournamentOmit
   enrollment?: Prisma.EnrollmentOmit
   entrant?: Prisma.EntrantOmit
   entrantMember?: Prisma.EntrantMemberOmit
   match?: Prisma.MatchOmit
   game?: Prisma.GameOmit
+  court?: Prisma.CourtOmit
   matchPoint?: Prisma.MatchPointOmit
   activityEvent?: Prisma.ActivityEventOmit
   activityFeedState?: Prisma.ActivityFeedStateOmit

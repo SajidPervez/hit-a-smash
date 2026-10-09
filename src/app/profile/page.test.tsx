@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ProfilePage from "./page";
 
@@ -24,6 +24,19 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
 
+const activeMembership = {
+  id: "club-1",
+  name: "Smashville",
+  membershipId: "membership-1",
+  role: "MEMBER",
+  status: "ACTIVE",
+  // Effective club skill — what tournaments seed on.
+  skillLevel: 4,
+  // The player's own baseline — what the self-assessment control edits.
+  selfSkillLevel: 2,
+  skillOverride: null,
+};
+
 describe("ProfilePage", () => {
   beforeEach(() => {
     mocks.getCurrentUserFromCookies.mockResolvedValue({
@@ -32,44 +45,41 @@ describe("ProfilePage", () => {
       email: "ana@example.com",
       activeClubId: "club-1",
     });
-    mocks.listClubsForUser.mockResolvedValue([
-      {
-        id: "club-1",
-        name: "Smashville",
-        membershipId: "membership-1",
-        role: "MEMBER",
-        status: "ACTIVE",
-        skillLevel: 3,
-      },
-    ]);
+    mocks.listClubsForUser.mockResolvedValue([activeMembership]);
     mocks.getClubLeaderboard.mockResolvedValue([]);
     mocks.refresh.mockClear();
     vi.stubGlobal("fetch", vi.fn());
   });
 
-  it("renders the self-service skill editor for an active membership", async () => {
+  it("renders the self-assessment editor and the read-only club skill", async () => {
     render(await ProfilePage());
     const user = userEvent.setup();
 
     expect(
-      screen.getByText("Update skill level"),
+      screen.getByText("Update your self-assessment"),
     ).toBeInTheDocument();
+    // The effective club skill is displayed separately, read-only.
+    const clubSkillValue = screen.getByText("4 — Advanced");
+    expect(clubSkillValue.closest("p")).toHaveTextContent(/club skill:/i);
 
-    await user.click(screen.getByText("Update skill level"));
-    expect(screen.getByLabelText(/skill level/i)).toHaveTextContent("3");
+    await user.click(screen.getByText("Update your self-assessment"));
+    // Initialized from the saved self-assessment, not the effective skill.
+    expect(screen.getByLabelText(/your self-assessment/i)).toHaveTextContent(
+      "2",
+    );
   });
 
-  it("saves the player's own skill level", async () => {
+  it("saves the self-assessment through the skill-level endpoint", async () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
-      json: async () => ({ membership: { skillLevel: 5 } }),
+      json: async () => ({ membership: { skillLevel: 3 } }),
     });
     render(await ProfilePage());
     const user = userEvent.setup();
 
-    await user.click(screen.getByText("Update skill level"));
-    await user.click(screen.getByLabelText(/skill level/i));
-    await user.click(await screen.findByRole("option", { name: "5" }));
+    await user.click(screen.getByText("Update your self-assessment"));
+    await user.click(screen.getByLabelText(/your self-assessment/i));
+    await user.click(await screen.findByRole("option", { name: "3" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(fetch).toHaveBeenCalledWith(
@@ -77,6 +87,24 @@ describe("ProfilePage", () => {
       expect.objectContaining({ method: "PATCH" }),
     );
     expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it("marks an active admin override without letting the player clear it", async () => {
+    mocks.listClubsForUser.mockResolvedValue([
+      { ...activeMembership, skillOverride: 5, skillLevel: 5 },
+    ]);
+    render(await ProfilePage());
+
+    const membershipItem = screen
+      .getByText("Smashville")
+      .closest("li")!;
+    expect(
+      within(membershipItem).getByText("Admin override"),
+    ).toBeInTheDocument();
+    // No override-clearing control exists on the profile — that's admin-only.
+    expect(
+      within(membershipItem).queryByRole("button", { name: /clear override/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not offer editing for a pending membership", async () => {
@@ -88,12 +116,16 @@ describe("ProfilePage", () => {
         role: "MEMBER",
         status: "PENDING",
         skillLevel: null,
+        selfSkillLevel: null,
+        skillOverride: null,
       },
     ]);
 
     render(await ProfilePage());
 
-    expect(screen.queryByText("Update skill level")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Update your self-assessment"),
+    ).not.toBeInTheDocument();
   });
 
   it("opens a profile editor prefilled with the current name and email", async () => {

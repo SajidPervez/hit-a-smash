@@ -28,6 +28,7 @@ export default function ActivityHomeSummary({
               {summary.matchResults > 0 && <span>🏸 {summary.matchResults} match result{summary.matchResults === 1 ? "" : "s"}</span>}
               {summary.tournamentUpdates > 0 && <span>🏆 {summary.tournamentUpdates} tournament update{summary.tournamentUpdates === 1 ? "" : "s"}</span>}
               {summary.milestones > 0 && <span>🤝 {summary.milestones} milestone{summary.milestones === 1 ? "" : "s"}</span>}
+              {summary.skillChanges > 0 && <span>🎯 {summary.skillChanges} skill update{summary.skillChanges === 1 ? "" : "s"}</span>}
             </div>
           </div>
         ) : (

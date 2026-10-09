@@ -6,10 +6,16 @@ beforeEach(async () => {
   await prisma.feedback.deleteMany();
   await prisma.authAttemptWindow.deleteMany();
   await prisma.magicLinkToken.deleteMany();
+  await prisma.passwordResetToken.deleteMany();
   await prisma.session.deleteMany();
+  await prisma.activityReaction.deleteMany();
+  await prisma.activityFeedState.deleteMany();
+  await prisma.activityEvent.deleteMany();
+  await prisma.skillRating.deleteMany();
   await prisma.matchPoint.deleteMany();
   await prisma.game.deleteMany();
   await prisma.match.deleteMany();
+  await prisma.court.deleteMany();
   await prisma.entrantMember.deleteMany();
   await prisma.entrant.deleteMany();
   await prisma.enrollment.deleteMany();

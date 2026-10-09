@@ -4,6 +4,7 @@ import { listClubsForUser } from "@/server/membership/membershipService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
 import EditSkillLevelForm from "../clubs/[clubId]/EditSkillLevelForm";
 import EditProfileForm from "./EditProfileForm";
+import { skillLevelName } from "@/lib/skillLevels";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -122,15 +123,30 @@ export default async function ProfilePage() {
                       {club.skillLevel ? ` · SKILL ${club.skillLevel}` : ""}
                     </Badge>
                   </div>
+                  <p className="text-sm text-muted-foreground">
+                    Club skill:{" "}
+                    <span className="font-medium text-foreground">
+                      {club.skillLevel === null
+                        ? "not set"
+                        : `${club.skillLevel} — ${skillLevelName(club.skillLevel)}`}
+                    </span>
+                    {club.skillOverride != null && (
+                      <span className="ml-2 rounded-md bg-gold/10 px-1.5 py-0.5 text-xs font-medium text-gold">
+                        Admin override
+                      </span>
+                    )}
+                  </p>
                   {club.status === "ACTIVE" && (
                     <Collapsible>
                       <CollapsibleTrigger className="w-fit font-mono text-xs text-muted-foreground hover:text-foreground">
-                        Update skill level
+                        Update your self-assessment
                       </CollapsibleTrigger>
                       <CollapsibleContent className="pt-2">
                         <EditSkillLevelForm
                           membershipId={club.membershipId}
-                          currentSkillLevel={club.skillLevel ?? 3}
+                          currentSkillLevel={club.selfSkillLevel ?? club.skillLevel ?? 3}
+                          label="Your self-assessment"
+                          helperText="Your own view of your play level. Club skill combines this with member ratings — changes never replace an admin override."
                         />
                       </CollapsibleContent>
                     </Collapsible>

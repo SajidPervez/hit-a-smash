@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkBotGuard } from "@/server/auth/botGuard";
+import { verifyTurnstileToken } from "@/server/auth/turnstile";
 import {
   consumeAuthAttempt,
   getRequestIp,
@@ -21,12 +22,16 @@ const requestSchema = z.object({
   website: z.string().nullish(),
   formIssuedAt: z.number().nullish(),
   next: z.string().nullish(),
+  // Cloudflare Turnstile token; verified server-side whenever the secret key
+  // is configured, replacing the bot-guard fallback.
+  turnstileToken: z.string().nullish(),
 });
 
 /**
- * Requests a magic-link sign-in email. Bot-guarded (hidden captcha) and rate
- * limited like the password routes — this endpoint triggers outgoing email,
- * which is exactly what a bot would abuse it for.
+ * Requests a magic-link sign-in email. Bot-protected (Turnstile in Managed
+ * mode, or the hidden captcha in development) and rate limited like the
+ * password routes — this endpoint triggers outgoing email, which is exactly
+ * what a bot would abuse it for.
  */
 export async function POST(request: Request) {
   const parsed = requestSchema.safeParse(await request.json());
@@ -37,19 +42,32 @@ export async function POST(request: Request) {
     );
   }
 
-  const guard = checkBotGuard(parsed.data);
-  if (!guard.ok) {
-    // Deliberately vague: revealing which hidden check tripped would help
-    // bot authors iterate. A human who hit a false positive can just retry.
+  const ip = getRequestIp(request);
+  const turnstile = await verifyTurnstileToken(parsed.data.turnstileToken, ip);
+  if (turnstile.configured && !turnstile.ok) {
     return NextResponse.json(
-      { error: "Could not send the sign-in link. Please try again." },
+      {
+        error: "Verification failed. Please try again.",
+        verificationFailed: true,
+      },
       { status: 400 },
     );
+  }
+  if (!turnstile.configured) {
+    const guard = checkBotGuard(parsed.data);
+    if (!guard.ok) {
+      // Deliberately vague: revealing which hidden check tripped would help
+      // bot authors iterate. A human who hit a false positive can just retry.
+      return NextResponse.json(
+        { error: "Could not send the sign-in link. Please try again." },
+        { status: 400 },
+      );
+    }
   }
 
   const limit = await consumeAuthAttempt({
     routeKey: "auth:magic-link",
-    ip: getRequestIp(request),
+    ip,
     email: parsed.data.email,
   });
   if (!limit.allowed) {

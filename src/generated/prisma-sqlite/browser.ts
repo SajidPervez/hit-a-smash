@@ -38,6 +38,11 @@ export type AuthAttemptWindow = Prisma.AuthAttemptWindowModel
  */
 export type MagicLinkToken = Prisma.MagicLinkTokenModel
 /**
+ * Model PasswordResetToken
+ * 
+ */
+export type PasswordResetToken = Prisma.PasswordResetTokenModel
+/**
  * Model Club
  * 
  */
@@ -47,6 +52,11 @@ export type Club = Prisma.ClubModel
  * 
  */
 export type Membership = Prisma.MembershipModel
+/**
+ * Model SkillRating
+ * 
+ */
+export type SkillRating = Prisma.SkillRatingModel
 /**
  * Model Tournament
  * 
@@ -77,6 +87,11 @@ export type Match = Prisma.MatchModel
  * 
  */
 export type Game = Prisma.GameModel
+/**
+ * Model Court
+ * 
+ */
+export type Court = Prisma.CourtModel
 /**
  * Model MatchPoint
  * 

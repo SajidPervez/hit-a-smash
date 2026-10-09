@@ -20,7 +20,22 @@ _Avoid_: Member (when onboarding status specifically matters — say "active mem
 A member taken out of the club, either by an admin or by leaving voluntarily — same soft-removal mechanism either way. Their Membership row (and any tournament/match history pointing to it) stays intact for historical accuracy; they just lose active standing and disappear from the roster for new tournaments. Only non-admin members can be removed or can leave — admins can't be removed and can't leave, by anyone, including themselves. There's no demotion in this version, so exiting an admin from a club (by force or by choice) would be demotion by another name.
 
 **Skill level**:
-A member's self-assessed ability (1-5), set once during onboarding and editable afterward by the member themselves or by any admin. Changing it only affects future tournaments — each Entrant snapshots the skill level it was created with, so a change never retroactively alters a tournament that's already been seeded.
+A member's ability (1-5), named Beginner through Competitive. Three inputs feed it: the member's **self-assessment** (their own baseline, editable by them on the Profile page), **member ratings** from other active members, and an optional **admin override**. The displayed (and pairing-relevant) club skill is the **effective** level: the admin override when one is set, otherwise the calculated level — the average of the self-assessment and every member rating, rounded to a whole number. Changing any input only affects future tournaments — each Entrant snapshots the skill level it was created with, so a change never retroactively alters a tournament that's already been seeded (the Manage skill dialog says so when the player is enrolled in a tournament whose draw already exists).
+
+**Admin override**:
+An explicit club-skill value set by an admin through **Manage skill**. It wins over the calculated level; clearing it returns the member to the calculated value. Players can't set or clear an override — not through the UI and not through direct API calls (the player-facing skill-level endpoint writes only the caller's own self-assessment). A self-assessment change never replaces an active override; it stays saved underneath and takes effect again once the override is cleared.
+
+**Member rating**:
+One active member's 1-5 assessment of another active member of the same club, submitted through **Manage skill**. Anyone who has completed onboarding can rate anyone other than themselves; submitting replaces the rater's previous rating rather than stacking. One rater contributes exactly one rating per member. Ratings are private: only the aggregate (average + count) is shown, never who rated what.
+
+**Manage skill**:
+The single skill-management entry point on a member row. Opens a dialog (bottom sheet on mobile) with up to two independent sections — **Club skill** (an admin sets the override or clears it; the player themselves edits nothing here — their baseline lives on the Profile page) and **Your rating** (the viewer's own assessment, for anyone other than the player). Each section has its own save action; the row refreshes in place after a save.
+
+**Self-assessment**:
+The player's own 1-5 view of their play level, edited on the Profile page under "Your self-assessment". It is one input to the calculated club skill — the profile displays the effective club skill read-only alongside it.
+
+**Skill-change activity**:
+Whenever an admin adjustment or a rating submission moves a member's effective club skill, a SKILL_CHANGED activity event records club, player, previous/new levels, source, actor (explicit adjustments only — rating-driven changes never name a rater), and timestamp. Same-value retries and unchanged averages record nothing.
 
 **Onboarding tour**:
 The one-time spotlight walkthrough of the club dashboard shown the first time a member opens a club after completing onboarding. It anchors to real page elements — the invite code (admins), the tournaments card, and the members card — with role-appropriate copy. Finished or skipped once per *person* (stored on the User, not per membership), so a second club never replays it.
@@ -39,6 +54,12 @@ An admin can delete a club. If the club has never had a tournament created in it
 
 **Invite code**:
 The code a club's admins share so new members can join. Regenerable by any admin — regenerating immediately invalidates the old code for new joins, but has no effect on people who already joined with it.
+
+**Court**:
+A physical court a club admin adds to the club (e.g. "Court 1"). While a tournament is active, an admin can assign courts to its undecided matches; a court can host at most one undecided match at a time across the whole club — assigning it elsewhere is rejected until the first match is decided (which frees the court). Removing a court clears any match assignments pointing at it.
+
+**Tournament start date**:
+An optional date an admin sets on a tournament while it's still changeable (ENROLLING, ACTIVE, or PAUSED). Saving a new or changed date emails every active member of the club with the date and a link to the tournament; re-saving the identical date sends nothing. Clearing the date also emails no one.
 
 **Bye**:
 Knockout-bracket-only: an entrant automatically advancing to the next round with no match played, because the round had an odd number of entrants. Decided at the moment the round is generated, not something anyone records a result for.

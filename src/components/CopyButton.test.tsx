@@ -64,4 +64,17 @@ describe("CopyButton", () => {
     );
     expect(writeText).toHaveBeenCalledWith("5M752D");
   });
+
+  it("supports the Copy invite code label and accessible name", async () => {
+    writeText.mockResolvedValue(undefined);
+    render(<CopyButton value="QVYPHK" label="Copy invite code" ariaLabel="Copy invite code" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy invite code" }));
+    await act(async () => {});
+
+    expect(writeText).toHaveBeenCalledWith("QVYPHK");
+    expect(
+      screen.getByRole("button", { name: "Copy invite code" }),
+    ).toHaveTextContent("Copied");
+  });
 });
