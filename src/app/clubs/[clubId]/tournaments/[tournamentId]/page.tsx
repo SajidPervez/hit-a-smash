@@ -29,6 +29,7 @@ import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
 import { roundLabel } from "@/lib/rounds";
 import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import LiveBadge from "@/components/LiveBadge";
 import EntrantBadge from "@/components/EntrantBadge";
@@ -255,6 +256,14 @@ export default async function TournamentPage({
             {isAdmin &&
               (tournament.status === "ACTIVE" || tournament.status === "ENROLLING") && (
                 <div className="flex flex-wrap items-center gap-2">
+                  {tournament.status === "ENROLLING" && (
+                    <Link
+                      href={`/clubs/${clubId}/tournaments/${tournament.id}/edit`}
+                      className={buttonVariants({ variant: "outline" })}
+                    >
+                      Edit settings
+                    </Link>
+                  )}
                   <PauseTournamentButton tournamentId={tournament.id} />
                   <CancelTournamentButton
                     tournamentId={tournament.id}

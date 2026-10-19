@@ -191,35 +191,28 @@ export function getDefaultTournamentTitle(date = new Date()): string {
 }
 
 /**
- * Creates an ENROLLING tournament shell — no entrants or matches yet.
- * Active members self-enroll (or an admin enrolls them) afterward, and an
- * admin finalizes when ready via finalizeTournament.
+ * Validates tournament settings against the club's current active-member
+ * count. Shared by createTournament and updateTournamentSettings so both
+ * enforce the same cutoff rules.
  */
-export async function createTournament(input: {
+async function validateTournamentSettings(input: {
   clubId: string;
-  requestedByUserId: string;
-  title?: string;
   format: TournamentFormat;
-  teamSize?: number;
+  teamSize?: number | null;
   structure?: TournamentStructure;
-  knockoutCutoff?: number;
+  knockoutCutoff?: number | null;
   bestOf3?: boolean;
 }) {
-  await requireAdminMembership(input.clubId, input.requestedByUserId);
-
   const structure = input.structure ?? TournamentStructure.SINGLE_ELIMINATION;
+  const knockoutCutoff = input.knockoutCutoff ?? undefined;
   if (structure === TournamentStructure.GROUP_KNOCKOUT) {
-    if (
-      !input.knockoutCutoff ||
-      input.knockoutCutoff < 2 ||
-      !isPowerOfTwo(input.knockoutCutoff)
-    ) {
+    if (!knockoutCutoff || knockoutCutoff < 2 || !isPowerOfTwo(knockoutCutoff)) {
       throw new InvalidKnockoutCutoffError(
         "knockoutCutoff is required for GROUP_KNOCKOUT and must be a power of 2, at least 2",
       );
     }
   } else {
-    if (input.knockoutCutoff !== undefined) {
+    if (knockoutCutoff !== undefined) {
       throw new InvalidKnockoutCutoffError(
         "knockoutCutoff is only valid for GROUP_KNOCKOUT tournaments",
       );
@@ -239,18 +232,39 @@ export async function createTournament(input: {
   }
 
   if (structure === TournamentStructure.GROUP_KNOCKOUT) {
-    const cutoff = input.knockoutCutoff!;
     const maxEntrants = getMaximumEntrants(
       activeCount,
       input.format,
       input.teamSize,
     );
-    if (cutoff > maxEntrants) {
+    if (knockoutCutoff! > maxEntrants) {
       throw new InvalidKnockoutCutoffError(
-        `A knockout cutoff of ${cutoff} requires at least ${getRequiredMembersForCutoff(cutoff, input.format, input.teamSize)} active members for ${input.format.toLowerCase()}, but this club has ${activeCount}. Choose a smaller cutoff.`,
+        `A knockout cutoff of ${knockoutCutoff} requires at least ${getRequiredMembersForCutoff(knockoutCutoff!, input.format, input.teamSize)} active members for ${input.format.toLowerCase()}, but this club has ${activeCount}. Choose a smaller cutoff.`,
       );
     }
   }
+
+  return { structure, knockoutCutoff: knockoutCutoff ?? null };
+}
+
+/**
+ * Creates an ENROLLING tournament shell — no entrants or matches yet.
+ * Active members self-enroll (or an admin enrolls them) afterward, and an
+ * admin finalizes when ready via finalizeTournament.
+ */
+export async function createTournament(input: {
+  clubId: string;
+  requestedByUserId: string;
+  title?: string;
+  format: TournamentFormat;
+  teamSize?: number;
+  structure?: TournamentStructure;
+  knockoutCutoff?: number;
+  bestOf3?: boolean;
+}) {
+  await requireAdminMembership(input.clubId, input.requestedByUserId);
+
+  const { structure } = await validateTournamentSettings(input);
 
   return prisma.tournament.create({
     data: {
@@ -261,6 +275,53 @@ export async function createTournament(input: {
       status: TournamentStatus.ENROLLING,
       structure,
       knockoutCutoff: input.knockoutCutoff,
+      bestOf3:
+        structure === TournamentStructure.GROUP_KNOCKOUT &&
+        input.bestOf3 === true,
+    },
+  });
+}
+
+/**
+ * Replaces the settings of a tournament that is still ENROLLING (no entrants
+ * or matches exist yet, so nothing downstream depends on them). Admin only.
+ * Enrollments are untouched; cutoff vs. enrolled count is still re-checked
+ * at finalization.
+ */
+export async function updateTournamentSettings(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  title?: string;
+  format: TournamentFormat;
+  teamSize?: number;
+  structure?: TournamentStructure;
+  knockoutCutoff?: number;
+  bestOf3?: boolean;
+}) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+  });
+  if (!tournament) {
+    throw new TournamentNotFoundError(input.tournamentId);
+  }
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.status !== TournamentStatus.ENROLLING) {
+    throw new NotEnrollingError(input.tournamentId);
+  }
+
+  const { structure, knockoutCutoff } = await validateTournamentSettings({
+    clubId: tournament.clubId,
+    ...input,
+  });
+
+  return prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: {
+      title: input.title?.trim() || tournament.title,
+      format: input.format,
+      teamSize: input.format === TournamentFormat.TEAM ? input.teamSize : null,
+      structure,
+      knockoutCutoff,
       bestOf3:
         structure === TournamentStructure.GROUP_KNOCKOUT &&
         input.bestOf3 === true,
