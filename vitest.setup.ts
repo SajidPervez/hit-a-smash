@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { beforeEach } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { assertDisposableTestDatabase } from "@/lib/dbSafety";
+
+// Last line of defence: never wipe tables on anything but a disposable DB.
+assertDisposableTestDatabase(process.env.DATABASE_URL);
 
 beforeEach(async () => {
   await prisma.feedback.deleteMany();
