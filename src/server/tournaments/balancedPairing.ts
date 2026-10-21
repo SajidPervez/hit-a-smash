@@ -15,6 +15,8 @@ export type Pairing = {
   /** Member ids per team; locked teams come first. */
   teams: string[][];
   cost: number;
+  /** The strength-variance + gap part of `cost`; see balanceCost. */
+  balance: number;
   /** Order-independent identity of the pairing, for de-duplication. */
   key: string;
 };
@@ -82,8 +84,29 @@ export function pairingCost(
   teams: string[][],
   ctx: Pick<Context, "byId" | "history" | "config">,
 ): number {
+  return costParts(teams, ctx).total;
+}
+
+/**
+ * The part of the cost that measures how even the teams are (strength
+ * variance + the within-team gap term). Reshuffle's tolerance scales with
+ * this, not the whole cost: the repeat/uncertainty penalties can be large
+ * constants (e.g. nobody has peer ratings yet) and would otherwise make
+ * "equally balanced" far looser than it sounds.
+ */
+export function balanceCost(
+  teams: string[][],
+  ctx: Pick<Context, "byId" | "history" | "config">,
+): number {
+  return costParts(teams, ctx).balance;
+}
+
+function costParts(
+  teams: string[][],
+  ctx: Pick<Context, "byId" | "history" | "config">,
+): { total: number; balance: number } {
   const { byId, history, config } = ctx;
-  if (teams.length === 0) return 0;
+  if (teams.length === 0) return { total: 0, balance: 0 };
 
   const strengths = teams.map((team) =>
     teamStrength(
@@ -114,12 +137,14 @@ export function pairingCost(
     }
   }
 
-  return (
-    variance +
-    config.LAMBDA_GAP * (gapTotal / teams.length) +
-    config.LAMBDA_REPEAT * repeats +
-    config.LAMBDA_UNCERT * uncertain
-  );
+  const balance = variance + config.LAMBDA_GAP * (gapTotal / teams.length);
+  return {
+    balance,
+    total:
+      balance +
+      config.LAMBDA_REPEAT * repeats +
+      config.LAMBDA_UNCERT * uncertain,
+  };
 }
 
 function sortBySkill(players: PairingPlayer[]): PairingPlayer[] {
@@ -218,9 +243,11 @@ function localSearch(
   return teams;
 }
 
-function toleranceFor(bestCost: number, config: PairingConfig, multiplier = 1) {
+/** Allowed extra cost: max(TOLERANCE_MIN, TOLERANCE_REL × the best pairing's balance cost). */
+function toleranceFor(balanceScale: number, config: PairingConfig, multiplier = 1) {
   return (
-    Math.max(config.TOLERANCE_MIN, config.TOLERANCE_REL * bestCost) * multiplier
+    Math.max(config.TOLERANCE_MIN, config.TOLERANCE_REL * balanceScale) *
+    multiplier
   );
 }
 
@@ -289,10 +316,16 @@ export function findBestPairings(input: FindPairingsInput): {
   const restarts = Math.max(1, input.restarts ?? config.RESTARTS);
 
   const pool = new Map<string, Pairing>();
-  const record = (teams: string[][], cost?: number) => {
+  const record = (teams: string[][]) => {
     const key = pairingKey(teams);
     if (!pool.has(key)) {
-      pool.set(key, { teams: teams.map((t) => [...t]), cost: cost ?? pairingCost(teams, ctx), key });
+      const parts = costParts(teams, ctx);
+      pool.set(key, {
+        teams: teams.map((t) => [...t]),
+        cost: parts.total,
+        balance: parts.balance,
+        key,
+      });
     }
   };
 
@@ -305,12 +338,12 @@ export function findBestPairings(input: FindPairingsInput): {
           : shuffledStart(free, teamSize, rng);
     const start = [...lockedTeams.map((t) => [...t]), ...startFree];
     const finalTeams = localSearch(start, lockedCount, ctx, rng);
-    const finalCost = pairingCost(finalTeams, ctx);
-    record(finalTeams, finalCost);
+    const final = costParts(finalTeams, ctx);
+    record(finalTeams);
 
     // Ratings are coarse, so many neighbours are almost as good. Keep those
     // close to this restart's result so Reshuffle has real alternatives.
-    const bound = finalCost + toleranceFor(finalCost, config);
+    const bound = final.total + toleranceFor(final.balance, config);
     for (let i = lockedCount; i < finalTeams.length; i++) {
       for (let j = i + 1; j < finalTeams.length; j++) {
         for (let a = 0; a < finalTeams[i].length; a++) {
@@ -318,7 +351,7 @@ export function findBestPairings(input: FindPairingsInput): {
             const candidate = finalTeams.map((team) => [...team]);
             [candidate[i][a], candidate[j][b]] = [candidate[j][b], candidate[i][a]];
             const candidateCost = pairingCost(candidate, ctx);
-            if (candidateCost <= bound) record(candidate, candidateCost);
+            if (candidateCost <= bound) record(candidate);
           }
         }
       }
@@ -354,11 +387,11 @@ export function pickReshuffleCandidate(input: {
 }): Pairing | null {
   const config = resolvePairingConfig(input.config);
   if (input.pool.length === 0) return null;
-  const bestCost = Math.min(...input.pool.map((p) => p.cost));
+  const best = input.pool.reduce((a, b) => (b.cost < a.cost ? b : a));
   const threshold =
-    bestCost +
+    best.cost +
     toleranceFor(
-      bestCost,
+      best.balance,
       config,
       input.allowLessBalanced ? config.LESS_BALANCED_MULTIPLIER : 1,
     );

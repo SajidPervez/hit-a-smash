@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { computeSkillScores } from "./skillScore";
 import { summarizeBalance, teamStrength } from "@/lib/pairingBalance";
+import { resolvePairingConfig } from "./pairingConfig";
 import {
+  balanceCost,
   chooseReserve,
   findBestPairings,
   pairKey,
@@ -161,6 +163,41 @@ describe("reshuffle candidate selection", () => {
     expect(
       pickReshuffleCandidate({ pool, current: best.teams, shownKeys: new Set([best.key]) }),
     ).toBeNull();
+  });
+
+  it("scales tolerance with the balance cost, not the constant low-confidence penalty", () => {
+    // Nobody has peer ratings (confidence 0), so every pairing carries the
+    // same big uncertainty penalty. That must not widen "equally balanced".
+    const config = resolvePairingConfig();
+    const splits = [
+      [["p0", "p1"], ["p2", "p3"]],
+      [["p0", "p2"], ["p1", "p3"]],
+      [["p0", "p3"], ["p1", "p2"]],
+    ];
+    let tightened = 0;
+    for (const skills of [[4, 3.4, 3, 2], [4.5, 3.6, 3, 2.2], [4, 3.5, 3, 1.5], [5, 3.8, 3.2, 2.4], [3.5, 3.3, 3.1, 2.2]]) {
+      const ps = players(skills, 0);
+      const ctx = { byId: new Map(ps.map((p) => [p.id, p])), history: new Map(), config };
+      const ranked = splits
+        .map((teams) => ({ teams, cost: pairingCost(teams, ctx), balance: balanceCost(teams, ctx) }))
+        .sort((a, b) => a.cost - b.cost);
+      const best = ranked[0];
+      const oldTolerance = Math.max(0.05, 0.1 * best.cost);
+      const newTolerance = Math.max(0.05, 0.1 * best.balance);
+      const wasAdmitted = ranked.slice(1).filter((r) => r.cost - best.cost <= oldTolerance);
+      const nowAdmitted = ranked.slice(1).filter((r) => r.cost - best.cost <= newTolerance);
+      if (nowAdmitted.length < wasAdmitted.length) tightened++;
+
+      const { best: found, pool } = findBestPairings({ players: ps, teamSize: 2, seed: 1 });
+      const picked = pickReshuffleCandidate({
+        pool,
+        current: found.teams,
+        shownKeys: new Set([found.key]),
+      });
+      if (picked) expect(picked.cost - found.cost).toBeLessThanOrEqual(newTolerance + 1e-9);
+    }
+    // The old whole-cost rule really did admit worse pairings in this setup.
+    expect(tightened).toBeGreaterThan(0);
   });
 
   it("returns null when everything is locked", () => {
