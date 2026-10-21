@@ -2,15 +2,22 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, UnauthorizedError } from "@/server/auth/requestAuth";
 import {
-  previewFinalizePairing,
+  previewPairing,
   finalizeTournament,
+  OddPlayerStrategyRequiredError,
+  WaitingForEvenPlayersError,
   TournamentNotFoundError,
   NotEnrollingError,
   NotEnoughEnrolledError,
   ForbiddenError,
   KnockoutCutoffTooLargeError,
 } from "@/server/tournaments/tournamentService";
-import { InvalidTeamSizeError, InvalidGroupingError } from "@/server/tournaments/pairingEngine";
+import {
+  InvalidTeamSizeError,
+  InvalidGroupingError,
+  OddPlayerCountError,
+} from "@/server/tournaments/pairingEngine";
+import { InvalidPairingInputError } from "@/server/tournaments/balancedPairing";
 
 const finalizeSchema = z.object({
   groups: z.array(z.array(z.string())).optional(),
@@ -24,11 +31,11 @@ export async function GET(
     const user = await requireUser(request);
     const { tournamentId } = await params;
 
-    const groups = await previewFinalizePairing({
+    const preview = await previewPairing({
       tournamentId,
       requestedByUserId: user.id,
     });
-    return NextResponse.json({ groups }, { status: 200 });
+    return NextResponse.json(preview, { status: 200 });
   } catch (err) {
     return handleFinalizeError(err);
   }
@@ -74,7 +81,33 @@ function handleFinalizeError(err: unknown) {
   if (err instanceof NotEnrollingError) {
     return NextResponse.json({ error: err.message }, { status: 409 });
   }
+  if (err instanceof OddPlayerStrategyRequiredError) {
+    return NextResponse.json(
+      {
+        error: err.message,
+        code: "ODD_STRATEGY_REQUIRED",
+        playerCount: err.playerCount,
+      },
+      { status: 409 },
+    );
+  }
+  if (err instanceof WaitingForEvenPlayersError) {
+    return NextResponse.json(
+      {
+        error: err.message,
+        code: "WAITING_FOR_EVEN_PLAYERS",
+        playerCount: err.playerCount,
+      },
+      { status: 409 },
+    );
+  }
   if (err instanceof NotEnoughEnrolledError) {
+    return NextResponse.json({ error: err.message }, { status: 400 });
+  }
+  if (
+    err instanceof OddPlayerCountError ||
+    err instanceof InvalidPairingInputError
+  ) {
     return NextResponse.json({ error: err.message }, { status: 400 });
   }
   if (err instanceof InvalidTeamSizeError) {

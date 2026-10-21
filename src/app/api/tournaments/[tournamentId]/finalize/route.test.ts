@@ -17,7 +17,9 @@ vi.mock("@/server/auth/requestAuth", () => ({
 }));
 vi.mock("@/server/tournaments/tournamentService", () => ({
   finalizeTournament: mocks.finalizeTournament,
-  previewFinalizePairing: vi.fn(),
+  previewPairing: vi.fn(),
+  OddPlayerStrategyRequiredError: class OddPlayerStrategyRequiredError extends Error {},
+  WaitingForEvenPlayersError: class WaitingForEvenPlayersError extends Error {},
   TournamentNotFoundError: class TournamentNotFoundError extends Error {},
   NotEnrollingError: class NotEnrollingError extends Error {},
   NotEnoughEnrolledError: class NotEnoughEnrolledError extends Error {},

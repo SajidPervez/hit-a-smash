@@ -10,7 +10,7 @@ Tournament creation splits into two steps, applying to both SINGLE_ELIMINATION a
 
 1. **Create** — an admin creates a tournament shell (format, teamSize, and for GROUP_KNOCKOUT the Knockout cutoff). It starts in a new `ENROLLING` status. No Entrants or Matches exist yet.
 2. **Enroll** — active members self-enroll or self-unenroll. An admin can additionally create an Admin-enrolled Enrollment (fixing numbers deterministically, e.g. to hit a teamSize-divisible count) or bench/remove any enrolled member — all only while still `ENROLLING`.
-3. **Finalize** — the admin triggers this explicitly when ready. The system auto-pairs the enrolled roster into proposed Entrants; the admin can reshuffle who's paired with whom (but can't add/remove enrolled members at this step); confirming atomically creates the Entrants and generates round 1 or the group-stage schedule, moving the tournament to `ACTIVE`. Rejected if the enrolled count is below the 4-member floor, doesn't divide evenly by teamSize, or is smaller than the Knockout cutoff.
+3. **Finalize** — the admin triggers this explicitly when ready. The system auto-pairs the enrolled roster into proposed Entrants (balanced pairing, see [ADR 0004](0004-balanced-doubles-pairing.md)); the admin can reshuffle who's paired with whom (but can't add/remove enrolled members at this step); confirming atomically creates the Entrants and generates round 1 or the group-stage schedule, moving the tournament to `ACTIVE`. Rejected if the enrolled count is below the 4-member floor, doesn't divide evenly by teamSize, or is smaller than the Knockout cutoff.
 
 ## Considered options
 

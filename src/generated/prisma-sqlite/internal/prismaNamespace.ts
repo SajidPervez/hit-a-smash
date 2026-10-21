@@ -406,6 +406,7 @@ export const ModelName = {
   Membership: 'Membership',
   SkillRating: 'SkillRating',
   Tournament: 'Tournament',
+  PairingReshuffleLog: 'PairingReshuffleLog',
   Enrollment: 'Enrollment',
   Entrant: 'Entrant',
   EntrantMember: 'EntrantMember',
@@ -432,7 +433,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "authAttemptWindow" | "magicLinkToken" | "passwordResetToken" | "club" | "membership" | "skillRating" | "tournament" | "enrollment" | "entrant" | "entrantMember" | "match" | "game" | "court" | "matchPoint" | "activityEvent" | "activityFeedState" | "activityReaction" | "feedback"
+    modelProps: "user" | "session" | "authAttemptWindow" | "magicLinkToken" | "passwordResetToken" | "club" | "membership" | "skillRating" | "tournament" | "pairingReshuffleLog" | "enrollment" | "entrant" | "entrantMember" | "match" | "game" | "court" | "matchPoint" | "activityEvent" | "activityFeedState" | "activityReaction" | "feedback"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1099,6 +1100,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.TournamentCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.TournamentCountAggregateOutputType> | number
+        }
+      }
+    }
+    PairingReshuffleLog: {
+      payload: Prisma.$PairingReshuffleLogPayload<ExtArgs>
+      fields: Prisma.PairingReshuffleLogFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PairingReshuffleLogFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PairingReshuffleLogFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>
+        }
+        findFirst: {
+          args: Prisma.PairingReshuffleLogFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PairingReshuffleLogFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>
+        }
+        findMany: {
+          args: Prisma.PairingReshuffleLogFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>[]
+        }
+        create: {
+          args: Prisma.PairingReshuffleLogCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>
+        }
+        createMany: {
+          args: Prisma.PairingReshuffleLogCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PairingReshuffleLogCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>[]
+        }
+        delete: {
+          args: Prisma.PairingReshuffleLogDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>
+        }
+        update: {
+          args: Prisma.PairingReshuffleLogUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>
+        }
+        deleteMany: {
+          args: Prisma.PairingReshuffleLogDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PairingReshuffleLogUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PairingReshuffleLogUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>[]
+        }
+        upsert: {
+          args: Prisma.PairingReshuffleLogUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PairingReshuffleLogPayload>
+        }
+        aggregate: {
+          args: Prisma.PairingReshuffleLogAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePairingReshuffleLog>
+        }
+        groupBy: {
+          args: Prisma.PairingReshuffleLogGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PairingReshuffleLogGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PairingReshuffleLogCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PairingReshuffleLogCountAggregateOutputType> | number
         }
       }
     }
@@ -2062,10 +2137,25 @@ export const TournamentScalarFieldEnum = {
   knockoutCutoff: 'knockoutCutoff',
   bestOf3: 'bestOf3',
   startsAt: 'startsAt',
+  oddPlayerStrategy: 'oddPlayerStrategy',
+  reserveMembershipId: 'reserveMembershipId',
   createdAt: 'createdAt'
 } as const
 
 export type TournamentScalarFieldEnum = (typeof TournamentScalarFieldEnum)[keyof typeof TournamentScalarFieldEnum]
+
+
+export const PairingReshuffleLogScalarFieldEnum = {
+  id: 'id',
+  tournamentId: 'tournamentId',
+  adminUserId: 'adminUserId',
+  seed: 'seed',
+  costBefore: 'costBefore',
+  costAfter: 'costAfter',
+  createdAt: 'createdAt'
+} as const
+
+export type PairingReshuffleLogScalarFieldEnum = (typeof PairingReshuffleLogScalarFieldEnum)[keyof typeof PairingReshuffleLogScalarFieldEnum]
 
 
 export const EnrollmentScalarFieldEnum = {
@@ -2459,6 +2549,7 @@ export type GlobalOmitConfig = {
   membership?: Prisma.MembershipOmit
   skillRating?: Prisma.SkillRatingOmit
   tournament?: Prisma.TournamentOmit
+  pairingReshuffleLog?: Prisma.PairingReshuffleLogOmit
   enrollment?: Prisma.EnrollmentOmit
   entrant?: Prisma.EntrantOmit
   entrantMember?: Prisma.EntrantMemberOmit

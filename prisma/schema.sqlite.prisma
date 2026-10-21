@@ -155,11 +155,28 @@ model Tournament {
   // Optional tournament start date set by an admin. Setting or changing it
   // emails the club's active members (see emailService).
   startsAt       DateTime?
+  // RESERVE | WAIT (string-backed enum, see schema.prisma)
+  oddPlayerStrategy   String?
+  reserveMembershipId String?
   createdAt      DateTime @default(now())
 
-  entrants    Entrant[]
-  matches     Match[]
-  enrollments Enrollment[]
+  entrants      Entrant[]
+  matches       Match[]
+  enrollments   Enrollment[]
+  reshuffleLogs PairingReshuffleLog[]
+}
+
+model PairingReshuffleLog {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  adminUserId  String
+  seed         Int
+  costBefore   Float
+  costAfter    Float
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId])
 }
 
 model Enrollment {

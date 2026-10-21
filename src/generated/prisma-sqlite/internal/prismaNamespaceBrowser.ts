@@ -60,6 +60,7 @@ export const ModelName = {
   Membership: 'Membership',
   SkillRating: 'SkillRating',
   Tournament: 'Tournament',
+  PairingReshuffleLog: 'PairingReshuffleLog',
   Enrollment: 'Enrollment',
   Entrant: 'Entrant',
   EntrantMember: 'EntrantMember',
@@ -196,10 +197,25 @@ export const TournamentScalarFieldEnum = {
   knockoutCutoff: 'knockoutCutoff',
   bestOf3: 'bestOf3',
   startsAt: 'startsAt',
+  oddPlayerStrategy: 'oddPlayerStrategy',
+  reserveMembershipId: 'reserveMembershipId',
   createdAt: 'createdAt'
 } as const
 
 export type TournamentScalarFieldEnum = (typeof TournamentScalarFieldEnum)[keyof typeof TournamentScalarFieldEnum]
+
+
+export const PairingReshuffleLogScalarFieldEnum = {
+  id: 'id',
+  tournamentId: 'tournamentId',
+  adminUserId: 'adminUserId',
+  seed: 'seed',
+  costBefore: 'costBefore',
+  costAfter: 'costAfter',
+  createdAt: 'createdAt'
+} as const
+
+export type PairingReshuffleLogScalarFieldEnum = (typeof PairingReshuffleLogScalarFieldEnum)[keyof typeof PairingReshuffleLogScalarFieldEnum]
 
 
 export const EnrollmentScalarFieldEnum = {

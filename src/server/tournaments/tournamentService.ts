@@ -10,8 +10,22 @@ import {
 import {
   buildEntrants,
   buildEntrantsFromGroups,
+  InvalidGroupingError,
   seedBracket,
+  type MemberForPairing,
 } from "./pairingEngine";
+import {
+  chooseReserve,
+  defaultPairingSeed,
+  findBestPairings,
+  hashSeed,
+  pairingCost,
+  pairingKey,
+  pickReshuffleCandidate,
+} from "./balancedPairing";
+import { DEFAULT_PAIRING_CONFIG, resolvePairingConfig } from "./pairingConfig";
+import { loadPairingData, type PairingData } from "./pairingData";
+import { summarizeBalance, teamStrength } from "@/lib/pairingBalance";
 import { generateRoundRobinSchedule } from "./roundRobinSchedule";
 import { upsertTournamentStartedActivity } from "@/server/activity/activityService";
 
@@ -64,6 +78,24 @@ export class KnockoutCutoffTooLargeError extends Error {
       `Tournament ${tournamentId}'s knockout cutoff (${cutoff}) exceeds the ${entrantCount} entrant(s) finalizing would produce. Enroll more members or create a tournament with a smaller cutoff.`,
     );
     this.name = "KnockoutCutoffTooLargeError";
+  }
+}
+
+export class OddPlayerStrategyRequiredError extends Error {
+  constructor(public readonly playerCount: number) {
+    super(
+      `Odd number of players (${playerCount}). Choose how to handle the extra player.`,
+    );
+    this.name = "OddPlayerStrategyRequiredError";
+  }
+}
+
+export class WaitingForEvenPlayersError extends Error {
+  constructor(public readonly playerCount: number) {
+    super(
+      `Odd number of players (${playerCount}) and the strategy is "Wait / add a player" — enroll or remove a member to make the count even.`,
+    );
+    this.name = "WaitingForEvenPlayersError";
   }
 }
 
@@ -352,14 +384,362 @@ async function loadEnrolledMembers(tournamentId: string) {
   };
 }
 
+type PairingMember = MemberForPairing & { id: string };
+
+type RosterPlan = {
+  /** Members that will be paired (everyone, minus the reserve if any). */
+  members: PairingMember[];
+  reserveId: string | null;
+  data: PairingData;
+};
+
+function toPairingMember(
+  data: PairingData,
+  membershipId: string,
+): PairingMember {
+  const player = data.players.get(membershipId)!;
+  return {
+    id: membershipId,
+    membershipId,
+    skillLevel: player.skillLevel,
+    skill: player.skill,
+    confidence: player.confidence,
+  };
+}
+
+/**
+ * Decides who is paired. An odd roster for DOUBLES needs an admin-chosen
+ * strategy first: WAIT blocks pairing, RESERVE sits one player out (the one
+ * with the fewest past assignments, unless the admin's `groups` already
+ * leave a specific player out).
+ */
+async function resolveRoster(
+  tournament: {
+    id: string;
+    clubId: string;
+    format: TournamentFormat;
+    oddPlayerStrategy: string | null;
+  },
+  enrolledIds: string[],
+  groups?: string[][],
+): Promise<RosterPlan> {
+  const data = await loadPairingData({
+    tournamentId: tournament.id,
+    clubId: tournament.clubId,
+    enrolledMembershipIds: enrolledIds,
+  });
+  const all = enrolledIds.map((id) => toPairingMember(data, id));
+
+  const isOdd =
+    tournament.format === TournamentFormat.DOUBLES && all.length % 2 === 1;
+  if (!isOdd) {
+    return { members: all, reserveId: null, data };
+  }
+  if (!tournament.oddPlayerStrategy) {
+    throw new OddPlayerStrategyRequiredError(all.length);
+  }
+  if (tournament.oddPlayerStrategy === "WAIT") {
+    throw new WaitingForEvenPlayersError(all.length);
+  }
+
+  let reserveId: string;
+  if (groups) {
+    const grouped = new Set(groups.flat());
+    const leftover = enrolledIds.filter((id) => !grouped.has(id));
+    if (leftover.length !== 1) {
+      throw new InvalidGroupingError(
+        `With an odd roster exactly one enrolled member must be left out as the reserve, but ${leftover.length} are`,
+      );
+    }
+    reserveId = leftover[0];
+  } else {
+    reserveId = chooseReserve({
+      players: all.map((m) => data.players.get(m.id)!),
+      reserveCounts: data.reserveCounts,
+      seed: hashSeed(`${tournament.id}:reserve:${[...enrolledIds].sort().join(",")}`),
+    }).id;
+  }
+  return {
+    members: all.filter((m) => m.id !== reserveId),
+    reserveId,
+    data,
+  };
+}
+
+type PairingView = {
+  groups: {
+    avgSkill: number;
+    members: { membershipId: string; name: string; skill: number }[];
+  }[];
+  reserve: { membershipId: string; name: string } | null;
+  balance: { spread: number; label: "Good" | "OK" | "Poor" };
+  oddPlayerStrategy: string | null;
+  /** Echo these back to Reshuffle so the candidate pool can be rebuilt. */
+  seed: number;
+  refill: number;
+  shownKeys: string[];
+  message?: string;
+};
+
+function buildPairingView(input: {
+  tournament: { oddPlayerStrategy: string | null };
+  teams: string[][];
+  plan: RosterPlan;
+  names: Map<string, string>;
+  seed: number;
+  refill: number;
+  shownKeys: string[];
+  message?: string;
+}): PairingView {
+  const { plan } = input;
+  const levelOf = (id: string) => plan.data.players.get(id)!.skillLevel;
+  const skillOf = (id: string) => plan.data.players.get(id)!.skill;
+  const strengths = input.teams.map((team) =>
+    teamStrength(team.map(skillOf), DEFAULT_PAIRING_CONFIG.STRENGTH_WEIGHT_MIN),
+  );
+  return {
+    groups: input.teams.map((team) => ({
+      avgSkill: team.reduce((total, id) => total + levelOf(id), 0) / team.length,
+      members: team.map((id) => ({
+        membershipId: id,
+        name: input.names.get(id)!,
+        skill: skillOf(id),
+      })),
+    })),
+    reserve: plan.reserveId
+      ? { membershipId: plan.reserveId, name: input.names.get(plan.reserveId)! }
+      : null,
+    balance: summarizeBalance(strengths, {
+      goodMax: DEFAULT_PAIRING_CONFIG.BALANCE_GOOD_MAX,
+      okMax: DEFAULT_PAIRING_CONFIG.BALANCE_OK_MAX,
+    }),
+    oddPlayerStrategy: input.tournament.oddPlayerStrategy,
+    seed: input.seed,
+    refill: input.refill,
+    shownKeys: input.shownKeys,
+    message: input.message,
+  };
+}
+
 /**
  * Read-only preview of how the currently enrolled roster would be paired
- * into entrants if finalized right now (auto snake draft by skill), for
- * the admin's finalize/reshuffle screen.
+ * into entrants if finalized right now (balanced by skill), for the admin's
+ * finalize/reshuffle screen. Nothing is written: ratings and partner history
+ * are untouched until the pairing is confirmed.
  */
+export async function previewPairing(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  seed?: number;
+}): Promise<PairingView> {
+  const { tournament, enrollments, members } = await loadEnrolledMembers(
+    input.tournamentId,
+  );
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.status !== TournamentStatus.ENROLLING) {
+    throw new NotEnrollingError(input.tournamentId);
+  }
+  if (members.length < MIN_ACTIVE_MEMBERS) {
+    throw new NotEnoughEnrolledError(input.tournamentId, members.length);
+  }
+
+  const plan = await resolveRoster(
+    tournament,
+    enrollments.map((e) => e.membershipId),
+  );
+  const seed = input.seed ?? defaultPairingSeed(plan.members.map((m) => m.id));
+  const drafts = buildEntrants(
+    plan.members,
+    tournament.format,
+    tournament.teamSize ?? undefined,
+    { history: plan.data.history, seed },
+  );
+  ensureKnockoutCutoffFits(
+    input.tournamentId,
+    tournament.structure,
+    tournament.knockoutCutoff,
+    drafts.length,
+  );
+
+  return buildPairingView({
+    tournament,
+    teams: drafts.map((d) => d.memberIds),
+    plan,
+    names: new Map(enrollments.map((e) => [e.membershipId, e.membership.user.name])),
+    seed,
+    refill: 0,
+    shownKeys: [pairingKey(drafts.map((d) => d.memberIds))],
+  });
+}
+
+/** The pairing groups only; kept for callers that don't need the extras. */
 export async function previewFinalizePairing(input: {
   tournamentId: string;
   requestedByUserId: string;
+}) {
+  return (await previewPairing(input)).groups;
+}
+
+/**
+ * Admin-only. Records how an odd roster is handled. Cleared automatically
+ * whenever someone enrolls or unenrolls, so the admin is asked again.
+ */
+export async function setOddPlayerStrategy(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  strategy: "RESERVE" | "WAIT";
+}) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+  });
+  if (!tournament) throw new TournamentNotFoundError(input.tournamentId);
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.status !== TournamentStatus.ENROLLING) {
+    throw new NotEnrollingError(input.tournamentId);
+  }
+  return prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: { oddPlayerStrategy: input.strategy },
+  });
+}
+
+/**
+ * Admin Reshuffle: returns another pairing that is nearly as balanced as the
+ * best one, preferring the candidate that shares the fewest pairs with the
+ * current pairing. Stateless — the client echoes back `seed`, `refill` and
+ * `shownKeys` so the candidate pool can be rebuilt deterministically. Writes
+ * only an audit-log row; ratings and partner history are never changed.
+ */
+export async function reshufflePairing(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  /** The pairing currently on screen (covers everyone but the reserve). */
+  groups: string[][];
+  /** Teams the admin has locked; kept together in every candidate. */
+  lockedPairs?: string[][];
+  seed: number;
+  refill?: number;
+  shownKeys?: string[];
+  allowLessBalanced?: boolean;
+}): Promise<PairingView> {
+  const { tournament, enrollments, members } = await loadEnrolledMembers(
+    input.tournamentId,
+  );
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.status !== TournamentStatus.ENROLLING) {
+    throw new NotEnrollingError(input.tournamentId);
+  }
+  if (members.length < MIN_ACTIVE_MEMBERS) {
+    throw new NotEnoughEnrolledError(input.tournamentId, members.length);
+  }
+
+  const plan = await resolveRoster(
+    tournament,
+    enrollments.map((e) => e.membershipId),
+    input.groups,
+  );
+  const teamSize =
+    tournament.format === TournamentFormat.DOUBLES
+      ? 2
+      : tournament.format === TournamentFormat.TEAM
+        ? tournament.teamSize ?? 0
+        : 1;
+  // Validates that `groups` is a clean partition of the paired members.
+  buildEntrantsFromGroups(
+    input.groups,
+    plan.members,
+    tournament.format,
+    tournament.teamSize ?? undefined,
+  );
+
+  const names = new Map(
+    enrollments.map((e) => [e.membershipId, e.membership.user.name]),
+  );
+  const refill = input.refill ?? 0;
+  const shown = new Set(input.shownKeys ?? []);
+  const currentKey = pairingKey(input.groups);
+  shown.add(currentKey);
+  const unchanged = (message: string) =>
+    buildPairingView({
+      tournament,
+      teams: input.groups,
+      plan,
+      names,
+      seed: input.seed,
+      refill,
+      shownKeys: [...shown],
+      message,
+    });
+
+  if (teamSize < 2) {
+    return unchanged("No other equally balanced pairing available.");
+  }
+
+  const config = resolvePairingConfig();
+  const players = plan.members.map((m) => plan.data.players.get(m.id)!);
+  const ctx = {
+    byId: new Map(players.map((p) => [p.id, p])),
+    history: plan.data.history,
+    config,
+  };
+  const costBefore = pairingCost(input.groups, ctx);
+
+  // Use the current pool; if it has nothing new, rebuild once with a fresh
+  // seed and more restarts before giving up.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const poolRefill = refill + attempt;
+    const poolSeed = (input.seed + poolRefill * 7919) >>> 0;
+    const { pool } = findBestPairings({
+      players,
+      teamSize,
+      history: plan.data.history,
+      lockedTeams: input.lockedPairs,
+      seed: poolSeed,
+      restarts: config.RESTARTS * (1 + poolRefill),
+    });
+    const candidate = pickReshuffleCandidate({
+      pool,
+      current: input.groups,
+      shownKeys: shown,
+      allowLessBalanced: input.allowLessBalanced,
+    });
+    if (!candidate) continue;
+
+    await prisma.pairingReshuffleLog.create({
+      data: {
+        tournamentId: tournament.id,
+        adminUserId: input.requestedByUserId,
+        seed: poolSeed,
+        costBefore,
+        costAfter: candidate.cost,
+      },
+    });
+    shown.add(candidate.key);
+    return buildPairingView({
+      tournament,
+      teams: candidate.teams,
+      plan,
+      names,
+      seed: input.seed,
+      refill: poolRefill,
+      shownKeys: [...shown],
+    });
+  }
+
+  return unchanged("No other equally balanced pairing available.");
+}
+
+/**
+ * Finalizes an ENROLLING tournament: pairs the enrolled roster into
+ * entrants (balanced pairing, or the admin's reshuffled `groups`) and
+ * generates round 1, moving the tournament to ACTIVE. This is the
+ * confirmation step: entrants (the partner history) and any reserve
+ * assignment are only recorded here.
+ */
+export async function finalizeTournament(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  groups?: string[][];
 }) {
   const { tournament, enrollments, members } = await loadEnrolledMembers(
     input.tournamentId,
@@ -372,49 +752,17 @@ export async function previewFinalizePairing(input: {
     throw new NotEnoughEnrolledError(input.tournamentId, members.length);
   }
 
-  const nameByMembershipId = new Map(
-    enrollments.map((e) => [e.membershipId, e.membership.user.name]),
-  );
-  const groups = buildEntrants(members, tournament.format, tournament.teamSize ?? undefined);
-  ensureKnockoutCutoffFits(
-    input.tournamentId,
-    tournament.structure,
-    tournament.knockoutCutoff,
-    groups.length,
-  );
-
-  return groups.map((g) => ({
-    avgSkill: g.avgSkill,
-    members: g.memberIds.map((id) => ({
-      membershipId: id,
-      name: nameByMembershipId.get(id)!,
-    })),
-  }));
-}
-
-/**
- * Finalizes an ENROLLING tournament: pairs the enrolled roster into
- * entrants (auto snake draft, or the admin's reshuffled `groups`) and
- * generates round 1, moving the tournament to ACTIVE.
- */
-export async function finalizeTournament(input: {
-  tournamentId: string;
-  requestedByUserId: string;
-  groups?: string[][];
-}) {
-  const { tournament, members } = await loadEnrolledMembers(input.tournamentId);
-  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
-  if (tournament.status !== TournamentStatus.ENROLLING) {
-    throw new NotEnrollingError(input.tournamentId);
-  }
-  if (members.length < MIN_ACTIVE_MEMBERS) {
-    throw new NotEnoughEnrolledError(input.tournamentId, members.length);
-  }
-
   const teamSize = tournament.teamSize ?? undefined;
+  const plan = await resolveRoster(
+    tournament,
+    enrollments.map((e) => e.membershipId),
+    input.groups,
+  );
   const entrantDrafts = input.groups
-    ? buildEntrantsFromGroups(input.groups, members, tournament.format, teamSize)
-    : buildEntrants(members, tournament.format, teamSize);
+    ? buildEntrantsFromGroups(input.groups, plan.members, tournament.format, teamSize)
+    : buildEntrants(plan.members, tournament.format, teamSize, {
+        history: plan.data.history,
+      });
 
   ensureKnockoutCutoffFits(
     input.tournamentId,
@@ -427,7 +775,10 @@ export async function finalizeTournament(input: {
     async (tx) => {
       await tx.tournament.update({
         where: { id: input.tournamentId },
-        data: { status: TournamentStatus.ACTIVE },
+        data: {
+          status: TournamentStatus.ACTIVE,
+          reserveMembershipId: plan.reserveId,
+        },
       });
       await upsertTournamentStartedActivity(tx, input.tournamentId);
 

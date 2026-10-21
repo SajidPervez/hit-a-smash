@@ -1,0 +1,406 @@
+import { teamStrength } from "@/lib/pairingBalance";
+import { resolvePairingConfig, type PairingConfig } from "./pairingConfig";
+
+export type PairingPlayer = {
+  id: string;
+  skill: number;
+  /** 0-1; see computeSkillScores. */
+  confidence: number;
+};
+
+/** Times each unordered pair has partnered before, keyed by `pairKey`. */
+export type PartnerHistory = ReadonlyMap<string, number>;
+
+export type Pairing = {
+  /** Member ids per team; locked teams come first. */
+  teams: string[][];
+  cost: number;
+  /** Order-independent identity of the pairing, for de-duplication. */
+  key: string;
+};
+
+export function pairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/** Small deterministic PRNG so the same seed always gives the same result. */
+export function createRng(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Stable 32-bit hash for deriving a default seed from an id. */
+export function hashSeed(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/** The seed used when the caller doesn't pass one: derived from the roster. */
+export function defaultPairingSeed(ids: string[]): number {
+  return hashSeed([...ids].sort().join(","));
+}
+
+export function pairingKey(teams: string[][]): string {
+  return teams
+    .map((team) => [...team].sort().join(","))
+    .sort()
+    .join("|");
+}
+
+type Context = {
+  byId: Map<string, PairingPlayer>;
+  history: PartnerHistory;
+  config: PairingConfig;
+};
+
+function teamPairs(team: string[]): [string, string][] {
+  const pairs: [string, string][] = [];
+  for (let i = 0; i < team.length; i++) {
+    for (let j = i + 1; j < team.length; j++) pairs.push([team[i], team[j]]);
+  }
+  return pairs;
+}
+
+/**
+ * Lower is better:
+ *   variance(team strengths)
+ * + λ_GAP    · mean(skill gap inside a team)
+ * + λ_REPEAT · Σ times each teammate pair has partnered before
+ * + λ_UNCERT · number of teammate pairs that are both low-confidence
+ */
+export function pairingCost(
+  teams: string[][],
+  ctx: Pick<Context, "byId" | "history" | "config">,
+): number {
+  const { byId, history, config } = ctx;
+  if (teams.length === 0) return 0;
+
+  const strengths = teams.map((team) =>
+    teamStrength(
+      team.map((id) => byId.get(id)!.skill),
+      config.STRENGTH_WEIGHT_MIN,
+    ),
+  );
+  const meanStrength =
+    strengths.reduce((total, s) => total + s, 0) / strengths.length;
+  const variance =
+    strengths.reduce((total, s) => total + (s - meanStrength) ** 2, 0) /
+    strengths.length;
+
+  let gapTotal = 0;
+  let repeats = 0;
+  let uncertain = 0;
+  for (const team of teams) {
+    const skills = team.map((id) => byId.get(id)!.skill);
+    gapTotal += Math.max(...skills) - Math.min(...skills);
+    for (const [a, b] of teamPairs(team)) {
+      repeats += history.get(pairKey(a, b)) ?? 0;
+      if (
+        byId.get(a)!.confidence < config.UNCERT_CONFIDENCE &&
+        byId.get(b)!.confidence < config.UNCERT_CONFIDENCE
+      ) {
+        uncertain++;
+      }
+    }
+  }
+
+  return (
+    variance +
+    config.LAMBDA_GAP * (gapTotal / teams.length) +
+    config.LAMBDA_REPEAT * repeats +
+    config.LAMBDA_UNCERT * uncertain
+  );
+}
+
+function sortBySkill(players: PairingPlayer[]): PairingPlayer[] {
+  return [...players].sort(
+    (a, b) => b.skill - a.skill || (a.id < b.id ? -1 : 1),
+  );
+}
+
+/**
+ * Starting point: strongest with weakest ("fold") for pairs. For larger
+ * teams, a snake draft gives the same "mix high and low" effect.
+ */
+function foldStart(players: PairingPlayer[], teamSize: number): string[][] {
+  const sorted = sortBySkill(players);
+  const n = sorted.length;
+  if (teamSize === 2) {
+    const teams: string[][] = [];
+    for (let i = 0; i < n / 2; i++) teams.push([sorted[i].id, sorted[n - 1 - i].id]);
+    return teams;
+  }
+  const numTeams = n / teamSize;
+  const teams: string[][] = Array.from({ length: numTeams }, () => []);
+  let team = 0;
+  let dir: 1 | -1 = 1;
+  for (const player of sorted) {
+    teams[team].push(player.id);
+    if (dir === 1) {
+      if (team === numTeams - 1) dir = -1;
+      else team++;
+    } else if (team === 0) dir = 1;
+    else team--;
+  }
+  return teams;
+}
+
+function shuffledStart(
+  players: PairingPlayer[],
+  teamSize: number,
+  rng: () => number,
+): string[][] {
+  const ids = sortBySkill(players).map((p) => p.id);
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  const teams: string[][] = [];
+  for (let i = 0; i < ids.length; i += teamSize) teams.push(ids.slice(i, i + teamSize));
+  return teams;
+}
+
+const EPSILON = 1e-9;
+
+/**
+ * Swap-based local search over the non-locked teams: pick two teams at
+ * random, try swapping one member from each, keep the best swap if it lowers
+ * the cost. Stops early after NO_IMPROVE_STOP iterations without progress.
+ */
+function localSearch(
+  start: string[][],
+  lockedCount: number,
+  ctx: Context,
+  rng: () => number,
+): string[][] {
+  const { config } = ctx;
+  let teams = start.map((team) => [...team]);
+  let cost = pairingCost(teams, ctx);
+  const freeCount = teams.length - lockedCount;
+  if (freeCount < 2) return teams;
+
+  let sinceImprovement = 0;
+  for (let iter = 0; iter < config.MAX_ITERS; iter++) {
+    if (sinceImprovement >= config.NO_IMPROVE_STOP) break;
+    const i = lockedCount + Math.floor(rng() * freeCount);
+    let j = lockedCount + Math.floor(rng() * (freeCount - 1));
+    if (j >= i) j++;
+
+    let bestSwap: { teams: string[][]; cost: number } | null = null;
+    for (let a = 0; a < teams[i].length; a++) {
+      for (let b = 0; b < teams[j].length; b++) {
+        const candidate = teams.map((team) => [...team]);
+        [candidate[i][a], candidate[j][b]] = [candidate[j][b], candidate[i][a]];
+        const candidateCost = pairingCost(candidate, ctx);
+        if (candidateCost < cost - EPSILON && (!bestSwap || candidateCost < bestSwap.cost)) {
+          bestSwap = { teams: candidate, cost: candidateCost };
+        }
+      }
+    }
+    if (bestSwap) {
+      teams = bestSwap.teams;
+      cost = bestSwap.cost;
+      sinceImprovement = 0;
+    } else {
+      sinceImprovement++;
+    }
+  }
+  return teams;
+}
+
+function toleranceFor(bestCost: number, config: PairingConfig, multiplier = 1) {
+  return (
+    Math.max(config.TOLERANCE_MIN, config.TOLERANCE_REL * bestCost) * multiplier
+  );
+}
+
+export type FindPairingsInput = {
+  players: PairingPlayer[];
+  teamSize: number;
+  history?: PartnerHistory;
+  /** Teams the admin wants kept together. */
+  lockedTeams?: string[][];
+  seed: number;
+  restarts?: number;
+  config?: Partial<PairingConfig>;
+};
+
+export class InvalidPairingInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidPairingInputError";
+  }
+}
+
+/**
+ * Pairs an even-sized set into teams of `teamSize`. Returns the lowest-cost
+ * pairing and a pool of other distinct pairings that are nearly as good (used
+ * by Reshuffle). Deterministic for a given seed.
+ */
+export function findBestPairings(input: FindPairingsInput): {
+  best: Pairing;
+  pool: Pairing[];
+} {
+  const config = resolvePairingConfig(input.config);
+  const { teamSize } = input;
+  const history = input.history ?? new Map();
+  const lockedTeams = input.lockedTeams ?? [];
+  const byId = new Map(input.players.map((p) => [p.id, p]));
+  const ctx: Context = { byId, history, config };
+
+  const lockedIds = new Set<string>();
+  for (const team of lockedTeams) {
+    if (team.length !== teamSize) {
+      throw new InvalidPairingInputError(
+        `A locked team must have exactly ${teamSize} players`,
+      );
+    }
+    for (const id of team) {
+      if (!byId.has(id) || lockedIds.has(id)) {
+        throw new InvalidPairingInputError(
+          `Locked player ${id} is unknown or locked twice`,
+        );
+      }
+      lockedIds.add(id);
+    }
+  }
+  const free = input.players.filter((p) => !lockedIds.has(p.id));
+  if (free.length % teamSize !== 0) {
+    throw new InvalidPairingInputError(
+      `Cannot split ${free.length} players into teams of ${teamSize}`,
+    );
+  }
+  if (input.players.length === 0) {
+    throw new InvalidPairingInputError("No players to pair");
+  }
+
+  const lockedCount = lockedTeams.length;
+  const rng = createRng(input.seed);
+  const restarts = Math.max(1, input.restarts ?? config.RESTARTS);
+
+  const pool = new Map<string, Pairing>();
+  const record = (teams: string[][], cost?: number) => {
+    const key = pairingKey(teams);
+    if (!pool.has(key)) {
+      pool.set(key, { teams: teams.map((t) => [...t]), cost: cost ?? pairingCost(teams, ctx), key });
+    }
+  };
+
+  for (let r = 0; r < restarts; r++) {
+    const startFree =
+      free.length === 0
+        ? []
+        : r === 0
+          ? foldStart(free, teamSize)
+          : shuffledStart(free, teamSize, rng);
+    const start = [...lockedTeams.map((t) => [...t]), ...startFree];
+    const finalTeams = localSearch(start, lockedCount, ctx, rng);
+    const finalCost = pairingCost(finalTeams, ctx);
+    record(finalTeams, finalCost);
+
+    // Ratings are coarse, so many neighbours are almost as good. Keep those
+    // close to this restart's result so Reshuffle has real alternatives.
+    const bound = finalCost + toleranceFor(finalCost, config);
+    for (let i = lockedCount; i < finalTeams.length; i++) {
+      for (let j = i + 1; j < finalTeams.length; j++) {
+        for (let a = 0; a < finalTeams[i].length; a++) {
+          for (let b = 0; b < finalTeams[j].length; b++) {
+            const candidate = finalTeams.map((team) => [...team]);
+            [candidate[i][a], candidate[j][b]] = [candidate[j][b], candidate[i][a]];
+            const candidateCost = pairingCost(candidate, ctx);
+            if (candidateCost <= bound) record(candidate, candidateCost);
+          }
+        }
+      }
+    }
+  }
+
+  const ranked = [...pool.values()].sort(
+    (a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1),
+  );
+  return { best: ranked[0], pool: ranked };
+}
+
+function sharedPairCount(a: string[][], b: string[][]): number {
+  const inA = new Set(a.flatMap((team) => teamPairs(team).map(([x, y]) => pairKey(x, y))));
+  let shared = 0;
+  for (const team of b) {
+    for (const [x, y] of teamPairs(team)) if (inA.has(pairKey(x, y))) shared++;
+  }
+  return shared;
+}
+
+/**
+ * Picks the next Reshuffle result from the pool: a pairing that has not been
+ * shown yet, whose cost is within tolerance of the best, sharing the fewest
+ * pairs with the current pairing. Returns null if there is none.
+ */
+export function pickReshuffleCandidate(input: {
+  pool: Pairing[];
+  current: string[][];
+  shownKeys: ReadonlySet<string>;
+  config?: Partial<PairingConfig>;
+  allowLessBalanced?: boolean;
+}): Pairing | null {
+  const config = resolvePairingConfig(input.config);
+  if (input.pool.length === 0) return null;
+  const bestCost = Math.min(...input.pool.map((p) => p.cost));
+  const threshold =
+    bestCost +
+    toleranceFor(
+      bestCost,
+      config,
+      input.allowLessBalanced ? config.LESS_BALANCED_MULTIPLIER : 1,
+    );
+  const currentKey = pairingKey(input.current);
+
+  let chosen: { pairing: Pairing; shared: number } | null = null;
+  for (const pairing of input.pool) {
+    if (pairing.cost > threshold) continue;
+    if (pairing.key === currentKey || input.shownKeys.has(pairing.key)) continue;
+    const shared = sharedPairCount(input.current, pairing.teams);
+    if (
+      !chosen ||
+      shared < chosen.shared ||
+      (shared === chosen.shared && pairing.cost < chosen.pairing.cost)
+    ) {
+      chosen = { pairing, shared };
+    }
+  }
+  return chosen?.pairing ?? null;
+}
+
+/**
+ * Chooses who sits out as the reserve: fewest past reserve assignments, then
+ * lowest confidence, then a seeded random pick. Players in `excluded` (e.g.
+ * locked pairs) are never chosen.
+ */
+export function chooseReserve(input: {
+  players: PairingPlayer[];
+  reserveCounts: ReadonlyMap<string, number>;
+  excluded?: ReadonlySet<string>;
+  seed: number;
+}): PairingPlayer {
+  const candidates = input.players.filter((p) => !input.excluded?.has(p.id));
+  if (candidates.length === 0) {
+    throw new InvalidPairingInputError("No player is available to be the reserve");
+  }
+  const count = (p: PairingPlayer) => input.reserveCounts.get(p.id) ?? 0;
+  const fewest = Math.min(...candidates.map(count));
+  const byCount = candidates.filter((p) => count(p) === fewest);
+  const lowest = Math.min(...byCount.map((p) => p.confidence));
+  const tied = byCount
+    .filter((p) => p.confidence === lowest)
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  return tied[Math.floor(createRng(input.seed)() * tied.length)];
+}

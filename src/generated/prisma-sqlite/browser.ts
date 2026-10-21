@@ -63,6 +63,11 @@ export type SkillRating = Prisma.SkillRatingModel
  */
 export type Tournament = Prisma.TournamentModel
 /**
+ * Model PairingReshuffleLog
+ * 
+ */
+export type PairingReshuffleLog = Prisma.PairingReshuffleLogModel
+/**
  * Model Enrollment
  * 
  */

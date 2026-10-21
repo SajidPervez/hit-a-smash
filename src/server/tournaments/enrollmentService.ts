@@ -56,6 +56,17 @@ async function loadEnrollingTournament(tournamentId: string) {
   return tournament;
 }
 
+/**
+ * The admin's odd-player choice only applies to the roster it was made for:
+ * when the roster changes, clear it so an odd count warns again.
+ */
+async function resetOddPlayerStrategy(tournamentId: string) {
+  await prisma.tournament.updateMany({
+    where: { id: tournamentId, oddPlayerStrategy: { not: null } },
+    data: { oddPlayerStrategy: null },
+  });
+}
+
 async function requesterMembership(clubId: string, userId: string) {
   return prisma.membership.findUnique({
     where: { userId_clubId: { userId, clubId } },
@@ -111,13 +122,15 @@ export async function enrollMember(input: {
     throw new AlreadyEnrolledError(target.id);
   }
 
-  return prisma.enrollment.create({
+  const enrollment = await prisma.enrollment.create({
     data: {
       tournamentId: input.tournamentId,
       membershipId: target.id,
       enrolledByAdmin,
     },
   });
+  await resetOddPlayerStrategy(input.tournamentId);
+  return enrollment;
 }
 
 /**
@@ -156,6 +169,7 @@ export async function unenrollMember(input: {
   }
 
   await prisma.enrollment.delete({ where: { id: existing.id } });
+  await resetOddPlayerStrategy(input.tournamentId);
 }
 
 export async function listEnrollments(tournamentId: string) {

@@ -184,11 +184,39 @@ model Tournament {
   // Optional tournament start date set by an admin. Setting or changing it
   // emails the club's active members (see emailService).
   startsAt       DateTime?
+  // How an odd number of enrolled players is handled before pairing. Cleared
+  // whenever the roster changes so the admin is asked again.
+  oddPlayerStrategy   OddPlayerStrategy?
+  // The sit-out player when oddPlayerStrategy is RESERVE; recorded when the
+  // pairing is confirmed (finalize) and used as history for later tournaments.
+  reserveMembershipId String?
   createdAt      DateTime            @default(now())
 
-  entrants    Entrant[]
-  matches     Match[]
-  enrollments Enrollment[]
+  entrants        Entrant[]
+  matches         Match[]
+  enrollments     Enrollment[]
+  reshuffleLogs   PairingReshuffleLog[]
+}
+
+enum OddPlayerStrategy {
+  RESERVE
+  WAIT
+}
+
+/// One row per admin "Reshuffle" during finalize, for auditing. Previews never
+/// change ratings or partner history; history is derived from confirmed
+/// entrants only.
+model PairingReshuffleLog {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  adminUserId  String
+  seed         Int
+  costBefore   Float
+  costAfter    Float
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId])
 }
 
 model Enrollment {
