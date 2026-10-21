@@ -43,8 +43,20 @@ export default async function LiveScoringPage({
 
   const live = await getLiveMatch(matchId);
   const badgesByEntrant = assignEntrantBadges(tournament.entrants);
+  // Who is actually on court for a side (a rotating trio's two fielded
+  // members, or a substituted reserve), if a lineup was set for this match.
+  const fieldedFor = (entrantId: string) => {
+    const rows = match.lineups.filter((l) => l.entrantId === entrantId);
+    if (rows.length === 0) return null;
+    return rows.map((l) => {
+      const member = club.memberships.find((m) => m.id === l.membershipId);
+      return { name: member?.name ?? "Unknown", skillLevel: member?.skillLevel ?? null };
+    });
+  };
   const labelFor = (entrantId: string | null) => {
     if (!entrantId) return null;
+    const fielded = fieldedFor(entrantId);
+    if (fielded) return formatEntrantLabel(fielded);
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
     return entrant ? formatEntrantLabel(entrant.members) : null;
   };
@@ -52,6 +64,8 @@ export default async function LiveScoringPage({
   // teams, so the +1 scoring buttons use the entrant's badge identity.
   const buttonLabelFor = (entrantId: string | null) => {
     if (!entrantId) return null;
+    const fielded = fieldedFor(entrantId);
+    if (fielded) return formatEntrantLabel(fielded);
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
     if (!entrant) return null;
     const badge = badgesByEntrant.get(entrant.id);

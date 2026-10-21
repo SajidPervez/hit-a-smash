@@ -129,6 +129,7 @@ model Membership {
   enrollments          Enrollment[]
   skillRatingsReceived SkillRating[]   @relation("SkillRatingTarget")
   skillRatingsGiven    SkillRating[]   @relation("SkillRatingRater")
+  matchLineups         MatchLineup[]
 
   @@unique([userId, clubId])
 }
@@ -184,11 +185,71 @@ model Tournament {
   // Optional tournament start date set by an admin. Setting or changing it
   // emails the club's active members (see emailService).
   startsAt       DateTime?
+  // How an odd number of enrolled players is handled before pairing. Cleared
+  // whenever the roster changes so the admin is asked again.
+  oddPlayerStrategy   OddPlayerStrategy?
+  // The sit-out player when oddPlayerStrategy is RESERVE; recorded when the
+  // pairing is confirmed (finalize) and used as history for later tournaments.
+  reserveMembershipId String?
   createdAt      DateTime            @default(now())
 
-  entrants    Entrant[]
-  matches     Match[]
-  enrollments Enrollment[]
+  entrants        Entrant[]
+  matches         Match[]
+  enrollments     Enrollment[]
+  reshuffleLogs   PairingReshuffleLog[]
+}
+
+enum OddPlayerStrategy {
+  TRIO
+  RESERVE
+  WAIT
+}
+
+/// Who actually played one side of a match, when that differs from the
+/// entrant's full member list: the two fielded members of a rotating trio, or
+/// a team with its reserve substituted in. No rows means the entrant's
+/// members played.
+model MatchLineup {
+  id           String @id @default(cuid())
+  matchId      String
+  match        Match  @relation(fields: [matchId], references: [id])
+  entrantId    String
+  membershipId String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+
+  @@unique([matchId, entrantId, membershipId])
+  @@index([matchId])
+}
+
+/// Audit record of an admin substituting the tournament's reserve into a team
+/// for one match (the effective players are in MatchLineup).
+model MatchSubstitution {
+  id              String   @id @default(cuid())
+  matchId         String
+  match           Match    @relation(fields: [matchId], references: [id])
+  entrantId       String
+  outMembershipId String
+  inMembershipId  String
+  adminUserId     String
+  createdAt       DateTime @default(now())
+
+  @@unique([matchId, entrantId])
+}
+
+/// One row per admin "Reshuffle" during finalize, for auditing. Previews never
+/// change ratings or partner history; history is derived from confirmed
+/// entrants only.
+model PairingReshuffleLog {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  adminUserId  String
+  seed         Int
+  costBefore   Float
+  costAfter    Float
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId])
 }
 
 model Enrollment {
@@ -253,8 +314,10 @@ model Match {
   updatedAt    DateTime @default(now()) @updatedAt
   resultRecordedAt DateTime?
 
-  points MatchPoint[]
-  games  Game[]
+  points        MatchPoint[]
+  games         Game[]
+  lineups       MatchLineup[]
+  substitutions MatchSubstitution[]
 }
 
 enum MatchSide {

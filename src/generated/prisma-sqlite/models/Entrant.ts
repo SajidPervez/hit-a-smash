@@ -397,14 +397,6 @@ export type EntrantUncheckedUpdateManyWithoutTournamentNestedInput = {
   deleteMany?: Prisma.EntrantScalarWhereInput | Prisma.EntrantScalarWhereInput[]
 }
 
-export type FloatFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type EntrantCreateNestedOneWithoutMembersInput = {
   create?: Prisma.XOR<Prisma.EntrantCreateWithoutMembersInput, Prisma.EntrantUncheckedCreateWithoutMembersInput>
   connectOrCreate?: Prisma.EntrantCreateOrConnectWithoutMembersInput

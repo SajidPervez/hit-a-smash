@@ -12,6 +12,9 @@ import { signUp } from "../src/server/auth/authService";
 import { createClub, joinClub } from "../src/server/clubs/clubService";
 import { submitSkillLevel } from "../src/server/onboarding/onboardingService";
 import { createTournament } from "../src/server/tournaments/tournamentService";
+import { assertLocalOrExplicitRemote } from "../src/lib/dbSafety";
+
+assertLocalOrExplicitRemote(process.env.DATABASE_URL, "db:seed:16");
 
 const PASSWORD = "password123";
 

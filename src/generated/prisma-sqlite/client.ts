@@ -87,6 +87,11 @@ export type SkillRating = Prisma.SkillRatingModel
  */
 export type Tournament = Prisma.TournamentModel
 /**
+ * Model PairingReshuffleLog
+ * 
+ */
+export type PairingReshuffleLog = Prisma.PairingReshuffleLogModel
+/**
  * Model Enrollment
  * 
  */
@@ -106,6 +111,16 @@ export type EntrantMember = Prisma.EntrantMemberModel
  * 
  */
 export type Match = Prisma.MatchModel
+/**
+ * Model MatchLineup
+ * 
+ */
+export type MatchLineup = Prisma.MatchLineupModel
+/**
+ * Model MatchSubstitution
+ * 
+ */
+export type MatchSubstitution = Prisma.MatchSubstitutionModel
 /**
  * Model Game
  * 

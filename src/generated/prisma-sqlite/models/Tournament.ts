@@ -47,6 +47,8 @@ export type TournamentMinAggregateOutputType = {
   knockoutCutoff: number | null
   bestOf3: boolean | null
   startsAt: Date | null
+  oddPlayerStrategy: string | null
+  reserveMembershipId: string | null
   createdAt: Date | null
 }
 
@@ -61,6 +63,8 @@ export type TournamentMaxAggregateOutputType = {
   knockoutCutoff: number | null
   bestOf3: boolean | null
   startsAt: Date | null
+  oddPlayerStrategy: string | null
+  reserveMembershipId: string | null
   createdAt: Date | null
 }
 
@@ -75,6 +79,8 @@ export type TournamentCountAggregateOutputType = {
   knockoutCutoff: number
   bestOf3: number
   startsAt: number
+  oddPlayerStrategy: number
+  reserveMembershipId: number
   createdAt: number
   _all: number
 }
@@ -101,6 +107,8 @@ export type TournamentMinAggregateInputType = {
   knockoutCutoff?: true
   bestOf3?: true
   startsAt?: true
+  oddPlayerStrategy?: true
+  reserveMembershipId?: true
   createdAt?: true
 }
 
@@ -115,6 +123,8 @@ export type TournamentMaxAggregateInputType = {
   knockoutCutoff?: true
   bestOf3?: true
   startsAt?: true
+  oddPlayerStrategy?: true
+  reserveMembershipId?: true
   createdAt?: true
 }
 
@@ -129,6 +139,8 @@ export type TournamentCountAggregateInputType = {
   knockoutCutoff?: true
   bestOf3?: true
   startsAt?: true
+  oddPlayerStrategy?: true
+  reserveMembershipId?: true
   createdAt?: true
   _all?: true
 }
@@ -230,6 +242,8 @@ export type TournamentGroupByOutputType = {
   knockoutCutoff: number | null
   bestOf3: boolean
   startsAt: Date | null
+  oddPlayerStrategy: string | null
+  reserveMembershipId: string | null
   createdAt: Date
   _count: TournamentCountAggregateOutputType | null
   _avg: TournamentAvgAggregateOutputType | null
@@ -267,11 +281,14 @@ export type TournamentWhereInput = {
   knockoutCutoff?: Prisma.IntNullableFilter<"Tournament"> | number | null
   bestOf3?: Prisma.BoolFilter<"Tournament"> | boolean
   startsAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
+  oddPlayerStrategy?: Prisma.StringNullableFilter<"Tournament"> | string | null
+  reserveMembershipId?: Prisma.StringNullableFilter<"Tournament"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tournament"> | Date | string
   club?: Prisma.XOR<Prisma.ClubScalarRelationFilter, Prisma.ClubWhereInput>
   entrants?: Prisma.EntrantListRelationFilter
   matches?: Prisma.MatchListRelationFilter
   enrollments?: Prisma.EnrollmentListRelationFilter
+  reshuffleLogs?: Prisma.PairingReshuffleLogListRelationFilter
 }
 
 export type TournamentOrderByWithRelationInput = {
@@ -285,11 +302,14 @@ export type TournamentOrderByWithRelationInput = {
   knockoutCutoff?: Prisma.SortOrderInput | Prisma.SortOrder
   bestOf3?: Prisma.SortOrder
   startsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  oddPlayerStrategy?: Prisma.SortOrderInput | Prisma.SortOrder
+  reserveMembershipId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   club?: Prisma.ClubOrderByWithRelationInput
   entrants?: Prisma.EntrantOrderByRelationAggregateInput
   matches?: Prisma.MatchOrderByRelationAggregateInput
   enrollments?: Prisma.EnrollmentOrderByRelationAggregateInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogOrderByRelationAggregateInput
 }
 
 export type TournamentWhereUniqueInput = Prisma.AtLeast<{
@@ -306,11 +326,14 @@ export type TournamentWhereUniqueInput = Prisma.AtLeast<{
   knockoutCutoff?: Prisma.IntNullableFilter<"Tournament"> | number | null
   bestOf3?: Prisma.BoolFilter<"Tournament"> | boolean
   startsAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
+  oddPlayerStrategy?: Prisma.StringNullableFilter<"Tournament"> | string | null
+  reserveMembershipId?: Prisma.StringNullableFilter<"Tournament"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tournament"> | Date | string
   club?: Prisma.XOR<Prisma.ClubScalarRelationFilter, Prisma.ClubWhereInput>
   entrants?: Prisma.EntrantListRelationFilter
   matches?: Prisma.MatchListRelationFilter
   enrollments?: Prisma.EnrollmentListRelationFilter
+  reshuffleLogs?: Prisma.PairingReshuffleLogListRelationFilter
 }, "id">
 
 export type TournamentOrderByWithAggregationInput = {
@@ -324,6 +347,8 @@ export type TournamentOrderByWithAggregationInput = {
   knockoutCutoff?: Prisma.SortOrderInput | Prisma.SortOrder
   bestOf3?: Prisma.SortOrder
   startsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  oddPlayerStrategy?: Prisma.SortOrderInput | Prisma.SortOrder
+  reserveMembershipId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.TournamentCountOrderByAggregateInput
   _avg?: Prisma.TournamentAvgOrderByAggregateInput
@@ -346,6 +371,8 @@ export type TournamentScalarWhereWithAggregatesInput = {
   knockoutCutoff?: Prisma.IntNullableWithAggregatesFilter<"Tournament"> | number | null
   bestOf3?: Prisma.BoolWithAggregatesFilter<"Tournament"> | boolean
   startsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Tournament"> | Date | string | null
+  oddPlayerStrategy?: Prisma.StringNullableWithAggregatesFilter<"Tournament"> | string | null
+  reserveMembershipId?: Prisma.StringNullableWithAggregatesFilter<"Tournament"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Tournament"> | Date | string
 }
 
@@ -359,11 +386,14 @@ export type TournamentCreateInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateInput = {
@@ -377,10 +407,13 @@ export type TournamentUncheckedCreateInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUpdateInput = {
@@ -393,11 +426,14 @@ export type TournamentUpdateInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateInput = {
@@ -411,10 +447,13 @@ export type TournamentUncheckedUpdateInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateManyInput = {
@@ -428,6 +467,8 @@ export type TournamentCreateManyInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
 }
 
@@ -441,6 +482,8 @@ export type TournamentUpdateManyMutationInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -455,6 +498,8 @@ export type TournamentUncheckedUpdateManyInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -479,6 +524,8 @@ export type TournamentCountOrderByAggregateInput = {
   knockoutCutoff?: Prisma.SortOrder
   bestOf3?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
+  oddPlayerStrategy?: Prisma.SortOrder
+  reserveMembershipId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -498,6 +545,8 @@ export type TournamentMaxOrderByAggregateInput = {
   knockoutCutoff?: Prisma.SortOrder
   bestOf3?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
+  oddPlayerStrategy?: Prisma.SortOrder
+  reserveMembershipId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -512,6 +561,8 @@ export type TournamentMinOrderByAggregateInput = {
   knockoutCutoff?: Prisma.SortOrder
   bestOf3?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
+  oddPlayerStrategy?: Prisma.SortOrder
+  reserveMembershipId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -571,6 +622,20 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
+export type TournamentCreateNestedOneWithoutReshuffleLogsInput = {
+  create?: Prisma.XOR<Prisma.TournamentCreateWithoutReshuffleLogsInput, Prisma.TournamentUncheckedCreateWithoutReshuffleLogsInput>
+  connectOrCreate?: Prisma.TournamentCreateOrConnectWithoutReshuffleLogsInput
+  connect?: Prisma.TournamentWhereUniqueInput
+}
+
+export type TournamentUpdateOneRequiredWithoutReshuffleLogsNestedInput = {
+  create?: Prisma.XOR<Prisma.TournamentCreateWithoutReshuffleLogsInput, Prisma.TournamentUncheckedCreateWithoutReshuffleLogsInput>
+  connectOrCreate?: Prisma.TournamentCreateOrConnectWithoutReshuffleLogsInput
+  upsert?: Prisma.TournamentUpsertWithoutReshuffleLogsInput
+  connect?: Prisma.TournamentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TournamentUpdateToOneWithWhereWithoutReshuffleLogsInput, Prisma.TournamentUpdateWithoutReshuffleLogsInput>, Prisma.TournamentUncheckedUpdateWithoutReshuffleLogsInput>
+}
+
 export type TournamentCreateNestedOneWithoutEnrollmentsInput = {
   create?: Prisma.XOR<Prisma.TournamentCreateWithoutEnrollmentsInput, Prisma.TournamentUncheckedCreateWithoutEnrollmentsInput>
   connectOrCreate?: Prisma.TournamentCreateOrConnectWithoutEnrollmentsInput
@@ -623,10 +688,13 @@ export type TournamentCreateWithoutClubInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutClubInput = {
@@ -639,10 +707,13 @@ export type TournamentUncheckedCreateWithoutClubInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutClubInput = {
@@ -684,7 +755,101 @@ export type TournamentScalarWhereInput = {
   knockoutCutoff?: Prisma.IntNullableFilter<"Tournament"> | number | null
   bestOf3?: Prisma.BoolFilter<"Tournament"> | boolean
   startsAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
+  oddPlayerStrategy?: Prisma.StringNullableFilter<"Tournament"> | string | null
+  reserveMembershipId?: Prisma.StringNullableFilter<"Tournament"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tournament"> | Date | string
+}
+
+export type TournamentCreateWithoutReshuffleLogsInput = {
+  id?: string
+  title?: string
+  format: string
+  teamSize?: number | null
+  status?: string
+  structure?: string
+  knockoutCutoff?: number | null
+  bestOf3?: boolean
+  startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
+  createdAt?: Date | string
+  club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
+  entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
+  matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
+  enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
+}
+
+export type TournamentUncheckedCreateWithoutReshuffleLogsInput = {
+  id?: string
+  title?: string
+  clubId: string
+  format: string
+  teamSize?: number | null
+  status?: string
+  structure?: string
+  knockoutCutoff?: number | null
+  bestOf3?: boolean
+  startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
+  createdAt?: Date | string
+  entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
+  matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
+  enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
+}
+
+export type TournamentCreateOrConnectWithoutReshuffleLogsInput = {
+  where: Prisma.TournamentWhereUniqueInput
+  create: Prisma.XOR<Prisma.TournamentCreateWithoutReshuffleLogsInput, Prisma.TournamentUncheckedCreateWithoutReshuffleLogsInput>
+}
+
+export type TournamentUpsertWithoutReshuffleLogsInput = {
+  update: Prisma.XOR<Prisma.TournamentUpdateWithoutReshuffleLogsInput, Prisma.TournamentUncheckedUpdateWithoutReshuffleLogsInput>
+  create: Prisma.XOR<Prisma.TournamentCreateWithoutReshuffleLogsInput, Prisma.TournamentUncheckedCreateWithoutReshuffleLogsInput>
+  where?: Prisma.TournamentWhereInput
+}
+
+export type TournamentUpdateToOneWithWhereWithoutReshuffleLogsInput = {
+  where?: Prisma.TournamentWhereInput
+  data: Prisma.XOR<Prisma.TournamentUpdateWithoutReshuffleLogsInput, Prisma.TournamentUncheckedUpdateWithoutReshuffleLogsInput>
+}
+
+export type TournamentUpdateWithoutReshuffleLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.StringFieldUpdateOperationsInput | string
+  teamSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  structure?: Prisma.StringFieldUpdateOperationsInput | string
+  knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
+  entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
+  matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
+  enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
+}
+
+export type TournamentUncheckedUpdateWithoutReshuffleLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  clubId?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.StringFieldUpdateOperationsInput | string
+  teamSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  structure?: Prisma.StringFieldUpdateOperationsInput | string
+  knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
+  matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
+  enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateWithoutEnrollmentsInput = {
@@ -697,10 +862,13 @@ export type TournamentCreateWithoutEnrollmentsInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutEnrollmentsInput = {
@@ -714,9 +882,12 @@ export type TournamentUncheckedCreateWithoutEnrollmentsInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutEnrollmentsInput = {
@@ -745,10 +916,13 @@ export type TournamentUpdateWithoutEnrollmentsInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutEnrollmentsInput = {
@@ -762,9 +936,12 @@ export type TournamentUncheckedUpdateWithoutEnrollmentsInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateWithoutEntrantsInput = {
@@ -777,10 +954,13 @@ export type TournamentCreateWithoutEntrantsInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutEntrantsInput = {
@@ -794,9 +974,12 @@ export type TournamentUncheckedCreateWithoutEntrantsInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutEntrantsInput = {
@@ -825,10 +1008,13 @@ export type TournamentUpdateWithoutEntrantsInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutEntrantsInput = {
@@ -842,9 +1028,12 @@ export type TournamentUncheckedUpdateWithoutEntrantsInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateWithoutMatchesInput = {
@@ -857,10 +1046,13 @@ export type TournamentCreateWithoutMatchesInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutMatchesInput = {
@@ -874,9 +1066,12 @@ export type TournamentUncheckedCreateWithoutMatchesInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutMatchesInput = {
@@ -905,10 +1100,13 @@ export type TournamentUpdateWithoutMatchesInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutMatchesInput = {
@@ -922,9 +1120,12 @@ export type TournamentUncheckedUpdateWithoutMatchesInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateManyClubInput = {
@@ -937,6 +1138,8 @@ export type TournamentCreateManyClubInput = {
   knockoutCutoff?: number | null
   bestOf3?: boolean
   startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
   createdAt?: Date | string
 }
 
@@ -950,10 +1153,13 @@ export type TournamentUpdateWithoutClubInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutClubInput = {
@@ -966,10 +1172,13 @@ export type TournamentUncheckedUpdateWithoutClubInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateManyWithoutClubInput = {
@@ -982,6 +1191,8 @@ export type TournamentUncheckedUpdateManyWithoutClubInput = {
   knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -994,12 +1205,14 @@ export type TournamentCountOutputType = {
   entrants: number
   matches: number
   enrollments: number
+  reshuffleLogs: number
 }
 
 export type TournamentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   entrants?: boolean | TournamentCountOutputTypeCountEntrantsArgs
   matches?: boolean | TournamentCountOutputTypeCountMatchesArgs
   enrollments?: boolean | TournamentCountOutputTypeCountEnrollmentsArgs
+  reshuffleLogs?: boolean | TournamentCountOutputTypeCountReshuffleLogsArgs
 }
 
 /**
@@ -1033,6 +1246,13 @@ export type TournamentCountOutputTypeCountEnrollmentsArgs<ExtArgs extends runtim
   where?: Prisma.EnrollmentWhereInput
 }
 
+/**
+ * TournamentCountOutputType without action
+ */
+export type TournamentCountOutputTypeCountReshuffleLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PairingReshuffleLogWhereInput
+}
+
 
 export type TournamentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1045,11 +1265,14 @@ export type TournamentSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   knockoutCutoff?: boolean
   bestOf3?: boolean
   startsAt?: boolean
+  oddPlayerStrategy?: boolean
+  reserveMembershipId?: boolean
   createdAt?: boolean
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
   entrants?: boolean | Prisma.Tournament$entrantsArgs<ExtArgs>
   matches?: boolean | Prisma.Tournament$matchesArgs<ExtArgs>
   enrollments?: boolean | Prisma.Tournament$enrollmentsArgs<ExtArgs>
+  reshuffleLogs?: boolean | Prisma.Tournament$reshuffleLogsArgs<ExtArgs>
   _count?: boolean | Prisma.TournamentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tournament"]>
 
@@ -1064,6 +1287,8 @@ export type TournamentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   knockoutCutoff?: boolean
   bestOf3?: boolean
   startsAt?: boolean
+  oddPlayerStrategy?: boolean
+  reserveMembershipId?: boolean
   createdAt?: boolean
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tournament"]>
@@ -1079,6 +1304,8 @@ export type TournamentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   knockoutCutoff?: boolean
   bestOf3?: boolean
   startsAt?: boolean
+  oddPlayerStrategy?: boolean
+  reserveMembershipId?: boolean
   createdAt?: boolean
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tournament"]>
@@ -1094,15 +1321,18 @@ export type TournamentSelectScalar = {
   knockoutCutoff?: boolean
   bestOf3?: boolean
   startsAt?: boolean
+  oddPlayerStrategy?: boolean
+  reserveMembershipId?: boolean
   createdAt?: boolean
 }
 
-export type TournamentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "clubId" | "format" | "teamSize" | "status" | "structure" | "knockoutCutoff" | "bestOf3" | "startsAt" | "createdAt", ExtArgs["result"]["tournament"]>
+export type TournamentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "clubId" | "format" | "teamSize" | "status" | "structure" | "knockoutCutoff" | "bestOf3" | "startsAt" | "oddPlayerStrategy" | "reserveMembershipId" | "createdAt", ExtArgs["result"]["tournament"]>
 export type TournamentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
   entrants?: boolean | Prisma.Tournament$entrantsArgs<ExtArgs>
   matches?: boolean | Prisma.Tournament$matchesArgs<ExtArgs>
   enrollments?: boolean | Prisma.Tournament$enrollmentsArgs<ExtArgs>
+  reshuffleLogs?: boolean | Prisma.Tournament$reshuffleLogsArgs<ExtArgs>
   _count?: boolean | Prisma.TournamentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TournamentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1119,6 +1349,7 @@ export type $TournamentPayload<ExtArgs extends runtime.Types.Extensions.Internal
     entrants: Prisma.$EntrantPayload<ExtArgs>[]
     matches: Prisma.$MatchPayload<ExtArgs>[]
     enrollments: Prisma.$EnrollmentPayload<ExtArgs>[]
+    reshuffleLogs: Prisma.$PairingReshuffleLogPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1131,6 +1362,8 @@ export type $TournamentPayload<ExtArgs extends runtime.Types.Extensions.Internal
     knockoutCutoff: number | null
     bestOf3: boolean
     startsAt: Date | null
+    oddPlayerStrategy: string | null
+    reserveMembershipId: string | null
     createdAt: Date
   }, ExtArgs["result"]["tournament"]>
   composites: {}
@@ -1530,6 +1763,7 @@ export interface Prisma__TournamentClient<T, Null = never, ExtArgs extends runti
   entrants<T extends Prisma.Tournament$entrantsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tournament$entrantsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EntrantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   matches<T extends Prisma.Tournament$matchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tournament$matchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   enrollments<T extends Prisma.Tournament$enrollmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tournament$enrollmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EnrollmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reshuffleLogs<T extends Prisma.Tournament$reshuffleLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tournament$reshuffleLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PairingReshuffleLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1569,6 +1803,8 @@ export interface TournamentFieldRefs {
   readonly knockoutCutoff: Prisma.FieldRef<"Tournament", 'Int'>
   readonly bestOf3: Prisma.FieldRef<"Tournament", 'Boolean'>
   readonly startsAt: Prisma.FieldRef<"Tournament", 'DateTime'>
+  readonly oddPlayerStrategy: Prisma.FieldRef<"Tournament", 'String'>
+  readonly reserveMembershipId: Prisma.FieldRef<"Tournament", 'String'>
   readonly createdAt: Prisma.FieldRef<"Tournament", 'DateTime'>
 }
     
@@ -2038,6 +2274,30 @@ export type Tournament$enrollmentsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.EnrollmentScalarFieldEnum | Prisma.EnrollmentScalarFieldEnum[]
+}
+
+/**
+ * Tournament.reshuffleLogs
+ */
+export type Tournament$reshuffleLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PairingReshuffleLog
+   */
+  select?: Prisma.PairingReshuffleLogSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PairingReshuffleLog
+   */
+  omit?: Prisma.PairingReshuffleLogOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PairingReshuffleLogInclude<ExtArgs> | null
+  where?: Prisma.PairingReshuffleLogWhereInput
+  orderBy?: Prisma.PairingReshuffleLogOrderByWithRelationInput | Prisma.PairingReshuffleLogOrderByWithRelationInput[]
+  cursor?: Prisma.PairingReshuffleLogWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PairingReshuffleLogScalarFieldEnum | Prisma.PairingReshuffleLogScalarFieldEnum[]
 }
 
 /**

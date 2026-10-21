@@ -60,10 +60,13 @@ export const ModelName = {
   Membership: 'Membership',
   SkillRating: 'SkillRating',
   Tournament: 'Tournament',
+  PairingReshuffleLog: 'PairingReshuffleLog',
   Enrollment: 'Enrollment',
   Entrant: 'Entrant',
   EntrantMember: 'EntrantMember',
   Match: 'Match',
+  MatchLineup: 'MatchLineup',
+  MatchSubstitution: 'MatchSubstitution',
   Game: 'Game',
   Court: 'Court',
   MatchPoint: 'MatchPoint',
@@ -196,10 +199,25 @@ export const TournamentScalarFieldEnum = {
   knockoutCutoff: 'knockoutCutoff',
   bestOf3: 'bestOf3',
   startsAt: 'startsAt',
+  oddPlayerStrategy: 'oddPlayerStrategy',
+  reserveMembershipId: 'reserveMembershipId',
   createdAt: 'createdAt'
 } as const
 
 export type TournamentScalarFieldEnum = (typeof TournamentScalarFieldEnum)[keyof typeof TournamentScalarFieldEnum]
+
+
+export const PairingReshuffleLogScalarFieldEnum = {
+  id: 'id',
+  tournamentId: 'tournamentId',
+  adminUserId: 'adminUserId',
+  seed: 'seed',
+  costBefore: 'costBefore',
+  costAfter: 'costAfter',
+  createdAt: 'createdAt'
+} as const
+
+export type PairingReshuffleLogScalarFieldEnum = (typeof PairingReshuffleLogScalarFieldEnum)[keyof typeof PairingReshuffleLogScalarFieldEnum]
 
 
 export const EnrollmentScalarFieldEnum = {
@@ -248,6 +266,29 @@ export const MatchScalarFieldEnum = {
 } as const
 
 export type MatchScalarFieldEnum = (typeof MatchScalarFieldEnum)[keyof typeof MatchScalarFieldEnum]
+
+
+export const MatchLineupScalarFieldEnum = {
+  id: 'id',
+  matchId: 'matchId',
+  entrantId: 'entrantId',
+  membershipId: 'membershipId'
+} as const
+
+export type MatchLineupScalarFieldEnum = (typeof MatchLineupScalarFieldEnum)[keyof typeof MatchLineupScalarFieldEnum]
+
+
+export const MatchSubstitutionScalarFieldEnum = {
+  id: 'id',
+  matchId: 'matchId',
+  entrantId: 'entrantId',
+  outMembershipId: 'outMembershipId',
+  inMembershipId: 'inMembershipId',
+  adminUserId: 'adminUserId',
+  createdAt: 'createdAt'
+} as const
+
+export type MatchSubstitutionScalarFieldEnum = (typeof MatchSubstitutionScalarFieldEnum)[keyof typeof MatchSubstitutionScalarFieldEnum]
 
 
 export const GameScalarFieldEnum = {

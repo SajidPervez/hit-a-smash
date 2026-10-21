@@ -295,6 +295,8 @@ export type MatchWhereInput = {
   court?: Prisma.XOR<Prisma.CourtNullableScalarRelationFilter, Prisma.CourtWhereInput> | null
   points?: Prisma.MatchPointListRelationFilter
   games?: Prisma.GameListRelationFilter
+  lineups?: Prisma.MatchLineupListRelationFilter
+  substitutions?: Prisma.MatchSubstitutionListRelationFilter
 }
 
 export type MatchOrderByWithRelationInput = {
@@ -318,6 +320,8 @@ export type MatchOrderByWithRelationInput = {
   court?: Prisma.CourtOrderByWithRelationInput
   points?: Prisma.MatchPointOrderByRelationAggregateInput
   games?: Prisma.GameOrderByRelationAggregateInput
+  lineups?: Prisma.MatchLineupOrderByRelationAggregateInput
+  substitutions?: Prisma.MatchSubstitutionOrderByRelationAggregateInput
 }
 
 export type MatchWhereUniqueInput = Prisma.AtLeast<{
@@ -344,6 +348,8 @@ export type MatchWhereUniqueInput = Prisma.AtLeast<{
   court?: Prisma.XOR<Prisma.CourtNullableScalarRelationFilter, Prisma.CourtWhereInput> | null
   points?: Prisma.MatchPointListRelationFilter
   games?: Prisma.GameListRelationFilter
+  lineups?: Prisma.MatchLineupListRelationFilter
+  substitutions?: Prisma.MatchSubstitutionListRelationFilter
 }, "id">
 
 export type MatchOrderByWithAggregationInput = {
@@ -402,6 +408,8 @@ export type MatchCreateInput = {
   court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
   points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
   games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUncheckedCreateInput = {
@@ -420,6 +428,8 @@ export type MatchUncheckedCreateInput = {
   resultRecordedAt?: Date | string | null
   points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
   games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUpdateInput = {
@@ -438,6 +448,8 @@ export type MatchUpdateInput = {
   court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
   points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateInput = {
@@ -456,6 +468,8 @@ export type MatchUncheckedUpdateInput = {
   resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchCreateManyInput = {
@@ -744,6 +758,34 @@ export type MatchUncheckedUpdateManyWithoutWinnerNestedInput = {
   deleteMany?: Prisma.MatchScalarWhereInput | Prisma.MatchScalarWhereInput[]
 }
 
+export type MatchCreateNestedOneWithoutLineupsInput = {
+  create?: Prisma.XOR<Prisma.MatchCreateWithoutLineupsInput, Prisma.MatchUncheckedCreateWithoutLineupsInput>
+  connectOrCreate?: Prisma.MatchCreateOrConnectWithoutLineupsInput
+  connect?: Prisma.MatchWhereUniqueInput
+}
+
+export type MatchUpdateOneRequiredWithoutLineupsNestedInput = {
+  create?: Prisma.XOR<Prisma.MatchCreateWithoutLineupsInput, Prisma.MatchUncheckedCreateWithoutLineupsInput>
+  connectOrCreate?: Prisma.MatchCreateOrConnectWithoutLineupsInput
+  upsert?: Prisma.MatchUpsertWithoutLineupsInput
+  connect?: Prisma.MatchWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.MatchUpdateToOneWithWhereWithoutLineupsInput, Prisma.MatchUpdateWithoutLineupsInput>, Prisma.MatchUncheckedUpdateWithoutLineupsInput>
+}
+
+export type MatchCreateNestedOneWithoutSubstitutionsInput = {
+  create?: Prisma.XOR<Prisma.MatchCreateWithoutSubstitutionsInput, Prisma.MatchUncheckedCreateWithoutSubstitutionsInput>
+  connectOrCreate?: Prisma.MatchCreateOrConnectWithoutSubstitutionsInput
+  connect?: Prisma.MatchWhereUniqueInput
+}
+
+export type MatchUpdateOneRequiredWithoutSubstitutionsNestedInput = {
+  create?: Prisma.XOR<Prisma.MatchCreateWithoutSubstitutionsInput, Prisma.MatchUncheckedCreateWithoutSubstitutionsInput>
+  connectOrCreate?: Prisma.MatchCreateOrConnectWithoutSubstitutionsInput
+  upsert?: Prisma.MatchUpsertWithoutSubstitutionsInput
+  connect?: Prisma.MatchWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.MatchUpdateToOneWithWhereWithoutSubstitutionsInput, Prisma.MatchUpdateWithoutSubstitutionsInput>, Prisma.MatchUncheckedUpdateWithoutSubstitutionsInput>
+}
+
 export type MatchCreateNestedOneWithoutGamesInput = {
   create?: Prisma.XOR<Prisma.MatchCreateWithoutGamesInput, Prisma.MatchUncheckedCreateWithoutGamesInput>
   connectOrCreate?: Prisma.MatchCreateOrConnectWithoutGamesInput
@@ -829,6 +871,8 @@ export type MatchCreateWithoutTournamentInput = {
   court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
   points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
   games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUncheckedCreateWithoutTournamentInput = {
@@ -846,6 +890,8 @@ export type MatchUncheckedCreateWithoutTournamentInput = {
   resultRecordedAt?: Date | string | null
   points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
   games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
 }
 
 export type MatchCreateOrConnectWithoutTournamentInput = {
@@ -907,6 +953,8 @@ export type MatchCreateWithoutEntrantAInput = {
   court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
   points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
   games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUncheckedCreateWithoutEntrantAInput = {
@@ -924,6 +972,8 @@ export type MatchUncheckedCreateWithoutEntrantAInput = {
   resultRecordedAt?: Date | string | null
   points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
   games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
 }
 
 export type MatchCreateOrConnectWithoutEntrantAInput = {
@@ -950,6 +1000,8 @@ export type MatchCreateWithoutEntrantBInput = {
   court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
   points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
   games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUncheckedCreateWithoutEntrantBInput = {
@@ -967,6 +1019,8 @@ export type MatchUncheckedCreateWithoutEntrantBInput = {
   resultRecordedAt?: Date | string | null
   points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
   games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
 }
 
 export type MatchCreateOrConnectWithoutEntrantBInput = {
@@ -993,6 +1047,8 @@ export type MatchCreateWithoutWinnerInput = {
   court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
   points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
   games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUncheckedCreateWithoutWinnerInput = {
@@ -1010,6 +1066,8 @@ export type MatchUncheckedCreateWithoutWinnerInput = {
   resultRecordedAt?: Date | string | null
   points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
   games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
 }
 
 export type MatchCreateOrConnectWithoutWinnerInput = {
@@ -1069,6 +1127,190 @@ export type MatchUpdateManyWithWhereWithoutWinnerInput = {
   data: Prisma.XOR<Prisma.MatchUpdateManyMutationInput, Prisma.MatchUncheckedUpdateManyWithoutWinnerInput>
 }
 
+export type MatchCreateWithoutLineupsInput = {
+  id?: string
+  round: number
+  stage?: string | null
+  scoreA?: number | null
+  scoreB?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  resultRecordedAt?: Date | string | null
+  tournament: Prisma.TournamentCreateNestedOneWithoutMatchesInput
+  entrantA: Prisma.EntrantCreateNestedOneWithoutMatchesAsAInput
+  entrantB?: Prisma.EntrantCreateNestedOneWithoutMatchesAsBInput
+  winner?: Prisma.EntrantCreateNestedOneWithoutWinsInput
+  court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
+  points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
+  games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
+}
+
+export type MatchUncheckedCreateWithoutLineupsInput = {
+  id?: string
+  tournamentId: string
+  round: number
+  stage?: string | null
+  entrantAId: string
+  entrantBId?: string | null
+  winnerId?: string | null
+  scoreA?: number | null
+  scoreB?: number | null
+  courtId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  resultRecordedAt?: Date | string | null
+  points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
+  games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
+}
+
+export type MatchCreateOrConnectWithoutLineupsInput = {
+  where: Prisma.MatchWhereUniqueInput
+  create: Prisma.XOR<Prisma.MatchCreateWithoutLineupsInput, Prisma.MatchUncheckedCreateWithoutLineupsInput>
+}
+
+export type MatchUpsertWithoutLineupsInput = {
+  update: Prisma.XOR<Prisma.MatchUpdateWithoutLineupsInput, Prisma.MatchUncheckedUpdateWithoutLineupsInput>
+  create: Prisma.XOR<Prisma.MatchCreateWithoutLineupsInput, Prisma.MatchUncheckedCreateWithoutLineupsInput>
+  where?: Prisma.MatchWhereInput
+}
+
+export type MatchUpdateToOneWithWhereWithoutLineupsInput = {
+  where?: Prisma.MatchWhereInput
+  data: Prisma.XOR<Prisma.MatchUpdateWithoutLineupsInput, Prisma.MatchUncheckedUpdateWithoutLineupsInput>
+}
+
+export type MatchUpdateWithoutLineupsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  round?: Prisma.IntFieldUpdateOperationsInput | number
+  stage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  scoreA?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  scoreB?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tournament?: Prisma.TournamentUpdateOneRequiredWithoutMatchesNestedInput
+  entrantA?: Prisma.EntrantUpdateOneRequiredWithoutMatchesAsANestedInput
+  entrantB?: Prisma.EntrantUpdateOneWithoutMatchesAsBNestedInput
+  winner?: Prisma.EntrantUpdateOneWithoutWinsNestedInput
+  court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
+  points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
+  games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
+}
+
+export type MatchUncheckedUpdateWithoutLineupsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tournamentId?: Prisma.StringFieldUpdateOperationsInput | string
+  round?: Prisma.IntFieldUpdateOperationsInput | number
+  stage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  entrantAId?: Prisma.StringFieldUpdateOperationsInput | string
+  entrantBId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  winnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  scoreA?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  scoreB?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  courtId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
+  games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
+}
+
+export type MatchCreateWithoutSubstitutionsInput = {
+  id?: string
+  round: number
+  stage?: string | null
+  scoreA?: number | null
+  scoreB?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  resultRecordedAt?: Date | string | null
+  tournament: Prisma.TournamentCreateNestedOneWithoutMatchesInput
+  entrantA: Prisma.EntrantCreateNestedOneWithoutMatchesAsAInput
+  entrantB?: Prisma.EntrantCreateNestedOneWithoutMatchesAsBInput
+  winner?: Prisma.EntrantCreateNestedOneWithoutWinsInput
+  court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
+  points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
+  games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+}
+
+export type MatchUncheckedCreateWithoutSubstitutionsInput = {
+  id?: string
+  tournamentId: string
+  round: number
+  stage?: string | null
+  entrantAId: string
+  entrantBId?: string | null
+  winnerId?: string | null
+  scoreA?: number | null
+  scoreB?: number | null
+  courtId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  resultRecordedAt?: Date | string | null
+  points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
+  games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+}
+
+export type MatchCreateOrConnectWithoutSubstitutionsInput = {
+  where: Prisma.MatchWhereUniqueInput
+  create: Prisma.XOR<Prisma.MatchCreateWithoutSubstitutionsInput, Prisma.MatchUncheckedCreateWithoutSubstitutionsInput>
+}
+
+export type MatchUpsertWithoutSubstitutionsInput = {
+  update: Prisma.XOR<Prisma.MatchUpdateWithoutSubstitutionsInput, Prisma.MatchUncheckedUpdateWithoutSubstitutionsInput>
+  create: Prisma.XOR<Prisma.MatchCreateWithoutSubstitutionsInput, Prisma.MatchUncheckedCreateWithoutSubstitutionsInput>
+  where?: Prisma.MatchWhereInput
+}
+
+export type MatchUpdateToOneWithWhereWithoutSubstitutionsInput = {
+  where?: Prisma.MatchWhereInput
+  data: Prisma.XOR<Prisma.MatchUpdateWithoutSubstitutionsInput, Prisma.MatchUncheckedUpdateWithoutSubstitutionsInput>
+}
+
+export type MatchUpdateWithoutSubstitutionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  round?: Prisma.IntFieldUpdateOperationsInput | number
+  stage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  scoreA?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  scoreB?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tournament?: Prisma.TournamentUpdateOneRequiredWithoutMatchesNestedInput
+  entrantA?: Prisma.EntrantUpdateOneRequiredWithoutMatchesAsANestedInput
+  entrantB?: Prisma.EntrantUpdateOneWithoutMatchesAsBNestedInput
+  winner?: Prisma.EntrantUpdateOneWithoutWinsNestedInput
+  court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
+  points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
+  games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+}
+
+export type MatchUncheckedUpdateWithoutSubstitutionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tournamentId?: Prisma.StringFieldUpdateOperationsInput | string
+  round?: Prisma.IntFieldUpdateOperationsInput | number
+  stage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  entrantAId?: Prisma.StringFieldUpdateOperationsInput | string
+  entrantBId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  winnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  scoreA?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  scoreB?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  courtId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
+  games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+}
+
 export type MatchCreateWithoutGamesInput = {
   id?: string
   round: number
@@ -1084,6 +1326,8 @@ export type MatchCreateWithoutGamesInput = {
   winner?: Prisma.EntrantCreateNestedOneWithoutWinsInput
   court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
   points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUncheckedCreateWithoutGamesInput = {
@@ -1101,6 +1345,8 @@ export type MatchUncheckedCreateWithoutGamesInput = {
   updatedAt?: Date | string
   resultRecordedAt?: Date | string | null
   points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
 }
 
 export type MatchCreateOrConnectWithoutGamesInput = {
@@ -1134,6 +1380,8 @@ export type MatchUpdateWithoutGamesInput = {
   winner?: Prisma.EntrantUpdateOneWithoutWinsNestedInput
   court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
   points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateWithoutGamesInput = {
@@ -1151,6 +1399,8 @@ export type MatchUncheckedUpdateWithoutGamesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchCreateWithoutCourtInput = {
@@ -1168,6 +1418,8 @@ export type MatchCreateWithoutCourtInput = {
   winner?: Prisma.EntrantCreateNestedOneWithoutWinsInput
   points?: Prisma.MatchPointCreateNestedManyWithoutMatchInput
   games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUncheckedCreateWithoutCourtInput = {
@@ -1185,6 +1437,8 @@ export type MatchUncheckedCreateWithoutCourtInput = {
   resultRecordedAt?: Date | string | null
   points?: Prisma.MatchPointUncheckedCreateNestedManyWithoutMatchInput
   games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
 }
 
 export type MatchCreateOrConnectWithoutCourtInput = {
@@ -1227,6 +1481,8 @@ export type MatchCreateWithoutPointsInput = {
   winner?: Prisma.EntrantCreateNestedOneWithoutWinsInput
   court?: Prisma.CourtCreateNestedOneWithoutMatchesInput
   games?: Prisma.GameCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionCreateNestedManyWithoutMatchInput
 }
 
 export type MatchUncheckedCreateWithoutPointsInput = {
@@ -1244,6 +1500,8 @@ export type MatchUncheckedCreateWithoutPointsInput = {
   updatedAt?: Date | string
   resultRecordedAt?: Date | string | null
   games?: Prisma.GameUncheckedCreateNestedManyWithoutMatchInput
+  lineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMatchInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedCreateNestedManyWithoutMatchInput
 }
 
 export type MatchCreateOrConnectWithoutPointsInput = {
@@ -1277,6 +1535,8 @@ export type MatchUpdateWithoutPointsInput = {
   winner?: Prisma.EntrantUpdateOneWithoutWinsNestedInput
   court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
   games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateWithoutPointsInput = {
@@ -1294,6 +1554,8 @@ export type MatchUncheckedUpdateWithoutPointsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchCreateManyTournamentInput = {
@@ -1326,6 +1588,8 @@ export type MatchUpdateWithoutTournamentInput = {
   court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
   points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateWithoutTournamentInput = {
@@ -1343,6 +1607,8 @@ export type MatchUncheckedUpdateWithoutTournamentInput = {
   resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateManyWithoutTournamentInput = {
@@ -1420,6 +1686,8 @@ export type MatchUpdateWithoutEntrantAInput = {
   court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
   points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateWithoutEntrantAInput = {
@@ -1437,6 +1705,8 @@ export type MatchUncheckedUpdateWithoutEntrantAInput = {
   resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateManyWithoutEntrantAInput = {
@@ -1469,6 +1739,8 @@ export type MatchUpdateWithoutEntrantBInput = {
   court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
   points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateWithoutEntrantBInput = {
@@ -1486,6 +1758,8 @@ export type MatchUncheckedUpdateWithoutEntrantBInput = {
   resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateManyWithoutEntrantBInput = {
@@ -1518,6 +1792,8 @@ export type MatchUpdateWithoutWinnerInput = {
   court?: Prisma.CourtUpdateOneWithoutMatchesNestedInput
   points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateWithoutWinnerInput = {
@@ -1535,6 +1811,8 @@ export type MatchUncheckedUpdateWithoutWinnerInput = {
   resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateManyWithoutWinnerInput = {
@@ -1582,6 +1860,8 @@ export type MatchUpdateWithoutCourtInput = {
   winner?: Prisma.EntrantUpdateOneWithoutWinsNestedInput
   points?: Prisma.MatchPointUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateWithoutCourtInput = {
@@ -1599,6 +1879,8 @@ export type MatchUncheckedUpdateWithoutCourtInput = {
   resultRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   points?: Prisma.MatchPointUncheckedUpdateManyWithoutMatchNestedInput
   games?: Prisma.GameUncheckedUpdateManyWithoutMatchNestedInput
+  lineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMatchNestedInput
+  substitutions?: Prisma.MatchSubstitutionUncheckedUpdateManyWithoutMatchNestedInput
 }
 
 export type MatchUncheckedUpdateManyWithoutCourtInput = {
@@ -1624,11 +1906,15 @@ export type MatchUncheckedUpdateManyWithoutCourtInput = {
 export type MatchCountOutputType = {
   points: number
   games: number
+  lineups: number
+  substitutions: number
 }
 
 export type MatchCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   points?: boolean | MatchCountOutputTypeCountPointsArgs
   games?: boolean | MatchCountOutputTypeCountGamesArgs
+  lineups?: boolean | MatchCountOutputTypeCountLineupsArgs
+  substitutions?: boolean | MatchCountOutputTypeCountSubstitutionsArgs
 }
 
 /**
@@ -1655,6 +1941,20 @@ export type MatchCountOutputTypeCountGamesArgs<ExtArgs extends runtime.Types.Ext
   where?: Prisma.GameWhereInput
 }
 
+/**
+ * MatchCountOutputType without action
+ */
+export type MatchCountOutputTypeCountLineupsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MatchLineupWhereInput
+}
+
+/**
+ * MatchCountOutputType without action
+ */
+export type MatchCountOutputTypeCountSubstitutionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MatchSubstitutionWhereInput
+}
+
 
 export type MatchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1677,6 +1977,8 @@ export type MatchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   court?: boolean | Prisma.Match$courtArgs<ExtArgs>
   points?: boolean | Prisma.Match$pointsArgs<ExtArgs>
   games?: boolean | Prisma.Match$gamesArgs<ExtArgs>
+  lineups?: boolean | Prisma.Match$lineupsArgs<ExtArgs>
+  substitutions?: boolean | Prisma.Match$substitutionsArgs<ExtArgs>
   _count?: boolean | Prisma.MatchCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["match"]>
 
@@ -1747,6 +2049,8 @@ export type MatchInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   court?: boolean | Prisma.Match$courtArgs<ExtArgs>
   points?: boolean | Prisma.Match$pointsArgs<ExtArgs>
   games?: boolean | Prisma.Match$gamesArgs<ExtArgs>
+  lineups?: boolean | Prisma.Match$lineupsArgs<ExtArgs>
+  substitutions?: boolean | Prisma.Match$substitutionsArgs<ExtArgs>
   _count?: boolean | Prisma.MatchCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type MatchIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1774,6 +2078,8 @@ export type $MatchPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     court: Prisma.$CourtPayload<ExtArgs> | null
     points: Prisma.$MatchPointPayload<ExtArgs>[]
     games: Prisma.$GamePayload<ExtArgs>[]
+    lineups: Prisma.$MatchLineupPayload<ExtArgs>[]
+    substitutions: Prisma.$MatchSubstitutionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2190,6 +2496,8 @@ export interface Prisma__MatchClient<T, Null = never, ExtArgs extends runtime.Ty
   court<T extends Prisma.Match$courtArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Match$courtArgs<ExtArgs>>): Prisma.Prisma__CourtClient<runtime.Types.Result.GetResult<Prisma.$CourtPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   points<T extends Prisma.Match$pointsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Match$pointsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MatchPointPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   games<T extends Prisma.Match$gamesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Match$gamesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GamePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  lineups<T extends Prisma.Match$lineupsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Match$lineupsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MatchLineupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  substitutions<T extends Prisma.Match$substitutionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Match$substitutionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MatchSubstitutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2733,6 +3041,54 @@ export type Match$gamesArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   distinct?: Prisma.GameScalarFieldEnum | Prisma.GameScalarFieldEnum[]
+}
+
+/**
+ * Match.lineups
+ */
+export type Match$lineupsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MatchLineup
+   */
+  select?: Prisma.MatchLineupSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MatchLineup
+   */
+  omit?: Prisma.MatchLineupOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MatchLineupInclude<ExtArgs> | null
+  where?: Prisma.MatchLineupWhereInput
+  orderBy?: Prisma.MatchLineupOrderByWithRelationInput | Prisma.MatchLineupOrderByWithRelationInput[]
+  cursor?: Prisma.MatchLineupWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MatchLineupScalarFieldEnum | Prisma.MatchLineupScalarFieldEnum[]
+}
+
+/**
+ * Match.substitutions
+ */
+export type Match$substitutionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MatchSubstitution
+   */
+  select?: Prisma.MatchSubstitutionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MatchSubstitution
+   */
+  omit?: Prisma.MatchSubstitutionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MatchSubstitutionInclude<ExtArgs> | null
+  where?: Prisma.MatchSubstitutionWhereInput
+  orderBy?: Prisma.MatchSubstitutionOrderByWithRelationInput | Prisma.MatchSubstitutionOrderByWithRelationInput[]
+  cursor?: Prisma.MatchSubstitutionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MatchSubstitutionScalarFieldEnum | Prisma.MatchSubstitutionScalarFieldEnum[]
 }
 
 /**

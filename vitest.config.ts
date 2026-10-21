@@ -1,9 +1,13 @@
 import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
-import dotenv from "dotenv";
+import { assertDisposableTestDatabase } from "./src/lib/dbSafety";
 
-dotenv.config({ path: ".env.local" });
+// Deliberately NOT loading .env.local: it holds the real Neon DATABASE_URL, and
+// the setup file deletes every row before each test. Tests run against a
+// disposable local SQLite file (created by `npm test` via the pretest script).
+const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? "file:./test.db";
+assertDisposableTestDatabase(testDatabaseUrl);
 
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
@@ -31,7 +35,7 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, "**/.claude/worktrees/**"],
     setupFiles: ["./vitest.setup.ts"],
     env: {
-      DATABASE_URL: process.env.DATABASE_URL!,
+      DATABASE_URL: testDatabaseUrl,
     },
   },
 });

@@ -16,6 +16,9 @@ import {
   finalizeTournament,
 } from "../src/server/tournaments/tournamentService";
 import { recordMatchResult } from "../src/server/tournaments/matchService";
+import { assertLocalOrExplicitRemote } from "../src/lib/dbSafety";
+
+assertLocalOrExplicitRemote(process.env.DATABASE_URL, "db:seed");
 
 const PASSWORD = "password123";
 

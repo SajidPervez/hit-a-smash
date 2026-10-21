@@ -1,8 +1,24 @@
 import type { TournamentFormat } from "@/generated/prisma/enums";
 
+import {
+  defaultPairingSeed,
+  findBestPairings,
+  findBestTrioPairings,
+  type PartnerHistory,
+} from "./balancedPairing";
+import type { PairingConfig } from "./pairingConfig";
+
 export type MemberForPairing = {
   membershipId: string;
+  /**
+   * Stored whole-number club skill. It is what Entrant.avgSkill is averaged
+   * from, and the skill used for balancing when `skill` isn't given.
+   */
   skillLevel: number;
+  /** Effective 1-5 skill (see computeSkillScores). Falls back to skillLevel. */
+  skill?: number;
+  /** 0-1 confidence in `skill`. Defaults to 1 (no uncertainty penalty). */
+  confidence?: number;
 };
 
 export type EntrantDraft = {
@@ -10,45 +26,35 @@ export type EntrantDraft = {
   avgSkill: number;
 };
 
-/**
- * Distributes sorted members across teams in "snake draft" order
- * (0,1,..,N-1,N-1,..,1,0,...) so each team gets a mix of high and low
- * skill players, keeping average team skill balanced.
- */
-function snakeDraftTeams(
-  members: MemberForPairing[],
-  numTeams: number,
-): EntrantDraft[] {
-  const sorted = [...members].sort((a, b) => b.skillLevel - a.skillLevel);
-  const teams: { memberIds: string[]; skills: number[] }[] = Array.from(
-    { length: numTeams },
-    () => ({ memberIds: [], skills: [] }),
-  );
-
-  let team = 0;
-  let dir: 1 | -1 = 1;
-  for (const m of sorted) {
-    teams[team].memberIds.push(m.membershipId);
-    teams[team].skills.push(m.skillLevel);
-    if (dir === 1) {
-      if (team === numTeams - 1) dir = -1;
-      else team++;
-    } else {
-      if (team === 0) dir = 1;
-      else team--;
-    }
-  }
-
-  return teams.map((t) => ({
-    memberIds: t.memberIds,
-    avgSkill: t.skills.reduce((sum, s) => sum + s, 0) / t.skills.length,
-  }));
-}
+/** Optional inputs for the balanced pairing of DOUBLES / TEAM entrants. */
+export type PairingOptions = {
+  /** Past partnerships; repeats are penalised. */
+  history?: PartnerHistory;
+  /** Teams the admin wants kept together. */
+  lockedTeams?: string[][];
+  /** Random seed; defaults to one derived from the roster, so it's deterministic. */
+  seed?: number;
+  config?: Partial<PairingConfig>;
+  /**
+   * DOUBLES with an odd roster: build one rotating trio (a team of 3 of which
+   * two play each match) and pairs for everyone else.
+   */
+  trio?: boolean;
+};
 
 export class InvalidTeamSizeError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "InvalidTeamSizeError";
+  }
+}
+
+export class OddPlayerCountError extends Error {
+  constructor(count: number) {
+    super(
+      `Cannot pair ${count} players into doubles teams — choose how to handle the extra player first`,
+    );
+    this.name = "OddPlayerCountError";
   }
 }
 
@@ -75,22 +81,32 @@ function expectedGroupSize(format: TournamentFormat, teamSize?: number): number 
  * instead of the auto snake draft. `groups` must exactly partition
  * `members` — every member accounted for exactly once — with each group
  * sized correctly for the format. avgSkill is computed from the real
- * skill levels of each group's members, same formula as snakeDraftTeams.
+ * skill levels of each group's members.
  */
 export function buildEntrantsFromGroups(
   groups: string[][],
   members: MemberForPairing[],
   format: TournamentFormat,
   teamSize?: number,
+  options: { allowTrio?: boolean } = {},
 ): EntrantDraft[] {
   const size = expectedGroupSize(format, teamSize);
+  // With the rotating-trio strategy exactly one DOUBLES team has 3 members.
+  const trioGroups = options.allowTrio && format === "DOUBLES" ? 1 : 0;
+  const oversized = groups.filter((g) => g.length === size + 1).length;
   const skillByMembershipId = new Map(
     members.map((m) => [m.membershipId, m.skillLevel]),
   );
 
   const seen = new Set<string>();
+  if (trioGroups > 0 && oversized !== 1) {
+    throw new InvalidGroupingError(
+      "The rotating-trio strategy needs exactly one team of 3 players",
+    );
+  }
   for (const group of groups) {
-    if (group.length !== size) {
+    const isTrio = trioGroups > 0 && group.length === size + 1;
+    if (group.length !== size && !isTrio) {
       throw new InvalidGroupingError(
         `Each entrant must have exactly ${size} member(s) for ${format}, got a group of ${group.length}`,
       );
@@ -124,10 +140,18 @@ export function buildEntrantsFromGroups(
   });
 }
 
+/**
+ * Builds entrants from an even-sized roster. SINGLES is one member per
+ * entrant. DOUBLES and TEAM are balanced by skill (see balancedPairing):
+ * each team's strength leans toward its weaker member, spread between teams
+ * is minimised, and repeat partnerships and low-confidence pairs are
+ * penalised.
+ */
 export function buildEntrants(
   members: MemberForPairing[],
   format: TournamentFormat,
   teamSize?: number,
+  options: PairingOptions = {},
 ): EntrantDraft[] {
   if (format === "SINGLES") {
     return members.map((m) => ({
@@ -135,23 +159,67 @@ export function buildEntrants(
       avgSkill: m.skillLevel,
     }));
   }
-  if (format === "DOUBLES") {
-    return snakeDraftTeams(members, members.length / 2);
+
+  const size = expectedGroupSize(format, teamSize);
+  if (options.trio && format === "DOUBLES" && members.length % 2 === 1) {
+    return buildTrioEntrants(members, options);
   }
-  if (format === "TEAM") {
-    if (!teamSize || teamSize < 2) {
-      throw new InvalidTeamSizeError(
-        "teamSize (>=2) is required for TEAM format",
-      );
-    }
-    if (members.length % teamSize !== 0) {
-      throw new InvalidTeamSizeError(
-        `member count (${members.length}) must be evenly divisible by teamSize (${teamSize})`,
-      );
-    }
-    return snakeDraftTeams(members, members.length / teamSize);
+  if (format === "DOUBLES" && members.length % 2 !== 0) {
+    throw new OddPlayerCountError(members.length);
   }
-  throw new Error(`buildEntrants does not support format: ${format}`);
+  if (format === "TEAM" && members.length % size !== 0) {
+    throw new InvalidTeamSizeError(
+      `member count (${members.length}) must be evenly divisible by teamSize (${size})`,
+    );
+  }
+
+  const players = members.map((m) => ({
+    id: m.membershipId,
+    skill: m.skill ?? m.skillLevel,
+    confidence: m.confidence ?? 1,
+  }));
+  const levelById = new Map(members.map((m) => [m.membershipId, m.skillLevel]));
+  const seed =
+    options.seed ?? defaultPairingSeed(players.map((p) => p.id));
+
+  const { best } = findBestPairings({
+    players,
+    teamSize: size,
+    history: options.history,
+    lockedTeams: options.lockedTeams,
+    seed,
+    config: options.config,
+  });
+
+  return best.teams.map((team) => ({
+    memberIds: team,
+    avgSkill:
+      team.reduce((total, id) => total + levelById.get(id)!, 0) / team.length,
+  }));
+}
+
+function buildTrioEntrants(
+  members: MemberForPairing[],
+  options: PairingOptions,
+): EntrantDraft[] {
+  const players = members.map((m) => ({
+    id: m.membershipId,
+    skill: m.skill ?? m.skillLevel,
+    confidence: m.confidence ?? 1,
+  }));
+  const levelById = new Map(members.map((m) => [m.membershipId, m.skillLevel]));
+  const { best } = findBestTrioPairings({
+    players,
+    history: options.history,
+    lockedTeams: options.lockedTeams,
+    seed: options.seed ?? defaultPairingSeed(players.map((p) => p.id)),
+    config: options.config,
+  });
+  return best.teams.map((team) => ({
+    memberIds: team,
+    avgSkill:
+      team.reduce((total, id) => total + levelById.get(id)!, 0) / team.length,
+  }));
 }
 
 /**

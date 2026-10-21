@@ -46,27 +46,47 @@ async function getCreateTournamentError(response: Response): Promise<string> {
     : "Could not create tournament.";
 }
 
+export type TournamentSettings = {
+  id: string;
+  title: string;
+  format: Format;
+  teamSize: number | null;
+  structure: Structure;
+  knockoutCutoff: number | null;
+  bestOf3: boolean;
+};
+
 export default function NewTournamentForm({
   clubId,
   activeMemberCount,
+  tournament,
 }: {
   clubId: string;
   activeMemberCount: number;
+  /** When set, the form edits this ENROLLING tournament instead of creating one. */
+  tournament?: TournamentSettings;
 }) {
+  const isEdit = tournament !== undefined;
   const router = useRouter();
   const [title, setTitle] = useState(() =>
+    tournament?.title ??
     `${new Intl.DateTimeFormat("en-US", {
       month: "long",
       year: "numeric",
     }).format(new Date())} Tournament`,
   );
-  const [format, setFormat] = useState<Format>("SINGLES");
-  const [teamSize, setTeamSize] = useState(3);
-  const [structure, setStructure] = useState<Structure>("SINGLE_ELIMINATION");
-  const [knockoutCutoff, setKnockoutCutoff] = useState(
-    () => getPreferredKnockoutCutoff(activeMemberCount) ?? 2,
+  const [format, setFormat] = useState<Format>(tournament?.format ?? "SINGLES");
+  const [teamSize, setTeamSize] = useState(tournament?.teamSize ?? 3);
+  const [structure, setStructure] = useState<Structure>(
+    tournament?.structure ?? "SINGLE_ELIMINATION",
   );
-  const [bestOf3, setBestOf3] = useState(false);
+  const [knockoutCutoff, setKnockoutCutoff] = useState(
+    () =>
+      tournament?.knockoutCutoff ??
+      getPreferredKnockoutCutoff(activeMemberCount) ??
+      2,
+  );
+  const [bestOf3, setBestOf3] = useState(tournament?.bestOf3 ?? false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -91,8 +111,12 @@ export default function NewTournamentForm({
     setSubmitting(true);
 
     try {
-      const response = await fetch(`/api/clubs/${clubId}/tournaments`, {
-        method: "POST",
+      const response = await fetch(
+        isEdit
+          ? `/api/tournaments/${tournament.id}`
+          : `/api/clubs/${clubId}/tournaments`,
+        {
+        method: isEdit ? "PATCH" : "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title,
@@ -106,7 +130,8 @@ export default function NewTournamentForm({
               }
             : {}),
         }),
-      });
+        },
+      );
 
       if (!response.ok) {
         setError(await getCreateTournamentError(response));
@@ -118,12 +143,13 @@ export default function NewTournamentForm({
           tournament?: { id?: unknown };
         };
         if (typeof body.tournament?.id !== "string") {
-          setError("Could not create tournament. The server returned an invalid response.");
+          setError("Could not save tournament. The server returned an invalid response.");
           return;
         }
         router.push(`/clubs/${clubId}/tournaments/${body.tournament.id}`);
+        router.refresh();
       } catch {
-        setError("Could not create tournament. The server returned an invalid response.");
+        setError("Could not save tournament. The server returned an invalid response.");
       }
     } catch {
       setError("Could not reach the server. Please try again.");
@@ -135,18 +161,24 @@ export default function NewTournamentForm({
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <Link
-        href={`/clubs/${clubId}`}
+        href={
+          isEdit
+            ? `/clubs/${clubId}/tournaments/${tournament.id}`
+            : `/clubs/${clubId}`
+        }
         className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeftIcon className="size-4" />
-        Back to club
+        {isEdit ? "Back to tournament" : "Back to club"}
       </Link>
 
       <Card>
         <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
-          <span className="eyebrow text-primary">NEW EVENT</span>
+          <span className="eyebrow text-primary">
+            {isEdit ? "EDIT EVENT" : "NEW EVENT"}
+          </span>
           <CardTitle as="h1" className="text-2xl">
-            Create tournament
+            {isEdit ? "Edit tournament settings" : "Create tournament"}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -331,8 +363,10 @@ export default function NewTournamentForm({
             )}
 
             <p className="rounded-lg border border-border bg-elevated p-3.5 text-sm leading-relaxed text-muted-foreground">
-              Active members will enroll themselves once the tournament is
-              created. You finalize it when the roster&apos;s ready — Round 1 is
+              {isEdit
+                ? "Enrolled members stay enrolled. The cutoff is checked against the roster again when you finalize."
+                : "Active members will enroll themselves once the tournament is created."}{" "}
+              You finalize it when the roster&apos;s ready — Round 1 is
               generated at that point, not before.
               {effectiveStructure === "GROUP_KNOCKOUT" &&
                 ` Entrants play a round-robin group stage first; the top ${selectedKnockoutCutoff} finishers then move into a seeded knockout bracket. Matches are ${bestOf3 ? "best of 3 games" : "a single game to 21"}.`}
@@ -346,7 +380,13 @@ export default function NewTournamentForm({
               disabled={submitting}
               aria-busy={submitting}
             >
-              {submitting ? "Creating…" : "Create tournament"}
+              {submitting
+                ? isEdit
+                  ? "Saving…"
+                  : "Creating…"
+                : isEdit
+                  ? "Save changes"
+                  : "Create tournament"}
             </Button>
           </form>
         </CardContent>

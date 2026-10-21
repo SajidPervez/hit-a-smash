@@ -154,6 +154,32 @@ function computeBadges(input: {
   }
 }
 
+type FeedUser = { name: string; avatarUrl: string | null };
+
+/** The players shown for one side of a match: the lineup if one was set, else all members. */
+function feedPlayers(
+  match: {
+    lineups: {
+      entrantId: string;
+      membershipId: string;
+      membership: { user: FeedUser };
+    }[];
+  },
+  entrantId: string,
+  members: { membershipId: string; membership: { user: FeedUser } }[],
+) {
+  const fielded = match.lineups.filter((l) => l.entrantId === entrantId);
+  const source =
+    fielded.length > 0
+      ? fielded.map((l) => ({ membershipId: l.membershipId, user: l.membership.user }))
+      : members.map((m) => ({ membershipId: m.membershipId, user: m.membership.user }));
+  return source.map((p) => ({
+    membershipId: p.membershipId,
+    name: p.user.name,
+    avatarUrl: p.user.avatarUrl,
+  }));
+}
+
 /**
  * Upserts the MATCH_COMPLETED activity for a decided match (create on first
  * decision, update on corrections — reactions stay attached either way).
@@ -182,15 +208,29 @@ export async function upsertMatchCompletedActivity(
         },
       },
       games: { orderBy: { gameNumber: "asc" } },
+      lineups: { include: { membership: { include: { user: true } } } },
     },
   });
   if (!full.entrantB) return;
 
   const winnerEntrant =
     full.winnerId === full.entrantAId ? full.entrantA : full.entrantB;
-  const winnerMembers = winnerEntrant.members.map((m) => m.membershipId);
+  // Who was actually on court for a side: a rotating trio fields two of
+  // three, and a reserve may have been substituted in (see MatchLineup).
+  const playersOf = (entrant: typeof full.entrantA) => {
+    const fielded = full.lineups.filter((l) => l.entrantId === entrant.id);
+    return fielded.length > 0
+      ? fielded.map((l) => ({ membershipId: l.membershipId, name: l.membership.user.name }))
+      : entrant.members.map((m) => ({
+          membershipId: m.membershipId,
+          name: m.membership.user.name,
+        }));
+  };
+  const winnerMembers = playersOf(winnerEntrant).map((p) => p.membershipId);
   const namesOf = (entrant: typeof full.entrantA) =>
-    entrant.members.map((m) => m.membership.user.name).join(" & ");
+    playersOf(entrant)
+      .map((p) => p.name)
+      .join(" & ");
 
   const matchesInRound = await db.match.count({
     where: {
@@ -237,8 +277,8 @@ export async function upsertMatchCompletedActivity(
     entrantAName: namesOf(full.entrantA),
     entrantBName: namesOf(full.entrantB),
     winnerName: namesOf(winnerEntrant),
-    entrantAMembers: full.entrantA.members.map((m) => m.membershipId),
-    entrantBMembers: full.entrantB.members.map((m) => m.membershipId),
+    entrantAMembers: playersOf(full.entrantA).map((p) => p.membershipId),
+    entrantBMembers: playersOf(full.entrantB).map((p) => p.membershipId),
     winnerMembers,
     scores:
       full.games.length > 0
@@ -264,8 +304,8 @@ export async function upsertMatchCompletedActivity(
     winnerEntrantId: winnerEntrant.id,
     winnerMembers,
     participants: [
-      ...full.entrantA.members.map((m) => m.membershipId),
-      ...full.entrantB.members.map((m) => m.membershipId),
+      ...playersOf(full.entrantA).map((p) => p.membershipId),
+      ...playersOf(full.entrantB).map((p) => p.membershipId),
     ],
   });
 }
@@ -902,6 +942,9 @@ export async function getClubActivity(
         },
       },
       games: { orderBy: { gameNumber: "asc" } },
+      lineups: {
+        include: { membership: { include: { user: true } } },
+      },
     },
   });
   const matchById = new Map(matches.map((m) => [m.id, m]));
@@ -937,21 +980,13 @@ export async function getClubActivity(
         entrants: [
           {
             id: m.entrantAId,
-            players: m.entrantA.members.map((mem) => ({
-              membershipId: mem.membershipId,
-              name: mem.membership.user.name,
-              avatarUrl: mem.membership.user.avatarUrl,
-            })),
+            players: feedPlayers(m, m.entrantAId, m.entrantA.members),
           },
           ...(m.entrantB
             ? [
                 {
                   id: m.entrantBId!,
-                  players: m.entrantB.members.map((mem) => ({
-                    membershipId: mem.membershipId,
-                    name: mem.membership.user.name,
-                    avatarUrl: mem.membership.user.avatarUrl,
-                  })),
+                  players: feedPlayers(m, m.entrantBId!, m.entrantB.members),
                 },
               ]
             : []),

@@ -157,7 +157,7 @@ function assertValidScore(scoreA: number, scoreB: number) {
 async function maybeGenerateKnockoutBracket(
   db: Pick<
     typeof prisma,
-    "match" | "tournament" | "entrant" | "game" | "activityEvent"
+    "match" | "tournament" | "entrant" | "game" | "activityEvent" | "matchLineup"
   >,
   tournamentId: string,
 ) {
@@ -195,7 +195,7 @@ async function maybeGenerateKnockoutBracket(
 async function maybeAdvanceKnockoutRound(
   db: Pick<
     typeof prisma,
-    "match" | "tournament" | "entrant" | "game" | "activityEvent"
+    "match" | "tournament" | "entrant" | "game" | "activityEvent" | "matchLineup"
   >,
   tournamentId: string,
   round: number,
@@ -250,7 +250,7 @@ async function maybeAdvanceKnockoutRound(
 async function advanceGroupKnockoutTournament(
   db: Pick<
     typeof prisma,
-    "match" | "tournament" | "entrant" | "game" | "activityEvent"
+    "match" | "tournament" | "entrant" | "game" | "activityEvent" | "matchLineup"
   >,
   match: { tournamentId: string; round: number; stage: MatchStage | null },
 ) {
@@ -266,11 +266,13 @@ async function advanceGroupKnockoutTournament(
  * deleted while Game rows still reference it via the FK).
  */
 async function deleteMatchesWithGames(
-  tx: Pick<typeof prisma, "game" | "match">,
+  tx: Pick<typeof prisma, "game" | "match" | "matchLineup" | "matchSubstitution">,
   matchIds: string[],
 ) {
   if (matchIds.length === 0) return;
   await tx.game.deleteMany({ where: { matchId: { in: matchIds } } });
+  await tx.matchLineup.deleteMany({ where: { matchId: { in: matchIds } } });
+  await tx.matchSubstitution.deleteMany({ where: { matchId: { in: matchIds } } });
   await tx.match.deleteMany({ where: { id: { in: matchIds } } });
 }
 
