@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { summarizeBalance, teamStrength } from "@/lib/pairingBalance";
+import { summarizeBalance, teamStrength, trioStrength } from "@/lib/pairingBalance";
 import { cn } from "@/lib/utils";
 
 type Member = { membershipId: string; name: string; skill?: number };
@@ -22,6 +22,7 @@ type Reserve = { membershipId: string; name: string };
 type Preview = {
   groups: Group[];
   reserve?: Reserve | null;
+  oddPlayerStrategy?: string | null;
   seed?: number;
   refill?: number;
   shownKeys?: string[];
@@ -58,13 +59,17 @@ const BALANCE_STYLES = {
   Poor: "border-destructive/30 bg-destructive/10 text-destructive",
 } as const;
 
-function balanceOf(groups: Group[]) {
+function balanceOf(groups: Group[], trio: boolean) {
   const withSkills = groups.filter(
     (g) => g.members.length > 0 && g.members.every((m) => typeof m.skill === "number"),
   );
   if (withSkills.length < 2) return null;
   return summarizeBalance(
-    withSkills.map((g) => teamStrength(g.members.map((m) => m.skill!))),
+    withSkills.map((g) =>
+      trio && g.members.length === 3
+        ? trioStrength(g.members.map((m) => m.skill!))
+        : teamStrength(g.members.map((m) => m.skill!)),
+    ),
   );
 }
 
@@ -80,7 +85,7 @@ export default function FinalizePanel({
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [oddPrompt, setOddPrompt] = useState<OddPrompt | null>(null);
-  const [oddChoice, setOddChoice] = useState<"RESERVE" | "WAIT">("RESERVE");
+  const [oddChoice, setOddChoice] = useState<"TRIO" | "RESERVE" | "WAIT">("TRIO");
   const [savingChoice, setSavingChoice] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -271,7 +276,7 @@ export default function FinalizePanel({
     }
   }
 
-  const balance = groups ? balanceOf(groups) : null;
+  const balance = groups ? balanceOf(groups, preview?.oddPlayerStrategy === "TRIO") : null;
   const canReshuffle = !!groups && groups.some((g) => g.members.length >= 2);
 
   return (
@@ -294,11 +299,17 @@ export default function FinalizePanel({
             </p>
             <fieldset className="flex flex-col gap-2 text-sm">
               <legend className="sr-only">Extra player handling</legend>
-              <label className="flex cursor-not-allowed items-start gap-2 opacity-50">
-                <input type="radio" name="odd-strategy" disabled className="mt-1" />
+              <label className="flex cursor-pointer items-start gap-2">
+                <input
+                  type="radio"
+                  name="odd-strategy"
+                  className="mt-1"
+                  checked={oddChoice === "TRIO"}
+                  onChange={() => setOddChoice("TRIO")}
+                />
                 <span>
-                  <span className="font-medium">Rotating trio</span> — coming soon.
-                  One team of three, two playing each match.
+                  <span className="font-medium">Rotating trio</span> — one team of
+                  three; two of them play each match and take turns sitting out.
                 </span>
               </label>
               <label className="flex cursor-pointer items-start gap-2">
@@ -369,6 +380,14 @@ export default function FinalizePanel({
                   strongest to weakest team spread {balance.spread.toFixed(2)}
                 </span>
               </div>
+            )}
+
+            {preview?.oddPlayerStrategy === "TRIO" && (
+              <p className="rounded-lg border border-border bg-elevated p-3 text-sm">
+                <span className="font-medium">Rotating trio:</span> the team of
+                three counts as one entrant. Two members play each match and
+                the lineup rotates automatically; you can change it per match.
+              </p>
             )}
 
             {preview?.reserve && (

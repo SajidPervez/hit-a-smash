@@ -119,6 +119,7 @@ model Membership {
   enrollments          Enrollment[]
   skillRatingsReceived SkillRating[]   @relation("SkillRatingTarget")
   skillRatingsGiven    SkillRating[]   @relation("SkillRatingRater")
+  matchLineups         MatchLineup[]
 
   @@unique([userId, clubId])
 }
@@ -236,8 +237,37 @@ model Match {
   updatedAt    DateTime @default(now()) @updatedAt
   resultRecordedAt DateTime?
 
-  points MatchPoint[]
-  games  Game[]
+  points        MatchPoint[]
+  games         Game[]
+  lineups       MatchLineup[]
+  substitutions MatchSubstitution[]
+}
+
+// Who actually played one side of a match when that differs from the
+// entrant's member list (rotating trio, reserve substitution).
+model MatchLineup {
+  id           String @id @default(cuid())
+  matchId      String
+  match        Match  @relation(fields: [matchId], references: [id])
+  entrantId    String
+  membershipId String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+
+  @@unique([matchId, entrantId, membershipId])
+  @@index([matchId])
+}
+
+model MatchSubstitution {
+  id              String   @id @default(cuid())
+  matchId         String
+  match           Match    @relation(fields: [matchId], references: [id])
+  entrantId       String
+  outMembershipId String
+  inMembershipId  String
+  adminUserId     String
+  createdAt       DateTime @default(now())
+
+  @@unique([matchId, entrantId])
 }
 
 model Game {

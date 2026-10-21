@@ -6,6 +6,7 @@ import {
   balanceCost,
   chooseReserve,
   findBestPairings,
+  findBestTrioPairings,
   pairKey,
   pairingCost,
   pickReshuffleCandidate,
@@ -257,5 +258,70 @@ describe("chooseReserve", () => {
       seed: 1,
     });
     expect(reserve.id).toBe("p4");
+  });
+});
+
+describe("findBestTrioPairings", () => {
+  it("builds exactly one team of three and pairs for everyone else", () => {
+    const ps = players([5, 5, 4, 4, 3, 2, 2, 1, 1]);
+    const { best } = findBestTrioPairings({ players: ps, seed: 3 });
+    const sizes = best.teams.map((t) => t.length).sort();
+    expect(sizes).toEqual([2, 2, 2, 3]);
+    expect(best.teams.flat().sort()).toEqual(ps.map((p) => p.id).sort());
+  });
+
+  it("is deterministic for a seed", () => {
+    const ps = players([5, 5, 4, 4, 3, 2, 2, 1, 1]);
+    const a = findBestTrioPairings({ players: ps, seed: 8 });
+    const b = findBestTrioPairings({ players: ps, seed: 8 });
+    expect(b.best.key).toBe(a.best.key);
+  });
+
+  it("never leaves out or adds to a locked pair", () => {
+    const ps = players([5, 5, 4, 4, 3, 2, 2, 1, 1]);
+    const { best, pool } = findBestTrioPairings({
+      players: ps,
+      lockedTeams: [["p0", "p1"]],
+      seed: 4,
+    });
+    for (const pairing of [best, ...pool]) {
+      expect(pairing.teams).toContainEqual(["p0", "p1"]);
+    }
+  });
+
+  it("gives Reshuffle real alternatives (different trio members or placements)", () => {
+    const ps = players([5, 4, 4, 3, 3, 3, 2, 2, 1, 4, 3]);
+    const { best, pool } = findBestTrioPairings({ players: ps, seed: 2 });
+    expect(pool.length).toBeGreaterThan(1);
+    const next = pickReshuffleCandidate({ pool, current: best.teams, shownKeys: new Set([best.key]) });
+    if (next) {
+      expect(next.teams.filter((t) => t.length === 3)).toHaveLength(1);
+    }
+  });
+
+  it("rejects an even roster or fewer than five players", () => {
+    expect(() => findBestTrioPairings({ players: players([3, 3, 3, 3]), seed: 1 })).toThrow();
+    expect(() => findBestTrioPairings({ players: players([3, 3, 3]), seed: 1 })).toThrow();
+  });
+
+  it("scores the trio as the mean of its three pairs", () => {
+    const ps = players([5, 1, 3, 3, 3, 3, 3]);
+    const byId = new Map(ps.map((p) => [p.id, p]));
+    const config = resolvePairingConfig();
+    const trio = ["p0", "p1", "p2"];
+    const pairMean =
+      (teamStrength([5, 1]) + teamStrength([5, 3]) + teamStrength([1, 3])) / 3;
+    const others = [["p3", "p4"], ["p5", "p6"]];
+    const strengths = [pairMean, teamStrength([3, 3]), teamStrength([3, 3])];
+    const mean = strengths.reduce((a, b) => a + b) / 3;
+    const variance = strengths.reduce((a, s) => a + (s - mean) ** 2, 0) / 3;
+    const gap = ((4 + 2 + 2) / 3 + 0 + 0) / 3;
+    const cost = balanceCost([trio, ...others], {
+      byId,
+      history: new Map(),
+      config,
+      trioPairMean: true,
+    });
+    expect(cost).toBeCloseTo(variance + config.LAMBDA_GAP * gap, 8);
   });
 });

@@ -411,6 +411,8 @@ export const ModelName = {
   Entrant: 'Entrant',
   EntrantMember: 'EntrantMember',
   Match: 'Match',
+  MatchLineup: 'MatchLineup',
+  MatchSubstitution: 'MatchSubstitution',
   Game: 'Game',
   Court: 'Court',
   MatchPoint: 'MatchPoint',
@@ -433,7 +435,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "authAttemptWindow" | "magicLinkToken" | "passwordResetToken" | "club" | "membership" | "skillRating" | "tournament" | "pairingReshuffleLog" | "enrollment" | "entrant" | "entrantMember" | "match" | "game" | "court" | "matchPoint" | "activityEvent" | "activityFeedState" | "activityReaction" | "feedback"
+    modelProps: "user" | "session" | "authAttemptWindow" | "magicLinkToken" | "passwordResetToken" | "club" | "membership" | "skillRating" | "tournament" | "pairingReshuffleLog" | "enrollment" | "entrant" | "entrantMember" | "match" | "matchLineup" | "matchSubstitution" | "game" | "court" | "matchPoint" | "activityEvent" | "activityFeedState" | "activityReaction" | "feedback"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1473,6 +1475,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    MatchLineup: {
+      payload: Prisma.$MatchLineupPayload<ExtArgs>
+      fields: Prisma.MatchLineupFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MatchLineupFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MatchLineupFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>
+        }
+        findFirst: {
+          args: Prisma.MatchLineupFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MatchLineupFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>
+        }
+        findMany: {
+          args: Prisma.MatchLineupFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>[]
+        }
+        create: {
+          args: Prisma.MatchLineupCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>
+        }
+        createMany: {
+          args: Prisma.MatchLineupCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MatchLineupCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>[]
+        }
+        delete: {
+          args: Prisma.MatchLineupDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>
+        }
+        update: {
+          args: Prisma.MatchLineupUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>
+        }
+        deleteMany: {
+          args: Prisma.MatchLineupDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MatchLineupUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MatchLineupUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>[]
+        }
+        upsert: {
+          args: Prisma.MatchLineupUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchLineupPayload>
+        }
+        aggregate: {
+          args: Prisma.MatchLineupAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMatchLineup>
+        }
+        groupBy: {
+          args: Prisma.MatchLineupGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MatchLineupGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MatchLineupCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MatchLineupCountAggregateOutputType> | number
+        }
+      }
+    }
+    MatchSubstitution: {
+      payload: Prisma.$MatchSubstitutionPayload<ExtArgs>
+      fields: Prisma.MatchSubstitutionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MatchSubstitutionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MatchSubstitutionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>
+        }
+        findFirst: {
+          args: Prisma.MatchSubstitutionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MatchSubstitutionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>
+        }
+        findMany: {
+          args: Prisma.MatchSubstitutionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>[]
+        }
+        create: {
+          args: Prisma.MatchSubstitutionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>
+        }
+        createMany: {
+          args: Prisma.MatchSubstitutionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MatchSubstitutionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>[]
+        }
+        delete: {
+          args: Prisma.MatchSubstitutionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>
+        }
+        update: {
+          args: Prisma.MatchSubstitutionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>
+        }
+        deleteMany: {
+          args: Prisma.MatchSubstitutionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MatchSubstitutionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MatchSubstitutionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>[]
+        }
+        upsert: {
+          args: Prisma.MatchSubstitutionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchSubstitutionPayload>
+        }
+        aggregate: {
+          args: Prisma.MatchSubstitutionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMatchSubstitution>
+        }
+        groupBy: {
+          args: Prisma.MatchSubstitutionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MatchSubstitutionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MatchSubstitutionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MatchSubstitutionCountAggregateOutputType> | number
+        }
+      }
+    }
     Game: {
       payload: Prisma.$GamePayload<ExtArgs>
       fields: Prisma.GameFieldRefs
@@ -2206,6 +2356,29 @@ export const MatchScalarFieldEnum = {
 export type MatchScalarFieldEnum = (typeof MatchScalarFieldEnum)[keyof typeof MatchScalarFieldEnum]
 
 
+export const MatchLineupScalarFieldEnum = {
+  id: 'id',
+  matchId: 'matchId',
+  entrantId: 'entrantId',
+  membershipId: 'membershipId'
+} as const
+
+export type MatchLineupScalarFieldEnum = (typeof MatchLineupScalarFieldEnum)[keyof typeof MatchLineupScalarFieldEnum]
+
+
+export const MatchSubstitutionScalarFieldEnum = {
+  id: 'id',
+  matchId: 'matchId',
+  entrantId: 'entrantId',
+  outMembershipId: 'outMembershipId',
+  inMembershipId: 'inMembershipId',
+  adminUserId: 'adminUserId',
+  createdAt: 'createdAt'
+} as const
+
+export type MatchSubstitutionScalarFieldEnum = (typeof MatchSubstitutionScalarFieldEnum)[keyof typeof MatchSubstitutionScalarFieldEnum]
+
+
 export const GameScalarFieldEnum = {
   id: 'id',
   matchId: 'matchId',
@@ -2554,6 +2727,8 @@ export type GlobalOmitConfig = {
   entrant?: Prisma.EntrantOmit
   entrantMember?: Prisma.EntrantMemberOmit
   match?: Prisma.MatchOmit
+  matchLineup?: Prisma.MatchLineupOmit
+  matchSubstitution?: Prisma.MatchSubstitutionOmit
   game?: Prisma.GameOmit
   court?: Prisma.CourtOmit
   matchPoint?: Prisma.MatchPointOmit

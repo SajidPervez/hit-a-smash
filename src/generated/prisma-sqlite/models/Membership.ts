@@ -270,6 +270,7 @@ export type MembershipWhereInput = {
   enrollments?: Prisma.EnrollmentListRelationFilter
   skillRatingsReceived?: Prisma.SkillRatingListRelationFilter
   skillRatingsGiven?: Prisma.SkillRatingListRelationFilter
+  matchLineups?: Prisma.MatchLineupListRelationFilter
 }
 
 export type MembershipOrderByWithRelationInput = {
@@ -289,6 +290,7 @@ export type MembershipOrderByWithRelationInput = {
   enrollments?: Prisma.EnrollmentOrderByRelationAggregateInput
   skillRatingsReceived?: Prisma.SkillRatingOrderByRelationAggregateInput
   skillRatingsGiven?: Prisma.SkillRatingOrderByRelationAggregateInput
+  matchLineups?: Prisma.MatchLineupOrderByRelationAggregateInput
 }
 
 export type MembershipWhereUniqueInput = Prisma.AtLeast<{
@@ -312,6 +314,7 @@ export type MembershipWhereUniqueInput = Prisma.AtLeast<{
   enrollments?: Prisma.EnrollmentListRelationFilter
   skillRatingsReceived?: Prisma.SkillRatingListRelationFilter
   skillRatingsGiven?: Prisma.SkillRatingListRelationFilter
+  matchLineups?: Prisma.MatchLineupListRelationFilter
 }, "id" | "userId_clubId">
 
 export type MembershipOrderByWithAggregationInput = {
@@ -363,6 +366,7 @@ export type MembershipCreateInput = {
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipUncheckedCreateInput = {
@@ -380,6 +384,7 @@ export type MembershipUncheckedCreateInput = {
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipUpdateInput = {
@@ -397,6 +402,7 @@ export type MembershipUpdateInput = {
   enrollments?: Prisma.EnrollmentUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateInput = {
@@ -414,6 +420,7 @@ export type MembershipUncheckedUpdateInput = {
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipCreateManyInput = {
@@ -672,6 +679,20 @@ export type MembershipUpdateOneRequiredWithoutEntrantMembersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.MembershipUpdateToOneWithWhereWithoutEntrantMembersInput, Prisma.MembershipUpdateWithoutEntrantMembersInput>, Prisma.MembershipUncheckedUpdateWithoutEntrantMembersInput>
 }
 
+export type MembershipCreateNestedOneWithoutMatchLineupsInput = {
+  create?: Prisma.XOR<Prisma.MembershipCreateWithoutMatchLineupsInput, Prisma.MembershipUncheckedCreateWithoutMatchLineupsInput>
+  connectOrCreate?: Prisma.MembershipCreateOrConnectWithoutMatchLineupsInput
+  connect?: Prisma.MembershipWhereUniqueInput
+}
+
+export type MembershipUpdateOneRequiredWithoutMatchLineupsNestedInput = {
+  create?: Prisma.XOR<Prisma.MembershipCreateWithoutMatchLineupsInput, Prisma.MembershipUncheckedCreateWithoutMatchLineupsInput>
+  connectOrCreate?: Prisma.MembershipCreateOrConnectWithoutMatchLineupsInput
+  upsert?: Prisma.MembershipUpsertWithoutMatchLineupsInput
+  connect?: Prisma.MembershipWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.MembershipUpdateToOneWithWhereWithoutMatchLineupsInput, Prisma.MembershipUpdateWithoutMatchLineupsInput>, Prisma.MembershipUncheckedUpdateWithoutMatchLineupsInput>
+}
+
 export type MembershipCreateWithoutUserInput = {
   id?: string
   role?: string
@@ -686,6 +707,7 @@ export type MembershipCreateWithoutUserInput = {
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipUncheckedCreateWithoutUserInput = {
@@ -702,6 +724,7 @@ export type MembershipUncheckedCreateWithoutUserInput = {
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipCreateOrConnectWithoutUserInput = {
@@ -759,6 +782,7 @@ export type MembershipCreateWithoutClubInput = {
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipUncheckedCreateWithoutClubInput = {
@@ -775,6 +799,7 @@ export type MembershipUncheckedCreateWithoutClubInput = {
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipCreateOrConnectWithoutClubInput = {
@@ -816,6 +841,7 @@ export type MembershipCreateWithoutSkillRatingsReceivedInput = {
   entrantMembers?: Prisma.EntrantMemberCreateNestedManyWithoutMembershipInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipUncheckedCreateWithoutSkillRatingsReceivedInput = {
@@ -832,6 +858,7 @@ export type MembershipUncheckedCreateWithoutSkillRatingsReceivedInput = {
   entrantMembers?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutMembershipInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipCreateOrConnectWithoutSkillRatingsReceivedInput = {
@@ -853,6 +880,7 @@ export type MembershipCreateWithoutSkillRatingsGivenInput = {
   entrantMembers?: Prisma.EntrantMemberCreateNestedManyWithoutMembershipInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingCreateNestedManyWithoutMembershipInput
+  matchLineups?: Prisma.MatchLineupCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipUncheckedCreateWithoutSkillRatingsGivenInput = {
@@ -869,6 +897,7 @@ export type MembershipUncheckedCreateWithoutSkillRatingsGivenInput = {
   entrantMembers?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutMembershipInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutMembershipInput
+  matchLineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipCreateOrConnectWithoutSkillRatingsGivenInput = {
@@ -901,6 +930,7 @@ export type MembershipUpdateWithoutSkillRatingsReceivedInput = {
   entrantMembers?: Prisma.EntrantMemberUpdateManyWithoutMembershipNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateWithoutSkillRatingsReceivedInput = {
@@ -917,6 +947,7 @@ export type MembershipUncheckedUpdateWithoutSkillRatingsReceivedInput = {
   entrantMembers?: Prisma.EntrantMemberUncheckedUpdateManyWithoutMembershipNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUpsertWithoutSkillRatingsGivenInput = {
@@ -944,6 +975,7 @@ export type MembershipUpdateWithoutSkillRatingsGivenInput = {
   entrantMembers?: Prisma.EntrantMemberUpdateManyWithoutMembershipNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUpdateManyWithoutMembershipNestedInput
+  matchLineups?: Prisma.MatchLineupUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateWithoutSkillRatingsGivenInput = {
@@ -960,6 +992,7 @@ export type MembershipUncheckedUpdateWithoutSkillRatingsGivenInput = {
   entrantMembers?: Prisma.EntrantMemberUncheckedUpdateManyWithoutMembershipNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedUpdateManyWithoutMembershipNestedInput
+  matchLineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipCreateWithoutEnrollmentsInput = {
@@ -976,6 +1009,7 @@ export type MembershipCreateWithoutEnrollmentsInput = {
   entrantMembers?: Prisma.EntrantMemberCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipUncheckedCreateWithoutEnrollmentsInput = {
@@ -992,6 +1026,7 @@ export type MembershipUncheckedCreateWithoutEnrollmentsInput = {
   entrantMembers?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipCreateOrConnectWithoutEnrollmentsInput = {
@@ -1024,6 +1059,7 @@ export type MembershipUpdateWithoutEnrollmentsInput = {
   entrantMembers?: Prisma.EntrantMemberUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateWithoutEnrollmentsInput = {
@@ -1040,6 +1076,7 @@ export type MembershipUncheckedUpdateWithoutEnrollmentsInput = {
   entrantMembers?: Prisma.EntrantMemberUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipCreateWithoutEntrantMembersInput = {
@@ -1056,6 +1093,7 @@ export type MembershipCreateWithoutEntrantMembersInput = {
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipUncheckedCreateWithoutEntrantMembersInput = {
@@ -1072,6 +1110,7 @@ export type MembershipUncheckedCreateWithoutEntrantMembersInput = {
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutMembershipInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutRatedByInput
+  matchLineups?: Prisma.MatchLineupUncheckedCreateNestedManyWithoutMembershipInput
 }
 
 export type MembershipCreateOrConnectWithoutEntrantMembersInput = {
@@ -1104,6 +1143,7 @@ export type MembershipUpdateWithoutEntrantMembersInput = {
   enrollments?: Prisma.EnrollmentUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateWithoutEntrantMembersInput = {
@@ -1117,6 +1157,91 @@ export type MembershipUncheckedUpdateWithoutEntrantMembersInput = {
   skillOverride?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
+  skillRatingsReceived?: Prisma.SkillRatingUncheckedUpdateManyWithoutMembershipNestedInput
+  skillRatingsGiven?: Prisma.SkillRatingUncheckedUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMembershipNestedInput
+}
+
+export type MembershipCreateWithoutMatchLineupsInput = {
+  id?: string
+  role?: string
+  status?: string
+  skillLevel?: number | null
+  selfSkillLevel?: number | null
+  skillOverride?: number | null
+  setupChecklistDismissedAt?: Date | string | null
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutMembershipsInput
+  club: Prisma.ClubCreateNestedOneWithoutMembershipsInput
+  entrantMembers?: Prisma.EntrantMemberCreateNestedManyWithoutMembershipInput
+  enrollments?: Prisma.EnrollmentCreateNestedManyWithoutMembershipInput
+  skillRatingsReceived?: Prisma.SkillRatingCreateNestedManyWithoutMembershipInput
+  skillRatingsGiven?: Prisma.SkillRatingCreateNestedManyWithoutRatedByInput
+}
+
+export type MembershipUncheckedCreateWithoutMatchLineupsInput = {
+  id?: string
+  userId: string
+  clubId: string
+  role?: string
+  status?: string
+  skillLevel?: number | null
+  selfSkillLevel?: number | null
+  skillOverride?: number | null
+  setupChecklistDismissedAt?: Date | string | null
+  createdAt?: Date | string
+  entrantMembers?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutMembershipInput
+  enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutMembershipInput
+  skillRatingsReceived?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutMembershipInput
+  skillRatingsGiven?: Prisma.SkillRatingUncheckedCreateNestedManyWithoutRatedByInput
+}
+
+export type MembershipCreateOrConnectWithoutMatchLineupsInput = {
+  where: Prisma.MembershipWhereUniqueInput
+  create: Prisma.XOR<Prisma.MembershipCreateWithoutMatchLineupsInput, Prisma.MembershipUncheckedCreateWithoutMatchLineupsInput>
+}
+
+export type MembershipUpsertWithoutMatchLineupsInput = {
+  update: Prisma.XOR<Prisma.MembershipUpdateWithoutMatchLineupsInput, Prisma.MembershipUncheckedUpdateWithoutMatchLineupsInput>
+  create: Prisma.XOR<Prisma.MembershipCreateWithoutMatchLineupsInput, Prisma.MembershipUncheckedCreateWithoutMatchLineupsInput>
+  where?: Prisma.MembershipWhereInput
+}
+
+export type MembershipUpdateToOneWithWhereWithoutMatchLineupsInput = {
+  where?: Prisma.MembershipWhereInput
+  data: Prisma.XOR<Prisma.MembershipUpdateWithoutMatchLineupsInput, Prisma.MembershipUncheckedUpdateWithoutMatchLineupsInput>
+}
+
+export type MembershipUpdateWithoutMatchLineupsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  selfSkillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  skillOverride?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutMembershipsNestedInput
+  club?: Prisma.ClubUpdateOneRequiredWithoutMembershipsNestedInput
+  entrantMembers?: Prisma.EntrantMemberUpdateManyWithoutMembershipNestedInput
+  enrollments?: Prisma.EnrollmentUpdateManyWithoutMembershipNestedInput
+  skillRatingsReceived?: Prisma.SkillRatingUpdateManyWithoutMembershipNestedInput
+  skillRatingsGiven?: Prisma.SkillRatingUpdateManyWithoutRatedByNestedInput
+}
+
+export type MembershipUncheckedUpdateWithoutMatchLineupsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  clubId?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  skillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  selfSkillLevel?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  skillOverride?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  setupChecklistDismissedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  entrantMembers?: Prisma.EntrantMemberUncheckedUpdateManyWithoutMembershipNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedUpdateManyWithoutRatedByNestedInput
@@ -1148,6 +1273,7 @@ export type MembershipUpdateWithoutUserInput = {
   enrollments?: Prisma.EnrollmentUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateWithoutUserInput = {
@@ -1164,6 +1290,7 @@ export type MembershipUncheckedUpdateWithoutUserInput = {
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateManyWithoutUserInput = {
@@ -1204,6 +1331,7 @@ export type MembershipUpdateWithoutClubInput = {
   enrollments?: Prisma.EnrollmentUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateWithoutClubInput = {
@@ -1220,6 +1348,7 @@ export type MembershipUncheckedUpdateWithoutClubInput = {
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsReceived?: Prisma.SkillRatingUncheckedUpdateManyWithoutMembershipNestedInput
   skillRatingsGiven?: Prisma.SkillRatingUncheckedUpdateManyWithoutRatedByNestedInput
+  matchLineups?: Prisma.MatchLineupUncheckedUpdateManyWithoutMembershipNestedInput
 }
 
 export type MembershipUncheckedUpdateManyWithoutClubInput = {
@@ -1244,6 +1373,7 @@ export type MembershipCountOutputType = {
   enrollments: number
   skillRatingsReceived: number
   skillRatingsGiven: number
+  matchLineups: number
 }
 
 export type MembershipCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1251,6 +1381,7 @@ export type MembershipCountOutputTypeSelect<ExtArgs extends runtime.Types.Extens
   enrollments?: boolean | MembershipCountOutputTypeCountEnrollmentsArgs
   skillRatingsReceived?: boolean | MembershipCountOutputTypeCountSkillRatingsReceivedArgs
   skillRatingsGiven?: boolean | MembershipCountOutputTypeCountSkillRatingsGivenArgs
+  matchLineups?: boolean | MembershipCountOutputTypeCountMatchLineupsArgs
 }
 
 /**
@@ -1291,6 +1422,13 @@ export type MembershipCountOutputTypeCountSkillRatingsGivenArgs<ExtArgs extends 
   where?: Prisma.SkillRatingWhereInput
 }
 
+/**
+ * MembershipCountOutputType without action
+ */
+export type MembershipCountOutputTypeCountMatchLineupsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MatchLineupWhereInput
+}
+
 
 export type MembershipSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1309,6 +1447,7 @@ export type MembershipSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   enrollments?: boolean | Prisma.Membership$enrollmentsArgs<ExtArgs>
   skillRatingsReceived?: boolean | Prisma.Membership$skillRatingsReceivedArgs<ExtArgs>
   skillRatingsGiven?: boolean | Prisma.Membership$skillRatingsGivenArgs<ExtArgs>
+  matchLineups?: boolean | Prisma.Membership$matchLineupsArgs<ExtArgs>
   _count?: boolean | Prisma.MembershipCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["membership"]>
 
@@ -1363,6 +1502,7 @@ export type MembershipInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   enrollments?: boolean | Prisma.Membership$enrollmentsArgs<ExtArgs>
   skillRatingsReceived?: boolean | Prisma.Membership$skillRatingsReceivedArgs<ExtArgs>
   skillRatingsGiven?: boolean | Prisma.Membership$skillRatingsGivenArgs<ExtArgs>
+  matchLineups?: boolean | Prisma.Membership$matchLineupsArgs<ExtArgs>
   _count?: boolean | Prisma.MembershipCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type MembershipIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1383,6 +1523,7 @@ export type $MembershipPayload<ExtArgs extends runtime.Types.Extensions.Internal
     enrollments: Prisma.$EnrollmentPayload<ExtArgs>[]
     skillRatingsReceived: Prisma.$SkillRatingPayload<ExtArgs>[]
     skillRatingsGiven: Prisma.$SkillRatingPayload<ExtArgs>[]
+    matchLineups: Prisma.$MatchLineupPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1795,6 +1936,7 @@ export interface Prisma__MembershipClient<T, Null = never, ExtArgs extends runti
   enrollments<T extends Prisma.Membership$enrollmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Membership$enrollmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EnrollmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   skillRatingsReceived<T extends Prisma.Membership$skillRatingsReceivedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Membership$skillRatingsReceivedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SkillRatingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   skillRatingsGiven<T extends Prisma.Membership$skillRatingsGivenArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Membership$skillRatingsGivenArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SkillRatingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  matchLineups<T extends Prisma.Membership$matchLineupsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Membership$matchLineupsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MatchLineupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2326,6 +2468,30 @@ export type Membership$skillRatingsGivenArgs<ExtArgs extends runtime.Types.Exten
   take?: number
   skip?: number
   distinct?: Prisma.SkillRatingScalarFieldEnum | Prisma.SkillRatingScalarFieldEnum[]
+}
+
+/**
+ * Membership.matchLineups
+ */
+export type Membership$matchLineupsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MatchLineup
+   */
+  select?: Prisma.MatchLineupSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MatchLineup
+   */
+  omit?: Prisma.MatchLineupOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MatchLineupInclude<ExtArgs> | null
+  where?: Prisma.MatchLineupWhereInput
+  orderBy?: Prisma.MatchLineupOrderByWithRelationInput | Prisma.MatchLineupOrderByWithRelationInput[]
+  cursor?: Prisma.MatchLineupWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MatchLineupScalarFieldEnum | Prisma.MatchLineupScalarFieldEnum[]
 }
 
 /**

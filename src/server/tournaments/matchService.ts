@@ -261,9 +261,10 @@ export async function correctMatchResult(input: {
       throw new CorrectionBlockedError(input.matchId);
     }
     if (nextRoundMatches.length > 0) {
-      await tx.match.deleteMany({
-        where: { id: { in: nextRoundMatches.map((nextMatch) => nextMatch.id) } },
-      });
+      const nextIds = nextRoundMatches.map((nextMatch) => nextMatch.id);
+      await tx.matchLineup.deleteMany({ where: { matchId: { in: nextIds } } });
+      await tx.matchSubstitution.deleteMany({ where: { matchId: { in: nextIds } } });
+      await tx.match.deleteMany({ where: { id: { in: nextIds } } });
     }
 
     const winnerId =

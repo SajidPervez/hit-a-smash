@@ -88,6 +88,16 @@ export type EntrantMember = Prisma.EntrantMemberModel
  */
 export type Match = Prisma.MatchModel
 /**
+ * Model MatchLineup
+ * 
+ */
+export type MatchLineup = Prisma.MatchLineupModel
+/**
+ * Model MatchSubstitution
+ * 
+ */
+export type MatchSubstitution = Prisma.MatchSubstitutionModel
+/**
  * Model Game
  * 
  */

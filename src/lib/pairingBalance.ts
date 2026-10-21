@@ -18,6 +18,21 @@ export function teamStrength(skills: number[], weightMin = 0.6): number {
   return weightMin * min + (1 - weightMin) * restMean;
 }
 
+/**
+ * A rotating trio (three players, two on court at a time) is as strong as the
+ * average of its three possible pairs.
+ */
+export function trioStrength(skills: number[], weightMin = 0.6): number {
+  if (skills.length !== 3) return teamStrength(skills, weightMin);
+  const [a, b, c] = skills;
+  return (
+    (teamStrength([a, b], weightMin) +
+      teamStrength([a, c], weightMin) +
+      teamStrength([b, c], weightMin)) /
+    3
+  );
+}
+
 export type BalanceLabel = "Good" | "OK" | "Poor";
 
 export type BalanceThresholds = { goodMax: number; okMax: number };

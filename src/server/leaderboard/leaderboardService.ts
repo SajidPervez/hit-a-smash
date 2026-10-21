@@ -1,3 +1,4 @@
+import { fieldedIds } from "@/lib/lineup";
 import { prisma } from "@/lib/prisma";
 import type { TournamentFormat } from "@/generated/prisma/enums";
 
@@ -35,6 +36,7 @@ export async function getClubLeaderboard(
         entrantBId: true,
         entrantA: { select: { members: { select: { membershipId: true } } } },
         entrantB: { select: { members: { select: { membershipId: true } } } },
+        lineups: { select: { entrantId: true, membershipId: true } },
       },
     }),
   ]);
@@ -52,8 +54,12 @@ export async function getClubLeaderboard(
     const losingSide =
       match.winnerId === match.entrantAId ? match.entrantB! : match.entrantA;
 
-    for (const m of winningSide.members) bump(m.membershipId, "wins");
-    for (const m of losingSide.members) bump(m.membershipId, "losses");
+    const winnerId = match.winnerId!;
+    const loserId = winnerId === match.entrantAId ? match.entrantBId! : match.entrantAId;
+    // Only the players on court get the result (a trio's benched member and a
+    // substituted-out player don't; a substitute does).
+    for (const id of fieldedIds(winnerId, winningSide.members, match.lineups)) bump(id, "wins");
+    for (const id of fieldedIds(loserId, losingSide.members, match.lineups)) bump(id, "losses");
   }
 
   const rows: LeaderboardRow[] = memberships.map((m) => {

@@ -43,9 +43,15 @@ describe("PUT /api/tournaments/:id/odd-strategy", () => {
     expect((await prisma.tournament.findUnique({ where: { id: tournament.id } }))!.oddPlayerStrategy).toBe("RESERVE");
   });
 
+  it("accepts the rotating trio strategy", async () => {
+    const { tournament, members } = await setup();
+    expect((await call(tournament.id, { strategy: "TRIO" }, members[0].token)).status).toBe(200);
+    expect((await prisma.tournament.findUnique({ where: { id: tournament.id } }))!.oddPlayerStrategy).toBe("TRIO");
+  });
+
   it("rejects an unknown strategy, non-admins, and unauthenticated calls", async () => {
     const { tournament, members } = await setup();
-    expect((await call(tournament.id, { strategy: "TRIO" }, members[0].token)).status).toBe(400);
+    expect((await call(tournament.id, { strategy: "BOGUS" }, members[0].token)).status).toBe(400);
     expect((await call(tournament.id, { strategy: "WAIT" }, members[1].token)).status).toBe(403);
     expect((await call(tournament.id, { strategy: "WAIT" })).status).toBe(401);
   });

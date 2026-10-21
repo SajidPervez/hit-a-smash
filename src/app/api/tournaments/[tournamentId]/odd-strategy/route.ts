@@ -8,7 +8,7 @@ import {
   ForbiddenError,
 } from "@/server/tournaments/tournamentService";
 
-const schema = z.object({ strategy: z.enum(["RESERVE", "WAIT"]) });
+const schema = z.object({ strategy: z.enum(["TRIO", "RESERVE", "WAIT"]) });
 
 export async function PUT(
   request: Request,

@@ -11,6 +11,7 @@ import {
 } from "./tournamentService";
 import { enrollMember, unenrollMember } from "./enrollmentService";
 import { InvalidGroupingError } from "./pairingEngine";
+import { getGroupStandings } from "./groupMatchService";
 
 async function createClub(skills: number[]) {
   const club = await prisma.club.create({
@@ -206,6 +207,95 @@ describe("odd player count", () => {
     await expect(
       finalizeTournament({ tournamentId: t.id, requestedByUserId: adminId, groups }),
     ).rejects.toThrow(InvalidGroupingError);
+  });
+});
+
+describe("rotating trio", () => {
+  async function trioTournament(playerCount = 15) {
+    const skills = Array.from({ length: playerCount }, (_, i) => 1 + (i % 5));
+    const base = await createClub(skills);
+    const t = await openTournament(
+      base.club.id,
+      base.adminId,
+      base.memberships.map((m) => m.id),
+      { structure: "GROUP_KNOCKOUT", knockoutCutoff: 2 },
+    );
+    await setOddPlayerStrategy({ tournamentId: t.id, requestedByUserId: base.adminId, strategy: "TRIO" });
+    return { ...base, t };
+  }
+
+  it("previews exactly one team of three with no reserve", async () => {
+    const { t, adminId } = await trioTournament();
+    const preview = await previewPairing({ tournamentId: t.id, requestedByUserId: adminId });
+    expect(preview.reserve).toBeNull();
+    expect(preview.groups.map((g) => g.members.length).sort()).toEqual([2, 2, 2, 2, 2, 2, 3]);
+  });
+
+  it("makes the trio one entrant, fields two per match, and each member sits out twice in six matches", async () => {
+    const { t, adminId } = await trioTournament();
+    const preview = await previewPairing({ tournamentId: t.id, requestedByUserId: adminId });
+    const done = await finalizeTournament({
+      tournamentId: t.id,
+      requestedByUserId: adminId,
+      groups: teamOf(preview.groups),
+    });
+
+    expect(done.entrants).toHaveLength(7);
+    expect(done.reserveMembershipId).toBeNull();
+    const trio = done.entrants.find((e) => e.members.length === 3)!;
+    const trioMatches = done.matches.filter(
+      (m) => m.entrantAId === trio.id || m.entrantBId === trio.id,
+    );
+    expect(trioMatches).toHaveLength(6);
+
+    const rows = await prisma.matchLineup.findMany({ where: { entrantId: trio.id } });
+    for (const match of trioMatches) {
+      expect(rows.filter((r) => r.matchId === match.id)).toHaveLength(2);
+    }
+    for (const member of trio.members) {
+      const played = rows.filter((r) => r.membershipId === member.membershipId).length;
+      expect(trioMatches.length - played).toBe(2);
+    }
+    // Only the trio's matches have lineup rows.
+    expect(await prisma.matchLineup.count()).toBe(12);
+  });
+
+  it("counts the trio once in the standings", async () => {
+    const { t, adminId } = await trioTournament();
+    const preview = await previewPairing({ tournamentId: t.id, requestedByUserId: adminId });
+    await finalizeTournament({
+      tournamentId: t.id,
+      requestedByUserId: adminId,
+      groups: teamOf(preview.groups),
+    });
+    const { standings } = await getGroupStandings(t.id);
+    expect(standings).toHaveLength(7);
+  });
+
+  it("rejects a confirmation that doesn't have exactly one team of three", async () => {
+    const { t, adminId } = await trioTournament(7);
+    const preview = await previewPairing({ tournamentId: t.id, requestedByUserId: adminId });
+    const groups = teamOf(preview.groups);
+    const flat = groups.flat();
+    const evenSplit = [flat.slice(0, 2), flat.slice(2, 4), flat.slice(4, 6), flat.slice(6)];
+    await expect(
+      finalizeTournament({ tournamentId: t.id, requestedByUserId: adminId, groups: evenSplit }),
+    ).rejects.toThrow(InvalidGroupingError);
+  });
+
+  it("does not give lineups to teams of three in a TEAM tournament", async () => {
+    const base = await createClub([5, 4, 4, 3, 3, 2]);
+    const t = await createTournament({
+      clubId: base.club.id,
+      requestedByUserId: base.adminId,
+      format: "TEAM",
+      teamSize: 3,
+    });
+    for (const m of base.memberships) {
+      await enrollMember({ tournamentId: t.id, requestedByUserId: base.adminId, targetMembershipId: m.id });
+    }
+    await finalizeTournament({ tournamentId: t.id, requestedByUserId: base.adminId });
+    expect(await prisma.matchLineup.count()).toBe(0);
   });
 });
 

@@ -63,7 +63,15 @@ type Context = {
   byId: Map<string, PairingPlayer>;
   history: PartnerHistory;
   config: PairingConfig;
+  /**
+   * Doubles with one rotating trio: a team of three is scored as the mean of
+   * its three possible pairs (only two ever play at once), instead of the
+   * generalised weaker-member formula used for fixed teams of three.
+   */
+  trioPairMean?: boolean;
 };
+
+type CostContext = Pick<Context, "byId" | "history" | "config" | "trioPairMean">;
 
 function teamPairs(team: string[]): [string, string][] {
   const pairs: [string, string][] = [];
@@ -80,10 +88,7 @@ function teamPairs(team: string[]): [string, string][] {
  * + λ_REPEAT · Σ times each teammate pair has partnered before
  * + λ_UNCERT · number of teammate pairs that are both low-confidence
  */
-export function pairingCost(
-  teams: string[][],
-  ctx: Pick<Context, "byId" | "history" | "config">,
-): number {
+export function pairingCost(teams: string[][], ctx: CostContext): number {
   return costParts(teams, ctx).total;
 }
 
@@ -94,26 +99,45 @@ export function pairingCost(
  * constants (e.g. nobody has peer ratings yet) and would otherwise make
  * "equally balanced" far looser than it sounds.
  */
-export function balanceCost(
-  teams: string[][],
-  ctx: Pick<Context, "byId" | "history" | "config">,
-): number {
+export function balanceCost(teams: string[][], ctx: CostContext): number {
   return costParts(teams, ctx).balance;
+}
+
+function strengthOfTeam(team: string[], ctx: CostContext): number {
+  const skills = team.map((id) => ctx.byId.get(id)!.skill);
+  const w = ctx.config.STRENGTH_WEIGHT_MIN;
+  if (ctx.trioPairMean && skills.length === 3) {
+    const pairs = [
+      [skills[0], skills[1]],
+      [skills[0], skills[2]],
+      [skills[1], skills[2]],
+    ];
+    return pairs.reduce((total, p) => total + teamStrength(p, w), 0) / 3;
+  }
+  return teamStrength(skills, w);
+}
+
+function gapOfTeam(team: string[], ctx: CostContext): number {
+  const skills = team.map((id) => ctx.byId.get(id)!.skill);
+  if (ctx.trioPairMean && skills.length === 3) {
+    return (
+      (Math.abs(skills[0] - skills[1]) +
+        Math.abs(skills[0] - skills[2]) +
+        Math.abs(skills[1] - skills[2])) /
+      3
+    );
+  }
+  return Math.max(...skills) - Math.min(...skills);
 }
 
 function costParts(
   teams: string[][],
-  ctx: Pick<Context, "byId" | "history" | "config">,
+  ctx: CostContext,
 ): { total: number; balance: number } {
   const { byId, history, config } = ctx;
   if (teams.length === 0) return { total: 0, balance: 0 };
 
-  const strengths = teams.map((team) =>
-    teamStrength(
-      team.map((id) => byId.get(id)!.skill),
-      config.STRENGTH_WEIGHT_MIN,
-    ),
-  );
+  const strengths = teams.map((team) => strengthOfTeam(team, ctx));
   const meanStrength =
     strengths.reduce((total, s) => total + s, 0) / strengths.length;
   const variance =
@@ -124,8 +148,7 @@ function costParts(
   let repeats = 0;
   let uncertain = 0;
   for (const team of teams) {
-    const skills = team.map((id) => byId.get(id)!.skill);
-    gapTotal += Math.max(...skills) - Math.min(...skills);
+    gapTotal += gapOfTeam(team, ctx);
     for (const [a, b] of teamPairs(team)) {
       repeats += history.get(pairKey(a, b)) ?? 0;
       if (
@@ -436,4 +459,136 @@ export function chooseReserve(input: {
     .filter((p) => p.confidence === lowest)
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   return tied[Math.floor(createRng(input.seed)() * tied.length)];
+}
+
+
+const TRIO_LIGHT_RESTARTS = 3;
+const TRIO_CANDIDATES_PER_GROUP = 6;
+
+/**
+ * Who could be left out to form the trio: every unlocked player in small
+ * rosters; in large ones just the 6 least certain plus the 6 closest to the
+ * median skill, which keeps the search quick.
+ */
+function trioCandidates(players: PairingPlayer[]): PairingPlayer[] {
+  if (players.length <= 2 * TRIO_CANDIDATES_PER_GROUP) return players;
+  const byConfidence = [...players].sort(
+    (a, b) => a.confidence - b.confidence || (a.id < b.id ? -1 : 1),
+  );
+  const skills = players.map((p) => p.skill).sort((a, b) => a - b);
+  const median = skills[Math.floor(skills.length / 2)];
+  const byMedian = [...players].sort(
+    (a, b) =>
+      Math.abs(a.skill - median) - Math.abs(b.skill - median) ||
+      (a.id < b.id ? -1 : 1),
+  );
+  const picked = new Map<string, PairingPlayer>();
+  for (const p of byConfidence.slice(0, TRIO_CANDIDATES_PER_GROUP)) picked.set(p.id, p);
+  for (const p of byMedian.slice(0, TRIO_CANDIDATES_PER_GROUP)) picked.set(p.id, p);
+  return [...picked.values()];
+}
+
+export type TrioPairingInput = {
+  /** An odd number of players, at least 5. */
+  players: PairingPlayer[];
+  history?: PartnerHistory;
+  /** Pairs the admin wants kept together; never left out or made into the trio. */
+  lockedTeams?: string[][];
+  seed: number;
+  restarts?: number;
+  config?: Partial<PairingConfig>;
+};
+
+/**
+ * Odd doubles roster, rotating-trio strategy. One player is left out of the
+ * even pairing and then joins the team where the overall cost ends up lowest;
+ * the left-out player is whichever choice gives the cheapest final pairing.
+ * Returns the best pairing (exactly one team of 3, the rest pairs) and a pool
+ * of near-equal alternatives (different trio members or placements) for
+ * Reshuffle.
+ */
+export function findBestTrioPairings(input: TrioPairingInput): {
+  best: Pairing;
+  pool: Pairing[];
+  /** The player added to a pair to make the trio. */
+  joiner: string;
+} {
+  const config = resolvePairingConfig(input.config);
+  const history = input.history ?? new Map();
+  const lockedTeams = input.lockedTeams ?? [];
+  const byId = new Map(input.players.map((p) => [p.id, p]));
+  const ctx: Context = { byId, history, config, trioPairMean: true };
+
+  if (input.players.length < 5 || input.players.length % 2 === 0) {
+    throw new InvalidPairingInputError(
+      "A rotating trio needs an odd number of players, at least 5",
+    );
+  }
+  const lockedIds = new Set(lockedTeams.flat());
+  const eligible = input.players.filter((p) => !lockedIds.has(p.id));
+  if (eligible.length === 0) {
+    throw new InvalidPairingInputError("Every player is in a locked pair");
+  }
+
+  const all = new Map<string, Pairing & { joiner: string }>();
+  const consider = (teams: string[][], joiner: string) => {
+    const key = pairingKey(teams);
+    if (all.has(key)) return;
+    const parts = costParts(teams, ctx);
+    all.set(key, {
+      teams: teams.map((t) => [...t]),
+      cost: parts.total,
+      balance: parts.balance,
+      key,
+      joiner,
+    });
+  };
+  const placements = (pairing: string[][], joiner: string) => {
+    for (let i = lockedTeams.length; i < pairing.length; i++) {
+      const teams = pairing.map((t) => [...t]);
+      teams[i] = [...teams[i], joiner];
+      consider(teams, joiner);
+    }
+  };
+
+  const evaluate = (candidate: PairingPlayer, restarts: number) => {
+    const rest = input.players.filter((p) => p.id !== candidate.id);
+    const found = findBestPairings({
+      players: rest,
+      teamSize: 2,
+      history,
+      lockedTeams,
+      seed: input.seed,
+      restarts,
+      config: input.config,
+    });
+    for (const pairing of found.pool) placements(pairing.teams, candidate.id);
+    return found;
+  };
+
+  for (const candidate of trioCandidates(eligible)) {
+    evaluate(candidate, TRIO_LIGHT_RESTARTS);
+  }
+  const lightBest = [...all.values()].sort(
+    (a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1),
+  )[0];
+
+  // Polish the chosen leave-out with the full number of restarts.
+  const chosen = byId.get(lightBest.joiner)!;
+  evaluate(chosen, Math.max(1, input.restarts ?? config.RESTARTS));
+
+  const ranked = [...all.values()].sort(
+    (a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1),
+  );
+  const toPairing = (p: Pairing): Pairing => ({
+    teams: p.teams,
+    cost: p.cost,
+    balance: p.balance,
+    key: p.key,
+  });
+  return {
+    best: toPairing(ranked[0]),
+    pool: ranked.map(toPairing),
+    joiner: ranked[0].joiner,
+  };
 }

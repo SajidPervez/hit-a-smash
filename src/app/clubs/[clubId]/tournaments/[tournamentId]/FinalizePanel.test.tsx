@@ -133,7 +133,11 @@ describe("FinalizePanel", () => {
     expect(
       await screen.findByText("Odd number of players (7). Choose how to handle the extra player."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /Rotating trio/ })).toBeDisabled();
+    const trio = screen.getByRole("radio", { name: /Rotating trio/ });
+    expect(trio).toBeEnabled();
+    // Rotating trio is the default; choose Reserve to match the request below.
+    expect(trio).toBeChecked();
+    await userEvent.setup().click(screen.getByRole("radio", { name: /Reserve player/ }));
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Apply choice" }));
 

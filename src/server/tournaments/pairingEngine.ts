@@ -3,6 +3,7 @@ import type { TournamentFormat } from "@/generated/prisma/enums";
 import {
   defaultPairingSeed,
   findBestPairings,
+  findBestTrioPairings,
   type PartnerHistory,
 } from "./balancedPairing";
 import type { PairingConfig } from "./pairingConfig";
@@ -34,6 +35,11 @@ export type PairingOptions = {
   /** Random seed; defaults to one derived from the roster, so it's deterministic. */
   seed?: number;
   config?: Partial<PairingConfig>;
+  /**
+   * DOUBLES with an odd roster: build one rotating trio (a team of 3 of which
+   * two play each match) and pairs for everyone else.
+   */
+  trio?: boolean;
 };
 
 export class InvalidTeamSizeError extends Error {
@@ -82,15 +88,25 @@ export function buildEntrantsFromGroups(
   members: MemberForPairing[],
   format: TournamentFormat,
   teamSize?: number,
+  options: { allowTrio?: boolean } = {},
 ): EntrantDraft[] {
   const size = expectedGroupSize(format, teamSize);
+  // With the rotating-trio strategy exactly one DOUBLES team has 3 members.
+  const trioGroups = options.allowTrio && format === "DOUBLES" ? 1 : 0;
+  const oversized = groups.filter((g) => g.length === size + 1).length;
   const skillByMembershipId = new Map(
     members.map((m) => [m.membershipId, m.skillLevel]),
   );
 
   const seen = new Set<string>();
+  if (trioGroups > 0 && oversized !== 1) {
+    throw new InvalidGroupingError(
+      "The rotating-trio strategy needs exactly one team of 3 players",
+    );
+  }
   for (const group of groups) {
-    if (group.length !== size) {
+    const isTrio = trioGroups > 0 && group.length === size + 1;
+    if (group.length !== size && !isTrio) {
       throw new InvalidGroupingError(
         `Each entrant must have exactly ${size} member(s) for ${format}, got a group of ${group.length}`,
       );
@@ -145,6 +161,9 @@ export function buildEntrants(
   }
 
   const size = expectedGroupSize(format, teamSize);
+  if (options.trio && format === "DOUBLES" && members.length % 2 === 1) {
+    return buildTrioEntrants(members, options);
+  }
   if (format === "DOUBLES" && members.length % 2 !== 0) {
     throw new OddPlayerCountError(members.length);
   }
@@ -172,6 +191,30 @@ export function buildEntrants(
     config: options.config,
   });
 
+  return best.teams.map((team) => ({
+    memberIds: team,
+    avgSkill:
+      team.reduce((total, id) => total + levelById.get(id)!, 0) / team.length,
+  }));
+}
+
+function buildTrioEntrants(
+  members: MemberForPairing[],
+  options: PairingOptions,
+): EntrantDraft[] {
+  const players = members.map((m) => ({
+    id: m.membershipId,
+    skill: m.skill ?? m.skillLevel,
+    confidence: m.confidence ?? 1,
+  }));
+  const levelById = new Map(members.map((m) => [m.membershipId, m.skillLevel]));
+  const { best } = findBestTrioPairings({
+    players,
+    history: options.history,
+    lockedTeams: options.lockedTeams,
+    seed: options.seed ?? defaultPairingSeed(players.map((p) => p.id)),
+    config: options.config,
+  });
   return best.teams.map((team) => ({
     memberIds: team,
     avgSkill:

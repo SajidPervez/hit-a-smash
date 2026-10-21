@@ -18,14 +18,16 @@ import {
   chooseReserve,
   defaultPairingSeed,
   findBestPairings,
+  findBestTrioPairings,
   hashSeed,
   pairingCost,
   pairingKey,
   pickReshuffleCandidate,
 } from "./balancedPairing";
 import { DEFAULT_PAIRING_CONFIG, resolvePairingConfig } from "./pairingConfig";
+import { assignTrioLineups } from "./trioLineup";
 import { loadPairingData, type PairingData } from "./pairingData";
-import { summarizeBalance, teamStrength } from "@/lib/pairingBalance";
+import { summarizeBalance, teamStrength, trioStrength } from "@/lib/pairingBalance";
 import { generateRoundRobinSchedule } from "./roundRobinSchedule";
 import { upsertTournamentStartedActivity } from "@/server/activity/activityService";
 
@@ -169,14 +171,15 @@ async function requireAdminMembership(clubId: string, userId: string) {
  * call sites omit it and leave Match.stage null, as before.
  */
 export async function createRoundMatches(
-  db: Pick<typeof prisma, "match">,
+  db: Pick<typeof prisma, "match" | "entrant" | "matchLineup" | "tournament">,
   tournamentId: string,
   round: number,
   pairs: Array<[string, string | null]>,
   stage?: MatchStage,
 ) {
+  const created: { id: string; entrantAId: string; entrantBId: string | null }[] = [];
   for (const [entrantAId, entrantBId] of pairs) {
-    await db.match.create({
+    const match = await db.match.create({
       data: {
         tournamentId,
         round,
@@ -186,7 +189,11 @@ export async function createRoundMatches(
         winnerId: entrantBId === null ? entrantAId : null,
       },
     });
+    created.push({ id: match.id, entrantAId, entrantBId });
   }
+  // A rotating trio fields only two members per match; pick them as the
+  // matches are scheduled so each member sits out about a third of them.
+  await assignTrioLineups(db, tournamentId, created);
 }
 
 function isPowerOfTwo(n: number): boolean {
@@ -390,6 +397,8 @@ type RosterPlan = {
   /** Members that will be paired (everyone, minus the reserve if any). */
   members: PairingMember[];
   reserveId: string | null;
+  /** Rotating trio: one team of three, built from the full odd roster. */
+  trio: boolean;
   data: PairingData;
 };
 
@@ -433,13 +442,21 @@ async function resolveRoster(
   const isOdd =
     tournament.format === TournamentFormat.DOUBLES && all.length % 2 === 1;
   if (!isOdd) {
-    return { members: all, reserveId: null, data };
+    return { members: all, reserveId: null, trio: false, data };
   }
   if (!tournament.oddPlayerStrategy) {
     throw new OddPlayerStrategyRequiredError(all.length);
   }
   if (tournament.oddPlayerStrategy === "WAIT") {
     throw new WaitingForEvenPlayersError(all.length);
+  }
+  if (tournament.oddPlayerStrategy === "TRIO") {
+    if (all.length < 5) {
+      throw new InvalidGroupingError(
+        "A rotating trio needs at least 5 players",
+      );
+    }
+    return { members: all, reserveId: null, trio: true, data };
   }
 
   let reserveId: string;
@@ -462,6 +479,7 @@ async function resolveRoster(
   return {
     members: all.filter((m) => m.id !== reserveId),
     reserveId,
+    trio: false,
     data,
   };
 }
@@ -494,8 +512,11 @@ function buildPairingView(input: {
   const { plan } = input;
   const levelOf = (id: string) => plan.data.players.get(id)!.skillLevel;
   const skillOf = (id: string) => plan.data.players.get(id)!.skill;
+  const weightMin = DEFAULT_PAIRING_CONFIG.STRENGTH_WEIGHT_MIN;
   const strengths = input.teams.map((team) =>
-    teamStrength(team.map(skillOf), DEFAULT_PAIRING_CONFIG.STRENGTH_WEIGHT_MIN),
+    plan.trio && team.length === 3
+      ? trioStrength(team.map(skillOf), weightMin)
+      : teamStrength(team.map(skillOf), weightMin),
   );
   return {
     groups: input.teams.map((team) => ({
@@ -552,7 +573,7 @@ export async function previewPairing(input: {
     plan.members,
     tournament.format,
     tournament.teamSize ?? undefined,
-    { history: plan.data.history, seed },
+    { history: plan.data.history, seed, trio: plan.trio },
   );
   ensureKnockoutCutoffFits(
     input.tournamentId,
@@ -587,7 +608,7 @@ export async function previewFinalizePairing(input: {
 export async function setOddPlayerStrategy(input: {
   tournamentId: string;
   requestedByUserId: string;
-  strategy: "RESERVE" | "WAIT";
+  strategy: "TRIO" | "RESERVE" | "WAIT";
 }) {
   const tournament = await prisma.tournament.findUnique({
     where: { id: input.tournamentId },
@@ -650,6 +671,7 @@ export async function reshufflePairing(input: {
     plan.members,
     tournament.format,
     tournament.teamSize ?? undefined,
+    { allowTrio: plan.trio },
   );
 
   const names = new Map(
@@ -681,6 +703,7 @@ export async function reshufflePairing(input: {
     byId: new Map(players.map((p) => [p.id, p])),
     history: plan.data.history,
     config,
+    trioPairMean: plan.trio,
   };
   const costBefore = pairingCost(input.groups, ctx);
 
@@ -689,14 +712,16 @@ export async function reshufflePairing(input: {
   for (let attempt = 0; attempt < 2; attempt++) {
     const poolRefill = refill + attempt;
     const poolSeed = (input.seed + poolRefill * 7919) >>> 0;
-    const { pool } = findBestPairings({
+    const search = {
       players,
-      teamSize,
       history: plan.data.history,
       lockedTeams: input.lockedPairs,
       seed: poolSeed,
       restarts: config.RESTARTS * (1 + poolRefill),
-    });
+    };
+    const { pool } = plan.trio
+      ? findBestTrioPairings(search)
+      : findBestPairings({ ...search, teamSize });
     const candidate = pickReshuffleCandidate({
       pool,
       current: input.groups,
@@ -759,9 +784,16 @@ export async function finalizeTournament(input: {
     input.groups,
   );
   const entrantDrafts = input.groups
-    ? buildEntrantsFromGroups(input.groups, plan.members, tournament.format, teamSize)
+    ? buildEntrantsFromGroups(
+        input.groups,
+        plan.members,
+        tournament.format,
+        teamSize,
+        { allowTrio: plan.trio },
+      )
     : buildEntrants(plan.members, tournament.format, teamSize, {
         history: plan.data.history,
+        trio: plan.trio,
       });
 
   ensureKnockoutCutoffFits(
@@ -876,7 +908,11 @@ export async function getTournamentById(tournamentId: string) {
       },
       matches: {
         orderBy: [{ round: "asc" }, { id: "asc" }],
-        include: { games: { orderBy: { gameNumber: "asc" } } },
+        include: {
+          games: { orderBy: { gameNumber: "asc" } },
+          lineups: true,
+          substitutions: true,
+        },
       },
     },
   });

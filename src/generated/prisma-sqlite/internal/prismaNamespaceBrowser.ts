@@ -65,6 +65,8 @@ export const ModelName = {
   Entrant: 'Entrant',
   EntrantMember: 'EntrantMember',
   Match: 'Match',
+  MatchLineup: 'MatchLineup',
+  MatchSubstitution: 'MatchSubstitution',
   Game: 'Game',
   Court: 'Court',
   MatchPoint: 'MatchPoint',
@@ -264,6 +266,29 @@ export const MatchScalarFieldEnum = {
 } as const
 
 export type MatchScalarFieldEnum = (typeof MatchScalarFieldEnum)[keyof typeof MatchScalarFieldEnum]
+
+
+export const MatchLineupScalarFieldEnum = {
+  id: 'id',
+  matchId: 'matchId',
+  entrantId: 'entrantId',
+  membershipId: 'membershipId'
+} as const
+
+export type MatchLineupScalarFieldEnum = (typeof MatchLineupScalarFieldEnum)[keyof typeof MatchLineupScalarFieldEnum]
+
+
+export const MatchSubstitutionScalarFieldEnum = {
+  id: 'id',
+  matchId: 'matchId',
+  entrantId: 'entrantId',
+  outMembershipId: 'outMembershipId',
+  inMembershipId: 'inMembershipId',
+  adminUserId: 'adminUserId',
+  createdAt: 'createdAt'
+} as const
+
+export type MatchSubstitutionScalarFieldEnum = (typeof MatchSubstitutionScalarFieldEnum)[keyof typeof MatchSubstitutionScalarFieldEnum]
 
 
 export const GameScalarFieldEnum = {

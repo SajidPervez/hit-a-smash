@@ -18,6 +18,8 @@ beforeEach(async () => {
   await prisma.skillRating.deleteMany();
   await prisma.matchPoint.deleteMany();
   await prisma.game.deleteMany();
+  await prisma.matchSubstitution.deleteMany();
+  await prisma.matchLineup.deleteMany();
   await prisma.match.deleteMany();
   await prisma.court.deleteMany();
   await prisma.entrantMember.deleteMany();

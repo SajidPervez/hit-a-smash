@@ -24,6 +24,7 @@ import MatchGamesPanel from "./MatchGamesPanel";
 import ForfeitButton from "./ForfeitButton";
 import TournamentStartDateForm from "./TournamentStartDateForm";
 import MatchCourtSelect from "./MatchCourtSelect";
+import MatchLineupControls, { type LineupSide } from "./MatchLineupControls";
 import { getPendingBracketRounds } from "./pendingBracketRounds";
 import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
 import { roundLabel } from "@/lib/rounds";
@@ -117,6 +118,56 @@ export default async function TournamentPage({
       ? formatEntrantLabel(entrant.members)
       : "Unknown";
   };
+  const clubMemberById = new Map(club.memberships.map((m) => [m.id, m]));
+  type PageMatch = (typeof tournament.matches)[number];
+  /**
+   * A match side's label: who actually played when a lineup was set (a trio's
+   * two fielded members, a substituted reserve), otherwise the whole entrant.
+   */
+  const sideName = (m: PageMatch, entrantId: string | null) => {
+    if (!entrantId) return "Bye";
+    const fielded = m.lineups.filter((l) => l.entrantId === entrantId);
+    if (fielded.length === 0) return entrantName(entrantId);
+    return formatEntrantLabel(
+      fielded.map((l) => {
+        const member = clubMemberById.get(l.membershipId);
+        return { name: member?.name ?? "Unknown", skillLevel: member?.skillLevel ?? null };
+      }),
+    );
+  };
+  const reservePerson = tournament.reserveMembershipId
+    ? {
+        id: tournament.reserveMembershipId,
+        name: clubMemberById.get(tournament.reserveMembershipId)?.name ?? "Reserve",
+      }
+    : null;
+  /** Admin lineup controls for a match, or null when there's nothing to control. */
+  const lineupSides = (m: PageMatch): LineupSide[] =>
+    [m.entrantAId, m.entrantBId]
+      .filter((id): id is string => id !== null)
+      .map((entrantId) => {
+        const entrant = tournament.entrants.find((e) => e.id === entrantId)!;
+        const isTrio = tournament.format === "DOUBLES" && entrant.members.length === 3;
+        const fielded = m.lineups
+          .filter((l) => l.entrantId === entrantId)
+          .map((l) => l.membershipId);
+        return {
+          entrantId,
+          label: entrantName(entrantId),
+          members: entrant.members.map((mem) => ({ id: mem.membershipId, name: mem.name })),
+          playingIds:
+            fielded.length > 0 ? fielded : entrant.members.map((mem) => mem.membershipId),
+          isTrio,
+          substitutedOutId:
+            m.substitutions.find((sub) => sub.entrantId === entrantId)?.outMembershipId ?? null,
+        };
+      });
+  const showLineupControls = (m: PageMatch) =>
+    isAdmin &&
+    tournament.status === "ACTIVE" &&
+    m.entrantBId !== null &&
+    !m.winnerId &&
+    (reservePerson !== null || lineupSides(m).some((side) => side.isTrio));
   const entrantBadge = (entrantId: string | null) =>
     entrantId ? badgesByEntrant.get(entrantId) : undefined;
 
@@ -426,7 +477,7 @@ export default async function TournamentPage({
                         className="rounded-lg border border-dashed border-border bg-elevated p-3.5"
                       >
                         <div className="text-sm font-medium">
-                          {entrantName(m.entrantAId)}
+                          {sideName(m, m.entrantAId)}
                         </div>
                         <div className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                           advances via bye
@@ -448,14 +499,14 @@ export default async function TournamentPage({
                     >
                       <div className="divide-y divide-border/60">
                         {renderScoreRow(
-                          entrantName(m.entrantAId),
+                          sideName(m, m.entrantAId),
                           m.scoreA,
                           winnerIsA,
                           m.winnerId !== null && !winnerIsA,
                           entrantBadge(m.entrantAId),
                         )}
                         {renderScoreRow(
-                          entrantName(m.entrantBId),
+                          sideName(m, m.entrantBId),
                           m.scoreB,
                           winnerIsB,
                           m.winnerId !== null && !winnerIsB,
@@ -464,7 +515,7 @@ export default async function TournamentPage({
                       </div>
                       {m.winnerId && (
                         <div className="mt-2.5">
-                          <Badge>WINNER: {entrantName(m.winnerId).toUpperCase()}</Badge>
+                          <Badge>WINNER: {sideName(m, m.winnerId).toUpperCase()}</Badge>
                         </div>
                       )}
                       {m.courtId && courtLabelById.get(m.courtId) && (
@@ -487,12 +538,19 @@ export default async function TournamentPage({
                           />
                         </div>
                       )}
-                      {canRecord && (
+                      {showLineupControls(m) && (
+                        <MatchLineupControls
+                          matchId={m.id}
+                          sides={lineupSides(m)}
+                          reserve={reservePerson}
+                        />
+                      )}
+{canRecord && (
                         <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
                           <ScoreEntryForm
                             matchId={m.id}
-                            entrantAName={entrantName(m.entrantAId)}
-                            entrantBName={entrantName(m.entrantBId)}
+                            entrantAName={sideName(m, m.entrantAId)}
+                            entrantBName={sideName(m, m.entrantBId)}
                             userSide={userSideOf(m)}
                           />
                           <Link
@@ -511,8 +569,8 @@ export default async function TournamentPage({
                           <CollapsibleContent className="mt-2">
                             <ScoreEntryForm
                               matchId={m.id}
-                              entrantAName={entrantName(m.entrantAId)}
-                              entrantBName={entrantName(m.entrantBId)}
+                              entrantAName={sideName(m, m.entrantAId)}
+                              entrantBName={sideName(m, m.entrantBId)}
                               mode="correct"
                               initialScoreA={m.scoreA ?? undefined}
                               initialScoreB={m.scoreB ?? undefined}
@@ -593,14 +651,14 @@ export default async function TournamentPage({
             >
               <div className="divide-y divide-border/60">
                 {renderScoreRow(
-                  entrantName(m.entrantAId),
+                  sideName(m, m.entrantAId),
                   scoreA,
                   m.winnerId === m.entrantAId,
                   m.winnerId !== null && m.winnerId !== m.entrantAId,
                   entrantBadge(m.entrantAId),
                 )}
                 {renderScoreRow(
-                  entrantName(m.entrantBId),
+                  sideName(m, m.entrantBId),
                   scoreB,
                   m.winnerId === m.entrantBId,
                   m.winnerId !== null && m.winnerId !== m.entrantBId,
@@ -609,7 +667,7 @@ export default async function TournamentPage({
               </div>
               {m.winnerId && (
                 <div className="mt-2.5">
-                  <Badge>WINNER: {entrantName(m.winnerId).toUpperCase()}</Badge>
+                  <Badge>WINNER: {sideName(m, m.winnerId).toUpperCase()}</Badge>
                 </div>
               )}
               {m.courtId && courtLabelById.get(m.courtId) && (
@@ -632,12 +690,19 @@ export default async function TournamentPage({
                   />
                 </div>
               )}
-              {(canRecord || canCorrect) && (
+              {showLineupControls(m) && (
+                <MatchLineupControls
+                  matchId={m.id}
+                  sides={lineupSides(m)}
+                  reserve={reservePerson}
+                />
+              )}
+{(canRecord || canCorrect) && (
                 <div className="mt-3 border-t border-border pt-3">
                   <MatchGamesPanel
                     matchId={m.id}
-                    entrantAName={entrantName(m.entrantAId)}
-                    entrantBName={entrantName(m.entrantBId)}
+                    entrantAName={sideName(m, m.entrantAId)}
+                    entrantBName={sideName(m, m.entrantBId)}
                     games={m.games}
                     winnerId={m.winnerId}
                     canRecord={canRecord}
@@ -652,9 +717,9 @@ export default async function TournamentPage({
                   <ForfeitButton
                     matchId={m.id}
                     entrantAId={m.entrantAId}
-                    entrantAName={entrantName(m.entrantAId)}
+                    entrantAName={sideName(m, m.entrantAId)}
                     entrantBId={m.entrantBId}
-                    entrantBName={entrantName(m.entrantBId)}
+                    entrantBName={sideName(m, m.entrantBId)}
                     entrantABadge={entrantBadge(m.entrantAId)}
                     entrantBBadge={entrantBadge(m.entrantBId)}
                   />
