@@ -36,6 +36,8 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     env: {
       DATABASE_URL: testDatabaseUrl,
+      // No pacing between bulk emails in tests; the pacing test sets its own.
+      EMAIL_SEND_INTERVAL_MS: "0",
     },
   },
 });

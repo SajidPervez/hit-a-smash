@@ -87,10 +87,6 @@ describe("draw email", () => {
 
     await waitForEmails(4);
 
-    // One batch request for the whole club, not one request per player.
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe("https://api.resend.com/emails/batch");
-
     const emails = sent();
     expect(emails.map((e) => e.to).sort()).toEqual(
       memberships.map((m) => m.user.email).sort(),

@@ -131,52 +131,77 @@ describe("emailService", () => {
   });
 });
 
-describe("sendEmails (batching)", () => {
+describe("sendEmails (paced bulk sending)", () => {
   const message = (i: number) => ({
     to: `p${i}@example.com`,
     subject: "Hello",
     text: `Hi ${i}`,
   });
 
-  it("sends everyone in one batch request", async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("sends each recipient their own email to the normal endpoint", async () => {
     stubFetchOk();
 
     await sendEmails([message(1), message(2), message(3)]);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("https://api.resend.com/emails/batch");
-    const body = JSON.parse(String(init.body)) as { to: string[] }[];
-    expect(body.map((e) => e.to[0])).toEqual([
-      "p1@example.com",
-      "p2@example.com",
-      "p3@example.com",
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const sent = fetchMock.mock.calls.map(([url, init]) => ({
+      url,
+      to: (JSON.parse(String((init as RequestInit).body)) as { to: string[] }).to,
+    }));
+    expect(sent).toEqual([
+      { url: "https://api.resend.com/emails", to: ["p1@example.com"] },
+      { url: "https://api.resend.com/emails", to: ["p2@example.com"] },
+      { url: "https://api.resend.com/emails", to: ["p3@example.com"] },
     ]);
   });
 
-  it("splits into batches of at most 100", async () => {
+  it("spaces sends out by the configured interval", async () => {
+    vi.resetModules();
+    vi.stubEnv("EMAIL_SEND_INTERVAL_MS", "500");
     stubFetchOk();
+    const { sendEmails: paced } = await import("./emailService");
+    vi.useFakeTimers();
 
-    await sendEmails(Array.from({ length: 250 }, (_, i) => message(i)));
+    const done = paced([message(1), message(2), message(3)]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
+    await vi.advanceTimersByTimeAsync(400);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(500);
+    await done;
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    const sizes = fetchMock.mock.calls.map(
-      ([, init]) => (JSON.parse(String((init as RequestInit).body)) as unknown[]).length,
-    );
-    expect(sizes).toEqual([100, 100, 50]);
   });
 
-  it("uses the single-email endpoint for one message", async () => {
+  it("keeps the spacing across notices that overlap", async () => {
+    vi.resetModules();
+    vi.stubEnv("EMAIL_SEND_INTERVAL_MS", "500");
     stubFetchOk();
+    const { sendEmails: paced } = await import("./emailService");
+    vi.useFakeTimers();
 
-    await sendEmails([message(1)]);
-
-    expect(fetchMock.mock.calls[0][0]).toBe("https://api.resend.com/emails");
+    const first = paced([message(1), message(2)]);
+    const second = paced([message(3), message(4)]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1000);
+    await Promise.all([first, second]);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("does nothing for an empty list or when delivery isn't configured", async () => {
     await sendEmails([]);
     vi.stubEnv("RESEND_API_KEY", "");
+    vi.spyOn(console, "log").mockImplementation(() => {});
     await sendEmails([message(1), message(2)]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -220,10 +245,7 @@ describe("rate limiting", () => {
       .mockResolvedValueOnce(rateLimited())
       .mockResolvedValueOnce(ok());
 
-    const done = sendEmails([
-      { to: "a@example.com", subject: "S", text: "t" },
-      { to: "b@example.com", subject: "S", text: "t" },
-    ]);
+    const done = sendSignupNotification({ name: "Ada", email: "ada@example.com" });
     await vi.advanceTimersByTimeAsync(0);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(800); // ~500ms + jitter

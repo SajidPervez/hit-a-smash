@@ -276,7 +276,6 @@ describe("draft draw email", () => {
       groups,
     });
     await vi.waitFor(() => expect(bodies()).toHaveLength(4));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const emails = bodies();
     expect(emails.map((e) => e.to[0]).sort()).toEqual(

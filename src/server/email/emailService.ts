@@ -18,13 +18,9 @@
 import { after } from "next/server";
 
 const RESEND_API_URL = "https://api.resend.com/emails";
-const RESEND_BATCH_URL = "https://api.resend.com/emails/batch";
 
 /** Hard cap so a hung Resend call can never stall the request that triggered it. */
 const SEND_TIMEOUT_MS = 5000;
-
-/** Resend accepts up to 100 emails per batch request. */
-const BATCH_SIZE = 100;
 
 /**
  * Resend rate-limits by requests per second. A 429 means the request was
@@ -167,47 +163,49 @@ async function sendEmail(input: EmailMessage): Promise<boolean> {
 }
 
 /**
- * Sends many emails with as few requests as possible (Resend's batch API, up
- * to 100 per request), so a notice to a whole club stays well under the
- * per-second request limit. Fire-safe like sendEmail. Batches don't support
- * attachments, so none of these messages may carry any.
+ * Minimum gap between bulk sends. Resend's limit is per team (10 requests a
+ * second here, 2 on some plans), so a notice to a whole club is spread out
+ * instead of fired back to back. EMAIL_SEND_INTERVAL_MS overrides it; 0
+ * disables pacing (tests).
+ */
+const DEFAULT_BULK_INTERVAL_MS = 500;
+
+function bulkIntervalMs(): number {
+  const configured = process.env.EMAIL_SEND_INTERVAL_MS;
+  if (configured === undefined || configured === "") {
+    return DEFAULT_BULK_INTERVAL_MS;
+  }
+  const parsed = Number(configured);
+  return Number.isFinite(parsed) && parsed >= 0
+    ? parsed
+    : DEFAULT_BULK_INTERVAL_MS;
+}
+
+// Next free send time. Shared by every bulk notice in this process, so two
+// notices that overlap (a result plus a new round) still keep their spacing.
+let nextBulkSlot = 0;
+
+async function waitForBulkSlot(): Promise<void> {
+  const interval = bulkIntervalMs();
+  if (interval === 0) return;
+  const now = Date.now();
+  const slot = Math.max(now, nextBulkSlot);
+  nextBulkSlot = slot + interval;
+  if (slot > now) {
+    await new Promise((resolve) => setTimeout(resolve, slot - now));
+  }
+}
+
+/**
+ * Sends the same notice to many people one email at a time, spaced out so a
+ * whole club stays under Resend's per-second limit (a 429 is still retried
+ * with backoff as a backstop). Fire-safe like sendEmail. Only for background
+ * notices: user-facing emails (magic link, password reset) skip the pacing.
  */
 export async function sendEmails(messages: EmailMessage[]): Promise<void> {
-  if (messages.length === 0) return;
-  if (messages.length === 1) {
-    await sendEmail(messages[0]);
-    return;
-  }
-
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.MAIL_FROM;
-  if (!apiKey || !from) {
-    // Same per-recipient skip lines as a single send, so local dev still shows
-    // who would have been emailed.
-    for (const message of messages) {
-      console.log(
-        `[email] delivery not configured — skipped "${message.subject}" to ${message.to ?? NOTIFY_EMAIL_TO}`,
-      );
-    }
-    return;
-  }
-
-  for (let i = 0; i < messages.length; i += BATCH_SIZE) {
-    const chunk = messages.slice(i, i + BATCH_SIZE);
-    const response = await postToResend(
-      RESEND_BATCH_URL,
-      apiKey,
-      chunk.map((message) => toResendPayload(from, message)),
-    );
-    if (!response) continue;
-    if (!response.ok) {
-      console.error(
-        `[email] Resend rejected a batch of ${chunk.length} (status ${response.status}):`,
-        await response.text().catch(() => ""),
-      );
-      continue;
-    }
-    console.log(`[email] sent batch of ${chunk.length} ("${chunk[0].subject}" …)`);
+  for (const message of messages) {
+    await waitForBulkSlot();
+    await sendEmail(message);
   }
 }
 
