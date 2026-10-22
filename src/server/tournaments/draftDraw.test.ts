@@ -186,7 +186,10 @@ describe("withdrawing a draft draw", () => {
       requestedByUserId: admin.userId,
       targetMembershipId: memberships[3].id,
     });
-    expect((await reload(tournament.id)).draftDraw).toBeNull();
+    const saved = await reload(tournament.id);
+    expect(saved.draftDraw).toBeNull();
+    // Kept, so the admin can be told the draft was withdrawn automatically.
+    expect(saved.draftDrawPublishedAt).not.toBeNull();
   });
 
   it("happens automatically when someone enrolls", async () => {
@@ -228,7 +231,9 @@ describe("withdrawing a draft draw", () => {
       requestedByUserId: admin.userId,
       strategy: "RESERVE",
     });
-    expect((await reload(tournament.id)).draftDraw).toBeNull();
+    const saved = await reload(tournament.id);
+    expect(saved.draftDraw).toBeNull();
+    expect(saved.draftDrawPublishedAt).not.toBeNull();
   });
 
   it("happens when the tournament is finalized", async () => {

@@ -370,9 +370,9 @@ export async function updateTournamentSettings(input: {
       bestOf3:
         structure === TournamentStructure.GROUP_KNOCKOUT &&
         input.bestOf3 === true,
-      // A published draft was built for the old format/team size.
+      // A published draft was built for the old format/team size. The publish
+      // time is kept so the admin is told it was withdrawn.
       draftDraw: null,
-      draftDrawPublishedAt: null,
     },
   });
 }
@@ -629,12 +629,9 @@ export async function setOddPlayerStrategy(input: {
   }
   return prisma.tournament.update({
     where: { id: input.tournamentId },
-    // A published draft assumed the previous odd-player choice.
-    data: {
-      oddPlayerStrategy: input.strategy,
-      draftDraw: null,
-      draftDrawPublishedAt: null,
-    },
+    // A published draft assumed the previous odd-player choice. The publish
+    // time is kept so the admin is told it was withdrawn.
+    data: { oddPlayerStrategy: input.strategy, draftDraw: null },
   });
 }
 
