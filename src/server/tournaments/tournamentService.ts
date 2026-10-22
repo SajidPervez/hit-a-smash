@@ -39,6 +39,11 @@ import {
   notifyMembersOfTournamentStartDate,
 } from "@/server/tournaments/tournamentNotifications";
 import { notifyInBackground } from "@/server/email/emailService";
+import {
+  scheduleDraftDrawNotice,
+  scheduleTournamentStartedNotice,
+} from "./matchNotifications";
+import { serializeDraftDraw } from "@/lib/draftDraw";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -194,6 +199,7 @@ export async function createRoundMatches(
   // A rotating trio fields only two members per match; pick them as the
   // matches are scheduled so each member sits out about a third of them.
   await assignTrioLineups(db, tournamentId, created);
+  return created.map((match) => match.id);
 }
 
 function isPowerOfTwo(n: number): boolean {
@@ -364,11 +370,14 @@ export async function updateTournamentSettings(input: {
       bestOf3:
         structure === TournamentStructure.GROUP_KNOCKOUT &&
         input.bestOf3 === true,
+      // A published draft was built for the old format/team size.
+      draftDraw: null,
+      draftDrawPublishedAt: null,
     },
   });
 }
 
-async function loadEnrolledMembers(tournamentId: string) {
+export async function loadEnrolledMembers(tournamentId: string) {
   const tournament = await prisma.tournament.findUnique({
     where: { id: tournamentId },
   });
@@ -422,7 +431,7 @@ function toPairingMember(
  * with the fewest past assignments, unless the admin's `groups` already
  * leave a specific player out).
  */
-async function resolveRoster(
+export async function resolveRoster(
   tournament: {
     id: string;
     clubId: string;
@@ -620,7 +629,93 @@ export async function setOddPlayerStrategy(input: {
   }
   return prisma.tournament.update({
     where: { id: input.tournamentId },
-    data: { oddPlayerStrategy: input.strategy },
+    // A published draft assumed the previous odd-player choice.
+    data: {
+      oddPlayerStrategy: input.strategy,
+      draftDraw: null,
+      draftDrawPublishedAt: null,
+    },
+  });
+}
+
+/**
+ * Admin publishes the pairing currently on their finalize screen as a draft
+ * members can see (names only) on the tournament page. Validated exactly like
+ * finalize, so a draft can only describe a pairing that could be confirmed.
+ * Republishing replaces the previous draft; members are emailed only the
+ * first time a draft is ever published for the tournament.
+ */
+export async function publishDraftDraw(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  groups: string[][];
+}) {
+  const { tournament, enrollments, members } = await loadEnrolledMembers(
+    input.tournamentId,
+  );
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.status !== TournamentStatus.ENROLLING) {
+    throw new NotEnrollingError(input.tournamentId);
+  }
+  if (members.length < MIN_ACTIVE_MEMBERS) {
+    throw new NotEnoughEnrolledError(input.tournamentId, members.length);
+  }
+
+  const plan = await resolveRoster(
+    tournament,
+    enrollments.map((e) => e.membershipId),
+    input.groups,
+  );
+  // Throws if the grouping isn't a valid partition of the roster.
+  const drafts = buildEntrantsFromGroups(
+    input.groups,
+    plan.members,
+    tournament.format,
+    tournament.teamSize ?? undefined,
+    { allowTrio: plan.trio },
+  );
+
+  const updated = await prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: {
+      draftDraw: serializeDraftDraw({
+        groups: drafts.map((draft) => draft.memberIds),
+        reserveMembershipId: plan.reserveId,
+        oddPlayerStrategy: tournament.oddPlayerStrategy,
+      }),
+      draftDrawPublishedAt: new Date(),
+    },
+  });
+
+  if (!tournament.draftDrawNotifiedAt) {
+    const scheduled = await scheduleDraftDrawNotice(input.tournamentId);
+    if (scheduled) {
+      await prisma.tournament.update({
+        where: { id: input.tournamentId },
+        data: { draftDrawNotifiedAt: new Date() },
+      });
+    }
+  }
+
+  return updated;
+}
+
+/** Admin withdraws the draft draw members could see. */
+export async function unpublishDraftDraw(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+}) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+  });
+  if (!tournament) throw new TournamentNotFoundError(input.tournamentId);
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.status !== TournamentStatus.ENROLLING) {
+    throw new NotEnrollingError(input.tournamentId);
+  }
+  return prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: { draftDraw: null, draftDrawPublishedAt: null },
   });
 }
 
@@ -810,6 +905,9 @@ export async function finalizeTournament(input: {
         data: {
           status: TournamentStatus.ACTIVE,
           reserveMembershipId: plan.reserveId,
+          // The real draw replaces any draft shown to members.
+          draftDraw: null,
+          draftDrawPublishedAt: null,
         },
       });
       await upsertTournamentStartedActivity(tx, input.tournamentId);
@@ -863,6 +961,9 @@ export async function finalizeTournament(input: {
     // single-elimination.
     { timeout: 60000 },
   );
+
+  // The draw is committed: tell every enrolled player their matches.
+  await scheduleTournamentStartedNotice(tournamentId);
 
   return prisma.tournament.findUniqueOrThrow({
     where: { id: tournamentId },

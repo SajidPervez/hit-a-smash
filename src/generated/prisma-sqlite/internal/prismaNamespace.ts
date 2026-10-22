@@ -2289,6 +2289,9 @@ export const TournamentScalarFieldEnum = {
   startsAt: 'startsAt',
   oddPlayerStrategy: 'oddPlayerStrategy',
   reserveMembershipId: 'reserveMembershipId',
+  draftDraw: 'draftDraw',
+  draftDrawPublishedAt: 'draftDrawPublishedAt',
+  draftDrawNotifiedAt: 'draftDrawNotifiedAt',
   createdAt: 'createdAt'
 } as const
 

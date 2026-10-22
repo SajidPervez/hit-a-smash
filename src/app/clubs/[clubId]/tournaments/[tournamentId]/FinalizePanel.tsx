@@ -76,11 +76,15 @@ function balanceOf(groups: Group[], trio: boolean) {
 export default function FinalizePanel({
   tournamentId,
   enrolledRosterKey,
+  draftPublishedAt = null,
 }: {
   tournamentId: string;
   enrolledRosterKey: string;
+  /** ISO time the draft draw was last published to members, if it is. */
+  draftPublishedAt?: string | null;
 }) {
   const router = useRouter();
+  const [publishing, setPublishing] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -244,6 +248,45 @@ export default function FinalizePanel({
       setSubmitError("Could not reach the server. Please try again.");
     } finally {
       setReshuffling(false);
+    }
+  }
+
+  async function handlePublishDraft(withdraw: boolean) {
+    if (!withdraw && !groups) return;
+    setSubmitError(null);
+    setNotice(null);
+    setPublishing(true);
+    try {
+      const response = await fetch(`/api/tournaments/${tournamentId}/draft-draw`, {
+        method: withdraw ? "DELETE" : "PUT",
+        ...(withdraw || !groups
+          ? {}
+          : {
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                groups: groups.map((g) => g.members.map((m) => m.membershipId)),
+              }),
+            }),
+      });
+      if (!response.ok) {
+        setSubmitError(
+          (await readError(response)).error ??
+            (withdraw
+              ? "Could not withdraw the draft draw"
+              : "Could not publish the draft draw"),
+        );
+        return;
+      }
+      setNotice(
+        withdraw
+          ? "Draft draw withdrawn. Members no longer see it."
+          : "Draft draw published. Members can now see it on the tournament page.",
+      );
+      router.refresh();
+    } catch {
+      setSubmitError("Could not reach the server. Please try again.");
+    } finally {
+      setPublishing(false);
     }
   }
 
@@ -469,6 +512,39 @@ export default function FinalizePanel({
               </p>
             )}
             {submitError && <p className="text-sm text-destructive">{submitError}</p>}
+
+            <div className="flex flex-col gap-2 rounded-lg border border-border p-3.5">
+              <p className="text-sm text-muted-foreground">
+                {draftPublishedAt
+                  ? "Members can see a draft of this draw. If you reshuffle or move anyone, update it so they see the latest."
+                  : "Not ready to lock it in? Show members this proposed draw first. It's marked as not final, and you can still change it."}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={submitting || reshuffling || publishing}
+                  aria-busy={publishing}
+                  onClick={() => handlePublishDraft(false)}
+                >
+                  {publishing
+                    ? "Saving…"
+                    : draftPublishedAt
+                      ? "Update draft shown to members"
+                      : "Publish draft to members"}
+                </Button>
+                {draftPublishedAt && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={submitting || reshuffling || publishing}
+                    onClick={() => handlePublishDraft(true)}
+                  >
+                    Withdraw draft
+                  </Button>
+                )}
+              </div>
+            </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <Button

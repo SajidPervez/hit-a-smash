@@ -321,6 +321,161 @@ export async function sendPasswordResetEmail(input: {
   });
 }
 
+export type ScheduledMatchLine = {
+  /** e.g. "Round 1" or "Semifinal". */
+  label: string;
+  /** e.g. "with Sam vs Alex & Jo", or "Bye". */
+  detail: string;
+  /** Absolute link to the match page. */
+  url: string;
+};
+
+const BUTTON_STYLE =
+  "display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px";
+
+/**
+ * Tells a player what they're playing: sent when a tournament's matches are
+ * drawn and when a new round or the knockout bracket is generated. Each match
+ * line links to that match; the buttons go to the tournament, the bracket and
+ * the player's own matches.
+ */
+export async function sendMatchScheduleEmail(input: {
+  to: string;
+  subject: string;
+  clubName: string;
+  tournamentTitle: string;
+  /** Lead sentence, e.g. "The draw is set." */
+  heading: string;
+  /** Already formatted for display; omitted when the tournament has no date. */
+  startsAtLabel?: string | null;
+  matches: ScheduledMatchLine[];
+  /** Shown instead of a match list, e.g. "You're the reserve." */
+  note?: string | null;
+  tournamentUrl: string;
+  bracketUrl: string;
+  myMatchesUrl: string;
+}): Promise<void> {
+  const text = [
+    input.heading,
+    `${input.tournamentTitle} (${input.clubName})`,
+    ...(input.startsAtLabel ? ["", `Starts: ${input.startsAtLabel}`] : []),
+    "",
+    ...(input.matches.length > 0
+      ? [
+          "Your matches:",
+          ...input.matches.flatMap((m) => [
+            `- ${m.label}: ${m.detail}`,
+            `  ${m.url}`,
+          ]),
+        ]
+      : []),
+    ...(input.note ? [input.note] : []),
+    "",
+    `Tournament: ${input.tournamentUrl}`,
+    `Bracket: ${input.bracketUrl}`,
+    `All your matches: ${input.myMatchesUrl}`,
+  ].join("\n");
+
+  const html = [
+    `<p style="margin:0 0 12px">Hi,</p>`,
+    `<p style="margin:0 0 8px">${escapeHtml(input.heading)}</p>`,
+    `<p style="margin:0 0 12px"><strong>${escapeHtml(input.tournamentTitle)}</strong> (${escapeHtml(input.clubName)})</p>`,
+    ...(input.startsAtLabel
+      ? [
+          `<p style="margin:0 0 16px;font-size:18px"><strong>Starts ${escapeHtml(input.startsAtLabel)}</strong></p>`,
+        ]
+      : []),
+    ...(input.matches.length > 0
+      ? [
+          `<p style="margin:0 0 8px"><strong>Your matches</strong></p>`,
+          `<ul style="margin:0 0 16px;padding-left:20px">`,
+          ...input.matches.map(
+            (m) =>
+              `<li style="margin:0 0 6px"><a href="${escapeHtml(m.url)}">${escapeHtml(m.label)}</a>: ${escapeHtml(m.detail)}</li>`,
+          ),
+          `</ul>`,
+        ]
+      : []),
+    ...(input.note
+      ? [`<p style="margin:0 0 16px">${escapeHtml(input.note)}</p>`]
+      : []),
+    `<p style="margin:0 0 8px"><a href="${escapeHtml(input.myMatchesUrl)}" style="${BUTTON_STYLE}">View my matches</a></p>`,
+    `<p style="margin:0 0 16px"><a href="${escapeHtml(input.tournamentUrl)}">Tournament page</a> · <a href="${escapeHtml(input.bracketUrl)}">Bracket</a></p>`,
+  ].join("");
+
+  await sendEmail({ to: input.to, subject: input.subject, text, html });
+}
+
+/**
+ * Tells an enrolled player that a draft draw is up for viewing. It's explicitly
+ * not final: the admin can still change it before generating the real draw.
+ */
+export async function sendDraftDrawEmail(input: {
+  to: string;
+  clubName: string;
+  tournamentTitle: string;
+  /** Personal line, e.g. "You're paired with Sam." */
+  yourPlace: string;
+  tournamentUrl: string;
+}): Promise<void> {
+  const subject = `${input.tournamentTitle}: draft draw is up`;
+  const text = [
+    "A draft draw has been published. It isn't final: the organiser may still change it before the schedule is generated.",
+    `${input.tournamentTitle} (${input.clubName})`,
+    "",
+    input.yourPlace,
+    "",
+    `See the full draft: ${input.tournamentUrl}`,
+  ].join("\n");
+  const html = [
+    `<p style="margin:0 0 12px">Hi,</p>`,
+    `<p style="margin:0 0 8px">A draft draw has been published for <strong>${escapeHtml(input.tournamentTitle)}</strong> (${escapeHtml(input.clubName)}). It isn't final: the organiser may still change it before the schedule is generated.</p>`,
+    `<p style="margin:0 0 16px;font-size:18px"><strong>${escapeHtml(input.yourPlace)}</strong></p>`,
+    `<p style="margin:0 0 16px"><a href="${escapeHtml(input.tournamentUrl)}" style="${BUTTON_STYLE}">See the draft draw</a></p>`,
+  ].join("");
+
+  await sendEmail({ to: input.to, subject, text, html });
+}
+
+/**
+ * Tells the players in a match that its result was recorded (or corrected).
+ * Never sent to anyone outside the match.
+ */
+export async function sendMatchResultEmail(input: {
+  to: string;
+  subject: string;
+  clubName: string;
+  tournamentTitle: string;
+  /** e.g. "You won!" or "Result corrected: you lost." */
+  headline: string;
+  /** Score, who played, etc. — one line each. */
+  details: string[];
+  matchUrl: string;
+  bracketUrl: string;
+}): Promise<void> {
+  const text = [
+    `${input.headline} (${input.tournamentTitle}, ${input.clubName})`,
+    "",
+    ...input.details,
+    "",
+    `Match: ${input.matchUrl}`,
+    `Bracket: ${input.bracketUrl}`,
+  ].join("\n");
+
+  const html = [
+    `<p style="margin:0 0 12px">Hi,</p>`,
+    `<p style="margin:0 0 8px;font-size:18px"><strong>${escapeHtml(input.headline)}</strong></p>`,
+    `<p style="margin:0 0 12px;color:#6b7280">${escapeHtml(input.tournamentTitle)} (${escapeHtml(input.clubName)})</p>`,
+    ...input.details.map(
+      (line) => `<p style="margin:0 0 6px">${escapeHtml(line)}</p>`,
+    ),
+    `<p style="margin:16px 0 8px"><a href="${escapeHtml(input.matchUrl)}" style="${BUTTON_STYLE}">View the match</a></p>`,
+    `<p style="margin:0 0 16px"><a href="${escapeHtml(input.bracketUrl)}">Bracket</a></p>`,
+  ].join("");
+
+  await sendEmail({ to: input.to, subject: input.subject, text, html });
+}
+
 /** Strips the `data:...;base64,` prefix, leaving the raw base64 body. */
 function dataUrlToBase64(dataUrl: string): string {
   const commaIndex = dataUrl.indexOf(",");

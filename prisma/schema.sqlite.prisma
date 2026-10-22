@@ -159,6 +159,9 @@ model Tournament {
   // RESERVE | WAIT (string-backed enum, see schema.prisma)
   oddPlayerStrategy   String?
   reserveMembershipId String?
+  draftDraw            String?
+  draftDrawPublishedAt DateTime?
+  draftDrawNotifiedAt  DateTime?
   createdAt      DateTime @default(now())
 
   entrants      Entrant[]

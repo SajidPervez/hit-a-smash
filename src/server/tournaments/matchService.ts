@@ -8,6 +8,10 @@ import {
 } from "@/generated/prisma/enums";
 import { createRoundMatches } from "./tournamentService";
 import {
+  scheduleMatchResultNotice,
+  scheduleRoundGeneratedNotice,
+} from "./matchNotifications";
+import {
   upsertMatchCompletedActivity,
   upsertTournamentCompletedActivity,
 } from "@/server/activity/activityService";
@@ -147,7 +151,10 @@ export async function recordMatchResult(input: {
 }) {
   assertValidScore(input.scoreA, input.scoreB);
 
-  return runSerializableTransaction(async (tx) => {
+  // Reset at the start of every attempt: serializable transactions retry.
+  let generatedMatchIds: string[] = [];
+  const savedMatch = await runSerializableTransaction(async (tx) => {
+    generatedMatchIds = [];
     const match = await tx.match.findUnique({
       where: { id: input.matchId },
       include: matchWithParticipantsInclude,
@@ -192,7 +199,11 @@ export async function recordMatchResult(input: {
       throw new MatchNotFoundError(input.matchId);
     }
 
-    await advanceRoundIfComplete(tx, match.tournamentId, match.round);
+    generatedMatchIds = await advanceRoundIfComplete(
+      tx,
+      match.tournamentId,
+      match.round,
+    );
     const savedMatch = await tx.match.findUniqueOrThrow({
       where: { id: input.matchId },
     });
@@ -204,6 +215,11 @@ export async function recordMatchResult(input: {
     );
     return savedMatch;
   });
+
+  // Committed: tell the two sides, and anyone in a newly drawn round.
+  await scheduleMatchResultNotice(savedMatch.id, "recorded");
+  await scheduleRoundGeneratedNotice(generatedMatchIds);
+  return savedMatch;
 }
 
 
@@ -230,7 +246,9 @@ export async function correctMatchResult(input: {
 }) {
   assertValidScore(input.scoreA, input.scoreB);
 
-  return runSerializableTransaction(async (tx) => {
+  let generatedMatchIds: string[] = [];
+  const savedMatch = await runSerializableTransaction(async (tx) => {
+    generatedMatchIds = [];
     const match = await tx.match.findUnique({
       where: { id: input.matchId },
       include: matchWithParticipantsInclude,
@@ -283,7 +301,11 @@ export async function correctMatchResult(input: {
       throw new NotDecidedYetError(input.matchId);
     }
 
-    await advanceRoundIfComplete(tx, match.tournamentId, match.round);
+    generatedMatchIds = await advanceRoundIfComplete(
+      tx,
+      match.tournamentId,
+      match.round,
+    );
     const savedMatch = await tx.match.findUniqueOrThrow({
       where: { id: input.matchId },
     });
@@ -295,6 +317,10 @@ export async function correctMatchResult(input: {
     );
     return savedMatch;
   });
+
+  await scheduleMatchResultNotice(savedMatch.id, "corrected");
+  await scheduleRoundGeneratedNotice(generatedMatchIds);
+  return savedMatch;
 }
 
 /**
@@ -306,12 +332,12 @@ async function advanceRoundIfComplete(
   tx: Prisma.TransactionClient,
   tournamentId: string,
   round: number,
-) {
+): Promise<string[]> {
   const roundMatches = await tx.match.findMany({
     where: { tournamentId, round },
     orderBy: { id: "asc" },
   });
-  if (roundMatches.some((match) => !match.winnerId)) return;
+  if (roundMatches.some((match) => !match.winnerId)) return [];
 
   const winners = roundMatches.map((match) => match.winnerId!);
 
@@ -324,13 +350,13 @@ async function advanceRoundIfComplete(
       data: { status: TournamentStatus.COMPLETED },
     });
     await upsertTournamentCompletedActivity(tx, tournamentId, roundMatches[0].id);
-    return;
+    return [];
   }
 
   const targetRoundMatches = await tx.match.count({
     where: { tournamentId, round: round + 1 },
   });
-  if (targetRoundMatches > 0) return;
+  if (targetRoundMatches > 0) return [];
 
   const nextRoundPairs: Array<[string, string | null]> = [];
   for (let i = 0; i < Math.floor(winners.length / 2); i++) {
@@ -340,5 +366,5 @@ async function advanceRoundIfComplete(
     nextRoundPairs.push([winners[winners.length - 1], null]);
   }
 
-  await createRoundMatches(tx, tournamentId, round + 1, nextRoundPairs);
+  return createRoundMatches(tx, tournamentId, round + 1, nextRoundPairs);
 }

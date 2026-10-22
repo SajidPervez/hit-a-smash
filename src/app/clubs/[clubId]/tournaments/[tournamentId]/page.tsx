@@ -19,6 +19,8 @@ import CancelTournamentButton from "./CancelTournamentButton";
 import PauseTournamentButton from "./PauseTournamentButton";
 import EnrollmentPanel from "./EnrollmentPanel";
 import FinalizePanel from "./FinalizePanel";
+import DraftDrawCard from "./DraftDrawCard";
+import { currentDraftDraw } from "@/lib/draftDraw";
 import StandingsTable from "./StandingsTable";
 import MatchGamesPanel from "./MatchGamesPanel";
 import ForfeitButton from "./ForfeitButton";
@@ -98,6 +100,11 @@ export default async function TournamentPage({
       ? (await getGroupStandings(tournamentId)).standings
       : [];
   const enrolledIds = new Set(enrolledMembers.map((e) => e.membershipId));
+  // Only a draft that still matches the enrolled roster is shown.
+  const draftDraw =
+    tournament.status === "ENROLLING"
+      ? currentDraftDraw(tournament.draftDraw, [...enrolledIds])
+      : null;
   const notEnrolledActiveMembers = club.memberships
     .filter((m) => m.status === "ACTIVE" && !enrolledIds.has(m.id))
     .map((m) => ({ membershipId: m.id, name: m.name }));
@@ -381,6 +388,25 @@ export default async function TournamentPage({
 
       {tournament.status === "ENROLLING" ? (
         <>
+          {draftDraw && tournament.draftDrawPublishedAt && (
+            <DraftDrawCard
+              groups={draftDraw.groups.map((group) =>
+                group.map((id) => ({
+                  membershipId: id,
+                  name: clubMemberById.get(id)?.name ?? "Unknown",
+                })),
+              )}
+              reserveName={
+                draftDraw.reserveMembershipId
+                  ? (clubMemberById.get(draftDraw.reserveMembershipId)?.name ??
+                    "Unknown")
+                  : null
+              }
+              publishedAt={tournament.draftDrawPublishedAt}
+              currentMembershipId={currentMembershipId}
+              isTrio={draftDraw.oddPlayerStrategy === "TRIO"}
+            />
+          )}
           <EnrollmentPanel
             tournamentId={tournament.id}
             enrolled={enrolledMembers}
@@ -395,6 +421,11 @@ export default async function TournamentPage({
               enrolledRosterKey={enrolledMembers
                 .map((member) => member.membershipId)
                 .join(",")}
+              draftPublishedAt={
+                draftDraw
+                  ? (tournament.draftDrawPublishedAt?.toISOString() ?? null)
+                  : null
+              }
             />
           )}
         </>
