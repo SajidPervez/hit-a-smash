@@ -8,6 +8,10 @@ import {
 import { isValidBadmintonScore } from "./scoreValidation";
 import { canRecordResult, matchWithParticipantsInclude } from "./matchService";
 import { createRoundMatches } from "./tournamentService";
+import {
+  scheduleMatchResultNotice,
+  scheduleRoundGeneratedNotice,
+} from "./matchNotifications";
 import { computeGroupStandings, type GroupMatchResult } from "./groupStandings";
 import { seedKnockoutBracket } from "./knockoutSeeding";
 import {
@@ -160,18 +164,18 @@ async function maybeGenerateKnockoutBracket(
     "match" | "tournament" | "entrant" | "game" | "activityEvent" | "matchLineup"
   >,
   tournamentId: string,
-) {
+): Promise<string[]> {
   const groupMatches = await db.match.findMany({
     where: { tournamentId, stage: MatchStage.GROUP },
   });
   if (groupMatches.length === 0 || groupMatches.some((match) => !match.winnerId)) {
-    return;
+    return [];
   }
 
   const targetBracketMatches = await db.match.count({
     where: { tournamentId, stage: MatchStage.KNOCKOUT },
   });
-  if (targetBracketMatches > 0) return;
+  if (targetBracketMatches > 0) return [];
 
   const { standings } = await getGroupStandings(tournamentId, db);
   const tournament = await db.tournament.findUniqueOrThrow({
@@ -182,8 +186,15 @@ async function maybeGenerateKnockoutBracket(
     .map((standing) => standing.entrantId);
   const pairs = seedKnockoutBracket(rankedEntrantIds);
 
-  await createRoundMatches(db, tournamentId, 1, pairs, MatchStage.KNOCKOUT);
+  const created = await createRoundMatches(
+    db,
+    tournamentId,
+    1,
+    pairs,
+    MatchStage.KNOCKOUT,
+  );
   await upsertKnockoutStartedActivity(db, tournamentId, rankedEntrantIds.length);
+  return created;
 }
 
 /**
@@ -199,12 +210,12 @@ async function maybeAdvanceKnockoutRound(
   >,
   tournamentId: string,
   round: number,
-) {
+): Promise<string[]> {
   const roundMatches = await db.match.findMany({
     where: { tournamentId, round, stage: MatchStage.KNOCKOUT },
     orderBy: { id: "asc" },
   });
-  if (roundMatches.some((match) => !match.winnerId)) return;
+  if (roundMatches.some((match) => !match.winnerId)) return [];
 
   const winners = roundMatches.map((match) => match.winnerId!);
 
@@ -217,7 +228,7 @@ async function maybeAdvanceKnockoutRound(
       data: { status: TournamentStatus.COMPLETED },
     });
     await upsertTournamentCompletedActivity(db, tournamentId, roundMatches[0].id);
-    return;
+    return [];
   }
 
   const targetRoundMatches = await db.match.count({
@@ -227,14 +238,14 @@ async function maybeAdvanceKnockoutRound(
       stage: MatchStage.KNOCKOUT,
     },
   });
-  if (targetRoundMatches > 0) return;
+  if (targetRoundMatches > 0) return [];
 
   const nextRoundPairs: Array<[string, string | null]> = [];
   for (let i = 0; i < winners.length / 2; i++) {
     nextRoundPairs.push([winners[2 * i], winners[2 * i + 1]]);
   }
 
-  await createRoundMatches(
+  return createRoundMatches(
     db,
     tournamentId,
     round + 1,
@@ -253,12 +264,14 @@ async function advanceGroupKnockoutTournament(
     "match" | "tournament" | "entrant" | "game" | "activityEvent" | "matchLineup"
   >,
   match: { tournamentId: string; round: number; stage: MatchStage | null },
-) {
+): Promise<string[]> {
   if (match.stage === MatchStage.GROUP) {
-    await maybeGenerateKnockoutBracket(db, match.tournamentId);
-  } else if (match.stage === MatchStage.KNOCKOUT) {
-    await maybeAdvanceKnockoutRound(db, match.tournamentId, match.round);
+    return maybeGenerateKnockoutBracket(db, match.tournamentId);
   }
+  if (match.stage === MatchStage.KNOCKOUT) {
+    return maybeAdvanceKnockoutRound(db, match.tournamentId, match.round);
+  }
+  return [];
 }
 
 /**
@@ -290,8 +303,11 @@ export async function recordGameResult(input: {
 }) {
   assertValidScore(input.scoreA, input.scoreB);
 
-  return runSerializableTransaction(
+  // Reset at the start of every attempt: serializable transactions retry.
+  let generatedMatchIds: string[] = [];
+  const result = await runSerializableTransaction(
     async (tx) => {
+      generatedMatchIds = [];
       const match = await loadGroupKnockoutMatch(input.matchId, tx);
       if (match.winnerId) {
         throw new AlreadyDecidedError(input.matchId);
@@ -357,12 +373,19 @@ export async function recordGameResult(input: {
         where: { id: input.matchId },
         include: matchWithGamesInclude,
       });
-      await advanceGroupKnockoutTournament(tx, updatedMatch);
+      generatedMatchIds = await advanceGroupKnockoutTournament(tx, updatedMatch);
       await upsertMatchCompletedActivity(tx, updatedMatch);
       return { match: updatedMatch, game };
     },
     { timeout: 60000 },
   );
+
+  // Only a game that decided the match is a result worth an email.
+  if (result.match.winnerId) {
+    await scheduleMatchResultNotice(input.matchId, "recorded");
+    await scheduleRoundGeneratedNotice(generatedMatchIds);
+  }
+  return result;
 }
 
 /**
@@ -379,8 +402,10 @@ export async function forfeitMatch(input: {
   userId: string;
   forfeitingEntrantId: string;
 }) {
-  return runSerializableTransaction(
+  let generatedMatchIds: string[] = [];
+  const forfeited = await runSerializableTransaction(
     async (tx) => {
+      generatedMatchIds = [];
       const match = await loadGroupKnockoutMatch(input.matchId, tx);
       if (match.winnerId) {
         throw new AlreadyDecidedError(input.matchId);
@@ -420,12 +445,20 @@ export async function forfeitMatch(input: {
         where: { id: input.matchId },
         include: matchWithGamesInclude,
       });
-      await advanceGroupKnockoutTournament(tx, updatedMatch);
+      generatedMatchIds = await advanceGroupKnockoutTournament(tx, updatedMatch);
       await upsertMatchCompletedActivity(tx, updatedMatch);
       return updatedMatch;
     },
     { timeout: 60000 },
   );
+
+  await scheduleMatchResultNotice(
+    input.matchId,
+    "forfeit",
+    input.forfeitingEntrantId,
+  );
+  await scheduleRoundGeneratedNotice(generatedMatchIds);
+  return forfeited;
 }
 
 /**
@@ -503,8 +536,10 @@ export async function correctGameResult(input: {
 }) {
   assertValidScore(input.scoreA, input.scoreB);
 
-  return runSerializableTransaction(
+  let generatedMatchIds: string[] = [];
+  const corrected = await runSerializableTransaction(
     async (tx) => {
+      generatedMatchIds = [];
       const match = await loadGroupKnockoutMatch(input.matchId, tx);
       const targetGame = match.games.find(
         (game) => game.gameNumber === input.gameNumber,
@@ -572,7 +607,7 @@ export async function correctGameResult(input: {
         data: { winnerId },
         include: matchWithGamesInclude,
       });
-      await advanceGroupKnockoutTournament(tx, updatedMatch);
+      generatedMatchIds = await advanceGroupKnockoutTournament(tx, updatedMatch);
       if (updatedMatch.winnerId) {
         // Corrections update the existing feed card instead of creating one.
         await upsertMatchCompletedActivity(tx, updatedMatch);
@@ -584,4 +619,11 @@ export async function correctGameResult(input: {
     },
     { timeout: 60000 },
   );
+
+  // A correction that reopened the match has no result to announce.
+  if (corrected.winnerId) {
+    await scheduleMatchResultNotice(input.matchId, "corrected");
+    await scheduleRoundGeneratedNotice(generatedMatchIds);
+  }
+  return corrected;
 }

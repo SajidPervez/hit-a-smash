@@ -39,6 +39,7 @@ import {
   notifyMembersOfTournamentStartDate,
 } from "@/server/tournaments/tournamentNotifications";
 import { notifyInBackground } from "@/server/email/emailService";
+import { scheduleTournamentStartedNotice } from "./matchNotifications";
 
 const MIN_ACTIVE_MEMBERS = 4;
 
@@ -194,6 +195,7 @@ export async function createRoundMatches(
   // A rotating trio fields only two members per match; pick them as the
   // matches are scheduled so each member sits out about a third of them.
   await assignTrioLineups(db, tournamentId, created);
+  return created.map((match) => match.id);
 }
 
 function isPowerOfTwo(n: number): boolean {
@@ -863,6 +865,9 @@ export async function finalizeTournament(input: {
     // single-elimination.
     { timeout: 60000 },
   );
+
+  // The draw is committed: tell every enrolled player their matches.
+  await scheduleTournamentStartedNotice(tournamentId);
 
   return prisma.tournament.findUniqueOrThrow({
     where: { id: tournamentId },
