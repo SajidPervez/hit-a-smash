@@ -61,9 +61,17 @@ async function loadEnrollingTournament(tournamentId: string) {
  * when the roster changes, clear it so an odd count warns again.
  */
 async function resetOddPlayerStrategy(tournamentId: string) {
+  // A draft draw shown to members was built for the old roster too.
   await prisma.tournament.updateMany({
-    where: { id: tournamentId, oddPlayerStrategy: { not: null } },
-    data: { oddPlayerStrategy: null },
+    where: {
+      id: tournamentId,
+      OR: [{ oddPlayerStrategy: { not: null } }, { draftDraw: { not: null } }],
+    },
+    data: {
+      oddPlayerStrategy: null,
+      draftDraw: null,
+      draftDrawPublishedAt: null,
+    },
   });
 }
 

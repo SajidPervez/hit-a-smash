@@ -7,9 +7,11 @@ import {
   TournamentStructure,
 } from "@/generated/prisma/enums";
 import { roundLabel } from "@/lib/rounds";
+import { currentDraftDraw } from "@/lib/draftDraw";
 import {
   isEmailDeliveryConfigured,
   notifyInBackground,
+  sendDraftDrawEmail,
   sendMatchResultEmail,
   sendMatchScheduleEmail,
   type ScheduledMatchLine,
@@ -420,17 +422,85 @@ export async function notifyMatchResult(input: {
   }
 }
 
-/** Runs `work` in the background with the origin resolved up front. */
+/**
+ * A draft draw was published: tell every enrolled player where they stand in
+ * it (teammate, trio, or reserve) with a link to the tournament page.
+ */
+export async function notifyDraftDrawPublished(input: {
+  tournamentId: string;
+  origin: string;
+}) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+    include: {
+      club: { select: { name: true } },
+      enrollments: { include: personInclude },
+    },
+  });
+  if (!tournament || tournament.status !== TournamentStatus.ENROLLING) return;
+  const draft = currentDraftDraw(
+    tournament.draftDraw,
+    tournament.enrollments.map((e) => e.membershipId),
+  );
+  // Withdrawn or stale again before the email went out.
+  if (!draft) return;
+
+  const nameById = new Map(
+    tournament.enrollments.map((e) => [
+      e.membershipId,
+      e.membership.user.name,
+    ]),
+  );
+  const url = linksFor(
+    input.origin,
+    tournament.clubId,
+    tournament.id,
+  ).tournament;
+
+  for (const enrollment of tournament.enrollments) {
+    const person = toPerson({
+      membershipId: enrollment.membershipId,
+      membership: enrollment.membership,
+    });
+    if (!person.active) continue;
+
+    const group = draft.groups.find((g) => g.includes(person.membershipId));
+    const others = (group ?? [])
+      .filter((id) => id !== person.membershipId)
+      .map((id) => nameById.get(id) ?? "a teammate");
+    const yourPlace = group
+      ? others.length > 0
+        ? `In this draft you're paired with ${others.join(" & ")}.`
+        : "In this draft you're playing on your own."
+      : draft.reserveMembershipId === person.membershipId
+        ? "In this draft you're the reserve."
+        : "You're not in this draft.";
+
+    await sendDraftDrawEmail({
+      to: person.email,
+      clubName: tournament.club.name,
+      tournamentTitle: tournament.title,
+      yourPlace,
+      tournamentUrl: url,
+    });
+  }
+}
+
+/**
+ * Runs `work` in the background with the origin resolved up front. Resolves
+ * to whether anything was scheduled (false when delivery or the trusted
+ * origin isn't configured).
+ */
 async function schedule(
   work: (origin: string) => Promise<void>,
-): Promise<void> {
-  if (!isEmailDeliveryConfigured()) return;
+): Promise<boolean> {
+  if (!isEmailDeliveryConfigured()) return false;
   const origin = await trustedAppOrigin();
   if (!origin) {
     console.warn(
       "[email] APP_URL is not set — skipped match notification (links need a trusted origin)",
     );
-    return;
+    return false;
   }
   notifyInBackground(async () => {
     try {
@@ -439,6 +509,7 @@ async function schedule(
       console.error("[email] match notification failed:", err);
     }
   });
+  return true;
 }
 
 /** Call after the finalize transaction has committed. */
@@ -448,8 +519,15 @@ export function scheduleTournamentStartedNotice(tournamentId: string) {
 
 /** Call after the transaction that generated these matches has committed. */
 export function scheduleRoundGeneratedNotice(matchIds: string[]) {
-  if (matchIds.length === 0) return Promise.resolve();
+  if (matchIds.length === 0) return Promise.resolve(false);
   return schedule((origin) => notifyRoundGenerated({ matchIds, origin }));
+}
+
+/** Resolves to true when the email was scheduled (so the caller can record it). */
+export function scheduleDraftDrawNotice(tournamentId: string) {
+  return schedule((origin) =>
+    notifyDraftDrawPublished({ tournamentId, origin }),
+  );
 }
 
 /** Call after the transaction that decided or corrected the match has committed. */

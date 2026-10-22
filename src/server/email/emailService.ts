@@ -407,6 +407,37 @@ export async function sendMatchScheduleEmail(input: {
 }
 
 /**
+ * Tells an enrolled player that a draft draw is up for viewing. It's explicitly
+ * not final: the admin can still change it before generating the real draw.
+ */
+export async function sendDraftDrawEmail(input: {
+  to: string;
+  clubName: string;
+  tournamentTitle: string;
+  /** Personal line, e.g. "You're paired with Sam." */
+  yourPlace: string;
+  tournamentUrl: string;
+}): Promise<void> {
+  const subject = `${input.tournamentTitle}: draft draw is up`;
+  const text = [
+    "A draft draw has been published. It isn't final: the organiser may still change it before the schedule is generated.",
+    `${input.tournamentTitle} (${input.clubName})`,
+    "",
+    input.yourPlace,
+    "",
+    `See the full draft: ${input.tournamentUrl}`,
+  ].join("\n");
+  const html = [
+    `<p style="margin:0 0 12px">Hi,</p>`,
+    `<p style="margin:0 0 8px">A draft draw has been published for <strong>${escapeHtml(input.tournamentTitle)}</strong> (${escapeHtml(input.clubName)}). It isn't final: the organiser may still change it before the schedule is generated.</p>`,
+    `<p style="margin:0 0 16px;font-size:18px"><strong>${escapeHtml(input.yourPlace)}</strong></p>`,
+    `<p style="margin:0 0 16px"><a href="${escapeHtml(input.tournamentUrl)}" style="${BUTTON_STYLE}">See the draft draw</a></p>`,
+  ].join("");
+
+  await sendEmail({ to: input.to, subject, text, html });
+}
+
+/**
  * Tells the players in a match that its result was recorded (or corrected).
  * Never sent to anyone outside the match.
  */

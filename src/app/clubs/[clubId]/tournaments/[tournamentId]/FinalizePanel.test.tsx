@@ -196,4 +196,97 @@ describe("FinalizePanel", () => {
     expect(sent.seed).toBe(5);
     expect(sent.allowLessBalanced).toBe(false);
   });
+
+  describe("draft draw", () => {
+    const preview = () =>
+      new Response(
+        JSON.stringify({
+          groups: [
+            {
+              avgSkill: 3,
+              members: [
+                { membershipId: "a", name: "A" },
+                { membershipId: "b", name: "B" },
+              ],
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+
+    it("publishes the groups currently on screen for members to see", async () => {
+      const fetchMock = fetch as ReturnType<typeof vi.fn>;
+      fetchMock
+        .mockResolvedValueOnce(preview())
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ publishedAt: "now" }), { status: 200 }),
+        );
+
+      render(
+        <FinalizePanel tournamentId="tournament-1" enrolledRosterKey="a,b" />,
+      );
+      await userEvent.setup().click(
+        await screen.findByRole("button", { name: "Publish draft to members" }),
+      );
+
+      await waitFor(() => expect(refresh).toHaveBeenCalled());
+      const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+      expect(url).toBe("/api/tournaments/tournament-1/draft-draw");
+      expect(init.method).toBe("PUT");
+      expect(JSON.parse(String(init.body))).toEqual({ groups: [["a", "b"]] });
+    });
+
+    it("offers to update or withdraw a draft that's already published", async () => {
+      const fetchMock = fetch as ReturnType<typeof vi.fn>;
+      fetchMock
+        .mockResolvedValueOnce(preview())
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ publishedAt: null }), { status: 200 }),
+        );
+
+      render(
+        <FinalizePanel
+          tournamentId="tournament-1"
+          enrolledRosterKey="a,b"
+          draftPublishedAt="2026-10-22T10:00:00.000Z"
+        />,
+      );
+      expect(
+        await screen.findByRole("button", {
+          name: "Update draft shown to members",
+        }),
+      ).toBeInTheDocument();
+
+      await userEvent.setup().click(
+        screen.getByRole("button", { name: "Withdraw draft" }),
+      );
+
+      await waitFor(() => expect(refresh).toHaveBeenCalled());
+      const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+      expect(init.method).toBe("DELETE");
+    });
+
+    it("shows an error when publishing fails", async () => {
+      const fetchMock = fetch as ReturnType<typeof vi.fn>;
+      fetchMock
+        .mockResolvedValueOnce(preview())
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ error: "Tournament is not enrolling" }), {
+            status: 409,
+          }),
+        );
+
+      render(
+        <FinalizePanel tournamentId="tournament-1" enrolledRosterKey="a,b" />,
+      );
+      await userEvent.setup().click(
+        await screen.findByRole("button", { name: "Publish draft to members" }),
+      );
+
+      expect(
+        await screen.findByText("Tournament is not enrolling"),
+      ).toBeInTheDocument();
+      expect(refresh).not.toHaveBeenCalled();
+    });
+  });
 });

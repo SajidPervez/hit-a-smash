@@ -191,6 +191,14 @@ model Tournament {
   // The sit-out player when oddPlayerStrategy is RESERVE; recorded when the
   // pairing is confirmed (finalize) and used as history for later tournaments.
   reserveMembershipId String?
+  // Draft pairing an admin chose to show members while still enrolling: JSON
+  // text {groups: membershipId[][], reserveMembershipId, oddPlayerStrategy}.
+  // Cleared on finalize and whenever the roster or settings change.
+  draftDraw            String?
+  draftDrawPublishedAt DateTime?
+  // Set the first time members were emailed about a draft; never cleared, so
+  // republishing doesn't email again.
+  draftDrawNotifiedAt  DateTime?
   createdAt      DateTime            @default(now())
 
   entrants        Entrant[]
