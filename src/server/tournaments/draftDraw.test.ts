@@ -250,15 +250,15 @@ describe("draft draw email", () => {
     vi.stubEnv("APP_URL", "https://rally.example.com");
   });
 
+  type Body = { to: string[]; subject: string; text: string };
+  // Every email sent so far, whether as a single request or inside a batch.
   const bodies = () =>
-    fetchMock.mock.calls.map(
-      ([, init]) =>
-        JSON.parse(String((init as RequestInit).body)) as {
-          to: string[];
-          subject: string;
-          text: string;
-        },
-    );
+    fetchMock.mock.calls.flatMap(([, init]) => {
+      const body = JSON.parse(String((init as RequestInit).body)) as
+        | Body
+        | Body[];
+      return Array.isArray(body) ? body : [body];
+    });
 
   it("emails enrolled players only the first time a draft is published", async () => {
     const { memberships, admin, tournament } = await setup();
@@ -275,7 +275,8 @@ describe("draft draw email", () => {
       requestedByUserId: admin.userId,
       groups,
     });
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await vi.waitFor(() => expect(bodies()).toHaveLength(4));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const emails = bodies();
     expect(emails.map((e) => e.to[0]).sort()).toEqual(

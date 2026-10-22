@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { MembershipStatus } from "@/generated/prisma/enums";
 import {
+  buildTournamentStartDateEmail,
   isEmailDeliveryConfigured,
-  sendTournamentStartDateEmail,
+  sendEmails,
 } from "@/server/email/emailService";
 
 /**
@@ -57,13 +58,15 @@ export async function notifyMembersOfTournamentStartDate(input: {
   const startsAtLabel = formatTournamentStartDate(input.startsAt);
   const url = `${input.origin}/clubs/${club.id}/tournaments/${tournament.id}`;
 
-  for (const membership of club.memberships) {
-    await sendTournamentStartDateEmail({
-      to: membership.user.email,
-      clubName: club.name,
-      tournamentTitle: tournament.title,
-      startsAtLabel,
-      url,
-    });
-  }
+  await sendEmails(
+    club.memberships.map((membership) =>
+      buildTournamentStartDateEmail({
+        to: membership.user.email,
+        clubName: club.name,
+        tournamentTitle: tournament.title,
+        startsAtLabel,
+        url,
+      }),
+    ),
+  );
 }

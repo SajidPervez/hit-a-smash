@@ -9,11 +9,13 @@ import {
 import { roundLabel } from "@/lib/rounds";
 import { currentDraftDraw } from "@/lib/draftDraw";
 import {
+  buildDraftDrawEmail,
+  buildMatchResultEmail,
+  buildMatchScheduleEmail,
   isEmailDeliveryConfigured,
   notifyInBackground,
-  sendDraftDrawEmail,
-  sendMatchResultEmail,
-  sendMatchScheduleEmail,
+  sendEmails,
+  type EmailMessage,
   type ScheduledMatchLine,
 } from "@/server/email/emailService";
 import { formatTournamentStartDate } from "./tournamentNotifications";
@@ -256,6 +258,7 @@ export async function notifyTournamentStarted(input: {
       ? "Later rounds are drawn as results come in — you'll get another email when yours is set."
       : null;
 
+  const emails: EmailMessage[] = [];
   for (const enrollment of tournament.enrollments) {
     const person = toPerson({
       membershipId: enrollment.membershipId,
@@ -272,22 +275,25 @@ export async function notifyTournamentStarted(input: {
           ? "You're the reserve: you're not on a team yet, but an admin can bring you in for a match."
           : "You're not in this draw, so you have no matches to play.";
 
-    await sendMatchScheduleEmail({
-      to: person.email,
-      subject: startsAtLabel
-        ? `${tournament.title} starts ${startsAtLabel}: your matches`
-        : `${tournament.title}: the draw is set`,
-      clubName: tournament.club.name,
-      tournamentTitle: tournament.title,
-      heading: "The draw is set.",
-      startsAtLabel,
-      matches: lines,
-      note,
-      tournamentUrl: links.tournament,
-      bracketUrl: links.bracket,
-      myMatchesUrl: links.myMatches,
-    });
+    emails.push(
+      buildMatchScheduleEmail({
+        to: person.email,
+        subject: startsAtLabel
+          ? `${tournament.title} starts ${startsAtLabel}: your matches`
+          : `${tournament.title}: the draw is set`,
+        clubName: tournament.club.name,
+        tournamentTitle: tournament.title,
+        heading: "The draw is set.",
+        startsAtLabel,
+        matches: lines,
+        note,
+        tournamentUrl: links.tournament,
+        bracketUrl: links.bracket,
+        myMatchesUrl: links.myMatches,
+      }),
+    );
   }
+  await sendEmails(emails);
 }
 
 /**
@@ -325,21 +331,25 @@ export async function notifyRoundGenerated(input: {
     }
   }
 
+  const emails: EmailMessage[] = [];
   for (const person of people.values()) {
     const lines = matchLinesFor(person.membershipId, matches, label, links);
     if (lines.length === 0) continue;
-    await sendMatchScheduleEmail({
-      to: person.email,
-      subject: `${tournament.title}: your ${lines[0].label} match`,
-      clubName: tournament.club.name,
-      tournamentTitle: tournament.title,
-      heading: `${lines[0].label} has been drawn.`,
-      matches: lines,
-      tournamentUrl: links.tournament,
-      bracketUrl: links.bracket,
-      myMatchesUrl: links.myMatches,
-    });
+    emails.push(
+      buildMatchScheduleEmail({
+        to: person.email,
+        subject: `${tournament.title}: your ${lines[0].label} match`,
+        clubName: tournament.club.name,
+        tournamentTitle: tournament.title,
+        heading: `${lines[0].label} has been drawn.`,
+        matches: lines,
+        tournamentUrl: links.tournament,
+        bracketUrl: links.bracket,
+        myMatchesUrl: links.myMatches,
+      }),
+    );
   }
+  await sendEmails(emails);
 }
 
 /**
@@ -368,6 +378,7 @@ export async function notifyMatchResult(input: {
   const sideA = sidePlayers(match, "A");
   const sideB = sidePlayers(match, "B");
 
+  const emails: EmailMessage[] = [];
   for (const [side, mine, theirs] of [
     ["A", sideA, sideB],
     ["B", sideB, sideA],
@@ -402,24 +413,27 @@ export async function notifyMatchResult(input: {
 
     for (const person of mine) {
       if (!person.active) continue;
-      await sendMatchResultEmail({
-        to: person.email,
-        subject:
-          input.kind === "corrected"
-            ? `${tournament.title}: ${label} result corrected`
-            : `${tournament.title}: ${label} result`,
-        clubName: tournament.club.name,
-        tournamentTitle: tournament.title,
-        headline,
-        details: [
-          `${label}: ${names(mine)} vs ${names(theirs)}`,
-          ...(score ? [`Score (you first): ${score}`] : []),
-        ],
-        matchUrl: links.match(match.id),
-        bracketUrl: links.bracket,
-      });
+      emails.push(
+        buildMatchResultEmail({
+          to: person.email,
+          subject:
+            input.kind === "corrected"
+              ? `${tournament.title}: ${label} result corrected`
+              : `${tournament.title}: ${label} result`,
+          clubName: tournament.club.name,
+          tournamentTitle: tournament.title,
+          headline,
+          details: [
+            `${label}: ${names(mine)} vs ${names(theirs)}`,
+            ...(score ? [`Score (you first): ${score}`] : []),
+          ],
+          matchUrl: links.match(match.id),
+          bracketUrl: links.bracket,
+        }),
+      );
     }
   }
+  await sendEmails(emails);
 }
 
 /**
@@ -457,6 +471,7 @@ export async function notifyDraftDrawPublished(input: {
     tournament.id,
   ).tournament;
 
+  const emails: EmailMessage[] = [];
   for (const enrollment of tournament.enrollments) {
     const person = toPerson({
       membershipId: enrollment.membershipId,
@@ -476,14 +491,17 @@ export async function notifyDraftDrawPublished(input: {
         ? "In this draft you're the reserve."
         : "You're not in this draft.";
 
-    await sendDraftDrawEmail({
-      to: person.email,
-      clubName: tournament.club.name,
-      tournamentTitle: tournament.title,
-      yourPlace,
-      tournamentUrl: url,
-    });
+    emails.push(
+      buildDraftDrawEmail({
+        to: person.email,
+        clubName: tournament.club.name,
+        tournamentTitle: tournament.title,
+        yourPlace,
+        tournamentUrl: url,
+      }),
+    );
   }
+  await sendEmails(emails);
 }
 
 /**

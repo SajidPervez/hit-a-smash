@@ -12,22 +12,25 @@ const fetchMock = vi.fn();
 
 type Sent = { to: string; subject: string; text: string; html: string };
 
+type ResendBody = { to: string[]; subject: string; text: string; html: string };
+
+/** Every email sent so far, whether as a single request or inside a batch. */
 function sent(): Sent[] {
-  return fetchMock.mock.calls.map(([, init]) => {
-    const body = JSON.parse(String((init as RequestInit).body)) as {
-      to: string[];
-      subject: string;
-      text: string;
-      html: string;
-    };
-    return {
-      to: body.to[0],
-      subject: body.subject,
-      text: body.text,
-      html: body.html,
-    };
+  return fetchMock.mock.calls.flatMap(([, init]) => {
+    const body = JSON.parse(String((init as RequestInit).body)) as
+      | ResendBody
+      | ResendBody[];
+    return (Array.isArray(body) ? body : [body]).map((email) => ({
+      to: email.to[0],
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
+    }));
   });
 }
+
+const waitForEmails = (count: number) =>
+  vi.waitFor(() => expect(sent()).toHaveLength(count));
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -82,7 +85,11 @@ describe("draw email", () => {
   it("emails every enrolled player their own match with links when the draw is made", async () => {
     const { club, memberships, tournament } = await setup();
 
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await waitForEmails(4);
+
+    // One batch request for the whole club, not one request per player.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.resend.com/emails/batch");
 
     const emails = sent();
     expect(emails.map((e) => e.to).sort()).toEqual(
@@ -107,7 +114,7 @@ describe("draw email", () => {
 
   it("includes the start date when the tournament has one", async () => {
     const { tournament } = await setup();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await waitForEmails(4);
     fetchMock.mockClear();
     await prisma.tournament.update({
       where: { id: tournament.id },
@@ -116,7 +123,7 @@ describe("draw email", () => {
 
     await notifyTournamentStarted({ tournamentId: tournament.id, origin: ORIGIN });
 
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(sent()).toHaveLength(4);
     for (const email of sent()) {
       expect(email.subject).toContain("Saturday, November 14, 2026");
       expect(email.text).toContain("Starts: Saturday, November 14, 2026");
@@ -125,7 +132,7 @@ describe("draw email", () => {
 
   it("tells an unpaired odd player they have no matches", async () => {
     const { memberships, tournament } = await setup([5, 3, 4, 2]);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await waitForEmails(4);
     fetchMock.mockClear();
     const outsider = await prisma.user.create({
       data: { email: "late@example.com", name: "Late", passwordHash: "hash" },
@@ -153,7 +160,7 @@ describe("draw email", () => {
 describe("result email", () => {
   it("emails only the two players in the match when a result is recorded", async () => {
     const { memberships, tournament } = await setup();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await waitForEmails(4);
     fetchMock.mockClear();
 
     const match = tournament.matches[0];
@@ -173,7 +180,7 @@ describe("result email", () => {
       scoreB: 15,
     });
 
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitForEmails(2);
     const emails = sent();
     expect(emails.map((e) => e.to).sort()).toEqual(
       [playerA.user.email, playerB.user.email].sort(),
@@ -193,7 +200,7 @@ describe("result email", () => {
 
   it("emails the players in the next round once the previous round is complete", async () => {
     const { memberships, tournament } = await setup();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await waitForEmails(4);
     fetchMock.mockClear();
 
     const winners: string[] = [];
@@ -212,7 +219,7 @@ describe("result email", () => {
     }
 
     // 4 result emails (two per match) + 2 final-draw emails.
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    await waitForEmails(6);
     const drawEmails = sent().filter((e) => e.subject.endsWith("your Final match"));
     expect(drawEmails.map((e) => e.to).sort()).toEqual([...winners].sort());
   });

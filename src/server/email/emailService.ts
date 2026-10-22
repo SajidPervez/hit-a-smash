@@ -18,9 +18,21 @@
 import { after } from "next/server";
 
 const RESEND_API_URL = "https://api.resend.com/emails";
+const RESEND_BATCH_URL = "https://api.resend.com/emails/batch";
 
 /** Hard cap so a hung Resend call can never stall the request that triggered it. */
 const SEND_TIMEOUT_MS = 5000;
+
+/** Resend accepts up to 100 emails per batch request. */
+const BATCH_SIZE = 100;
+
+/**
+ * Resend rate-limits by requests per second. A 429 means the request was
+ * rejected (nothing was sent), so it is safe to retry after backing off.
+ */
+const MAX_ATTEMPTS = 4;
+const BASE_BACKOFF_MS = 500;
+const MAX_BACKOFF_MS = 8000;
 
 /**
  * Runs a notification sender after the response is sent, when running
@@ -45,7 +57,7 @@ export function isEmailDeliveryConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 }
 
-type SendEmailInput = {
+export type EmailMessage = {
   subject: string;
   text: string;
   html?: string;
@@ -59,11 +71,70 @@ type SendEmailInput = {
 
 type ResendSendResponse = { id?: string; message?: string };
 
+function toResendPayload(from: string, input: EmailMessage) {
+  return {
+    from,
+    to: [input.to ?? NOTIFY_EMAIL_TO],
+    subject: input.subject,
+    text: input.text,
+    ...(input.html ? { html: input.html } : {}),
+    ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+    ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+  };
+}
+
+function backoffDelayMs(response: Response, attempt: number): number {
+  const retryAfterSeconds = Number(response.headers.get("retry-after"));
+  const base =
+    Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+      ? retryAfterSeconds * 1000
+      : BASE_BACKOFF_MS * 2 ** attempt;
+  // A little jitter so concurrent senders don't retry in lockstep.
+  return Math.min(base, MAX_BACKOFF_MS) + Math.floor(Math.random() * 250);
+}
+
+/**
+ * POSTs to Resend, retrying rate-limited (429) responses with exponential
+ * backoff (honouring Retry-After). Returns the final response, or null when
+ * the request itself failed (network error or timeout) — never throws.
+ */
+async function postToResend(
+  url: string,
+  apiKey: string,
+  payload: unknown,
+): Promise<Response | null> {
+  for (let attempt = 0; ; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${apiKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      });
+    } catch (err) {
+      console.error("[email] failed to send notification email:", err);
+      return null;
+    }
+    if (response.status !== 429 || attempt >= MAX_ATTEMPTS - 1) {
+      return response;
+    }
+    const delay = backoffDelayMs(response, attempt);
+    console.warn(
+      `[email] Resend rate limit hit; retrying in ${delay}ms (attempt ${attempt + 2}/${MAX_ATTEMPTS})`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+}
+
 /**
  * Fire-safe send: returns true when the email was accepted by Resend,
  * false otherwise — but never throws.
  */
-async function sendEmail(input: SendEmailInput): Promise<boolean> {
+async function sendEmail(input: EmailMessage): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM;
   if (!apiKey || !from) {
@@ -77,39 +148,66 @@ async function sendEmail(input: SendEmailInput): Promise<boolean> {
   }
 
   const to = input.to ?? NOTIFY_EMAIL_TO;
-  const payload = {
-    from,
-    to: [to],
-    subject: input.subject,
-    text: input.text,
-    ...(input.html ? { html: input.html } : {}),
-    ...(input.replyTo ? { reply_to: input.replyTo } : {}),
-    ...(input.attachments?.length ? { attachments: input.attachments } : {}),
-  };
+  const response = await postToResend(
+    RESEND_API_URL,
+    apiKey,
+    toResendPayload(from, input),
+  );
+  if (!response) return false;
+  if (!response.ok) {
+    console.error(
+      `[email] Resend rejected the email (status ${response.status}):`,
+      await response.text().catch(() => ""),
+    );
+    return false;
+  }
+  const body = (await response.json().catch(() => ({}))) as ResendSendResponse;
+  console.log(`[email] sent "${input.subject}" to ${to} (id: ${body.id ?? "unknown"})`);
+  return true;
+}
 
-  try {
-    const response = await fetch(RESEND_API_URL, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${apiKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-    });
+/**
+ * Sends many emails with as few requests as possible (Resend's batch API, up
+ * to 100 per request), so a notice to a whole club stays well under the
+ * per-second request limit. Fire-safe like sendEmail. Batches don't support
+ * attachments, so none of these messages may carry any.
+ */
+export async function sendEmails(messages: EmailMessage[]): Promise<void> {
+  if (messages.length === 0) return;
+  if (messages.length === 1) {
+    await sendEmail(messages[0]);
+    return;
+  }
+
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!apiKey || !from) {
+    // Same per-recipient skip lines as a single send, so local dev still shows
+    // who would have been emailed.
+    for (const message of messages) {
+      console.log(
+        `[email] delivery not configured — skipped "${message.subject}" to ${message.to ?? NOTIFY_EMAIL_TO}`,
+      );
+    }
+    return;
+  }
+
+  for (let i = 0; i < messages.length; i += BATCH_SIZE) {
+    const chunk = messages.slice(i, i + BATCH_SIZE);
+    const response = await postToResend(
+      RESEND_BATCH_URL,
+      apiKey,
+      chunk.map((message) => toResendPayload(from, message)),
+    );
+    if (!response) continue;
     if (!response.ok) {
       console.error(
-        `[email] Resend rejected the email (status ${response.status}):`,
+        `[email] Resend rejected a batch of ${chunk.length} (status ${response.status}):`,
         await response.text().catch(() => ""),
       );
-      return false;
+      continue;
     }
-    const body = (await response.json()) as ResendSendResponse;
-    console.log(`[email] sent "${input.subject}" to ${to} (id: ${body.id ?? "unknown"})`);
-    return true;
-  } catch (err) {
-    console.error("[email] failed to send notification email:", err);
-    return false;
+    console.log(`[email] sent batch of ${chunk.length} ("${chunk[0].subject}" …)`);
   }
 }
 
@@ -256,7 +354,7 @@ export async function sendFeedbackNotification(
  * Tells a club member the tournament's start date, set by an admin. Sent to
  * each active member's own address when the date is first set or changed.
  */
-export async function sendTournamentStartDateEmail(input: {
+export function buildTournamentStartDateEmail(input: {
   to: string;
   clubName: string;
   tournamentTitle: string;
@@ -264,10 +362,10 @@ export async function sendTournamentStartDateEmail(input: {
   startsAtLabel: string;
   /** Absolute link to the tournament page. */
   url: string;
-}): Promise<void> {
+}): EmailMessage {
   const subject = `${input.tournamentTitle} starts ${input.startsAtLabel}`;
 
-  await sendEmail({
+  return {
     to: input.to,
     subject,
     text: [
@@ -283,7 +381,7 @@ export async function sendTournamentStartDateEmail(input: {
       `<p style="margin:0 0 16px;font-size:18px"><strong>${escapeHtml(input.startsAtLabel)}</strong></p>`,
       `<p style="margin:0 0 16px"><a href="${input.url}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px">View the tournament</a></p>`,
     ].join(""),
-  });
+  };
 }
 
 /**
@@ -339,7 +437,7 @@ const BUTTON_STYLE =
  * line links to that match; the buttons go to the tournament, the bracket and
  * the player's own matches.
  */
-export async function sendMatchScheduleEmail(input: {
+export function buildMatchScheduleEmail(input: {
   to: string;
   subject: string;
   clubName: string;
@@ -354,7 +452,7 @@ export async function sendMatchScheduleEmail(input: {
   tournamentUrl: string;
   bracketUrl: string;
   myMatchesUrl: string;
-}): Promise<void> {
+}): EmailMessage {
   const text = [
     input.heading,
     `${input.tournamentTitle} (${input.clubName})`,
@@ -403,21 +501,21 @@ export async function sendMatchScheduleEmail(input: {
     `<p style="margin:0 0 16px"><a href="${escapeHtml(input.tournamentUrl)}">Tournament page</a> · <a href="${escapeHtml(input.bracketUrl)}">Bracket</a></p>`,
   ].join("");
 
-  await sendEmail({ to: input.to, subject: input.subject, text, html });
+  return { to: input.to, subject: input.subject, text, html };
 }
 
 /**
  * Tells an enrolled player that a draft draw is up for viewing. It's explicitly
  * not final: the admin can still change it before generating the real draw.
  */
-export async function sendDraftDrawEmail(input: {
+export function buildDraftDrawEmail(input: {
   to: string;
   clubName: string;
   tournamentTitle: string;
   /** Personal line, e.g. "You're paired with Sam." */
   yourPlace: string;
   tournamentUrl: string;
-}): Promise<void> {
+}): EmailMessage {
   const subject = `${input.tournamentTitle}: draft draw is up`;
   const text = [
     "A draft draw has been published. It isn't final: the organiser may still change it before the schedule is generated.",
@@ -434,14 +532,14 @@ export async function sendDraftDrawEmail(input: {
     `<p style="margin:0 0 16px"><a href="${escapeHtml(input.tournamentUrl)}" style="${BUTTON_STYLE}">See the draft draw</a></p>`,
   ].join("");
 
-  await sendEmail({ to: input.to, subject, text, html });
+  return { to: input.to, subject, text, html };
 }
 
 /**
  * Tells the players in a match that its result was recorded (or corrected).
  * Never sent to anyone outside the match.
  */
-export async function sendMatchResultEmail(input: {
+export function buildMatchResultEmail(input: {
   to: string;
   subject: string;
   clubName: string;
@@ -452,7 +550,7 @@ export async function sendMatchResultEmail(input: {
   details: string[];
   matchUrl: string;
   bracketUrl: string;
-}): Promise<void> {
+}): EmailMessage {
   const text = [
     `${input.headline} (${input.tournamentTitle}, ${input.clubName})`,
     "",
@@ -473,7 +571,7 @@ export async function sendMatchResultEmail(input: {
     `<p style="margin:0 0 16px"><a href="${escapeHtml(input.bracketUrl)}">Bracket</a></p>`,
   ].join("");
 
-  await sendEmail({ to: input.to, subject: input.subject, text, html });
+  return { to: input.to, subject: input.subject, text, html };
 }
 
 /** Strips the `data:...;base64,` prefix, leaving the raw base64 body. */
