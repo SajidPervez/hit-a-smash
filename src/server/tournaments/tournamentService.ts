@@ -826,7 +826,11 @@ export async function reshufflePairing(input: {
       data: {
         tournamentId: tournament.id,
         adminUserId: input.requestedByUserId,
-        seed: poolSeed,
+        // poolSeed is an unsigned 32-bit number but the column is a signed
+        // 32-bit integer, so store the same bits as a signed value
+        // (`seed >>> 0` recovers the original). Seeds above 2^31 otherwise
+        // fail the insert on Postgres.
+        seed: poolSeed | 0,
         costBefore,
         costAfter: candidate.cost,
       },
