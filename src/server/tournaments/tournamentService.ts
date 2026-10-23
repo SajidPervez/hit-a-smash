@@ -810,6 +810,11 @@ export async function reshufflePairing(input: {
       lockedTeams: input.lockedPairs,
       seed: poolSeed,
       restarts: config.RESTARTS * (1 + poolRefill),
+      // "Allow less balanced" has to widen the pool itself: the candidate
+      // filter alone can only choose among pairings the search recorded.
+      toleranceMultiplier: input.allowLessBalanced
+        ? config.LESS_BALANCED_MULTIPLIER
+        : 1,
     };
     const { pool } = plan.trio
       ? findBestTrioPairings(search)
@@ -847,7 +852,11 @@ export async function reshufflePairing(input: {
     });
   }
 
-  return unchanged("No other equally balanced pairing available.");
+  return unchanged(
+    input.allowLessBalanced
+      ? "No other pairing is available, even allowing a less balanced one. Try moving players between teams by hand."
+      : "No other equally balanced pairing available. Tick “Allow less balanced” to see looser options.",
+  );
 }
 
 /**

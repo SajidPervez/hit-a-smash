@@ -398,6 +398,45 @@ describe("reshuffle", () => {
       refill: preview.refill,
       shownKeys: preview.shownKeys,
     });
-    expect(next.message).toBe("No other equally balanced pairing available.");
+    expect(next.message).toBe(
+      "No other equally balanced pairing available. Tick “Allow less balanced” to see looser options.",
+    );
+  });
+
+  it("allow-less-balanced finds alternatives that the normal pool doesn't contain", async () => {
+    // Fine-grained skills give a small normal pool, so the flag must widen
+    // the search itself, not just the filter over an already-narrow pool.
+    const { club, memberships, adminId } = await createClub([5, 4.2, 3.8, 3.5, 3, 2.6, 2, 1.4]);
+    const t = await openTournament(club.id, adminId, memberships.map((m) => m.id));
+    const preview = await previewPairing({ tournamentId: t.id, requestedByUserId: adminId });
+
+    const run = async (allowLessBalanced: boolean) => {
+      let current = preview;
+      let reshuffles = 0;
+      for (let i = 0; i < 40; i++) {
+        const next = await reshufflePairing({
+          tournamentId: t.id,
+          requestedByUserId: adminId,
+          groups: teamOf(current.groups),
+          seed: current.seed,
+          refill: current.refill,
+          shownKeys: current.shownKeys,
+          allowLessBalanced,
+        });
+        if (next.message) {
+          return { reshuffles, message: next.message };
+        }
+        current = next;
+        reshuffles++;
+      }
+      return { reshuffles, message: null };
+    };
+
+    const normal = await run(false);
+    const loose = await run(true);
+
+    expect(normal.message).toMatch(/Tick “Allow less balanced”/);
+    expect(loose.reshuffles).toBeGreaterThan(normal.reshuffles);
+    if (loose.message) expect(loose.message).toMatch(/even allowing a less balanced one/);
   });
 });

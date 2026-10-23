@@ -283,6 +283,12 @@ export type FindPairingsInput = {
   seed: number;
   restarts?: number;
   config?: Partial<PairingConfig>;
+  /**
+   * Scales how far from each restart's result a pairing may be and still join
+   * the pool (default 1). Reshuffle's "allow less balanced" raises this so the
+   * pool actually contains the looser alternatives it is asking for.
+   */
+  toleranceMultiplier?: number;
 };
 
 export class InvalidPairingInputError extends Error {
@@ -366,7 +372,9 @@ export function findBestPairings(input: FindPairingsInput): {
 
     // Ratings are coarse, so many neighbours are almost as good. Keep those
     // close to this restart's result so Reshuffle has real alternatives.
-    const bound = final.total + toleranceFor(final.balance, config);
+    const bound =
+      final.total +
+      toleranceFor(final.balance, config, input.toleranceMultiplier ?? 1);
     for (let i = lockedCount; i < finalTeams.length; i++) {
       for (let j = i + 1; j < finalTeams.length; j++) {
         for (let a = 0; a < finalTeams[i].length; a++) {
@@ -497,6 +505,8 @@ export type TrioPairingInput = {
   seed: number;
   restarts?: number;
   config?: Partial<PairingConfig>;
+  /** See FindPairingsInput.toleranceMultiplier. */
+  toleranceMultiplier?: number;
 };
 
 /**
@@ -561,6 +571,7 @@ export function findBestTrioPairings(input: TrioPairingInput): {
       seed: input.seed,
       restarts,
       config: input.config,
+      toleranceMultiplier: input.toleranceMultiplier,
     });
     for (const pairing of found.pool) placements(pairing.teams, candidate.id);
     return found;
