@@ -125,8 +125,8 @@ type LoadedMatch = {
   stage: MatchStage | null;
   entrantAId: string;
   entrantBId: string | null;
-  entrantA: { members: MemberRow[] };
-  entrantB: { members: MemberRow[] } | null;
+  entrantA: { name: string | null; members: MemberRow[] };
+  entrantB: { name: string | null; members: MemberRow[] } | null;
   lineups: LineupRow[];
 };
 type MemberRow = {
@@ -159,6 +159,11 @@ function sidePlayers(match: LoadedMatch, side: "A" | "B"): Person[] {
 
 function names(people: Person[]): string {
   return people.map((p) => p.name).join(" & ");
+}
+
+/** "Net Ninjas (Alex & Jo)" for a named team, otherwise just "Alex & Jo". */
+function sideLabel(people: Person[], teamName: string | null | undefined): string {
+  return teamName ? `${teamName} (${names(people)})` : names(people);
 }
 
 /** Stage + round, named the way the bracket names it. */
@@ -206,13 +211,14 @@ function matchLinesFor(
         : null;
     if (!mine) continue;
     const theirs = mine === sideA ? sideB : sideA;
+    const theirTeamName = mine === sideA ? match.entrantB?.name : match.entrantA.name;
     const partners = mine.filter((p) => p.membershipId !== membershipId);
     lines.push({
       label: label(match),
       detail:
         theirs.length === 0
           ? "Bye — you go straight through"
-          : `${partners.length > 0 ? `with ${names(partners)} ` : ""}vs ${names(theirs)}`,
+          : `${partners.length > 0 ? `with ${names(partners)} ` : ""}vs ${sideLabel(theirs, theirTeamName)}`,
       url: links.match(match.id),
     });
   }
@@ -424,7 +430,7 @@ export async function notifyMatchResult(input: {
           tournamentTitle: tournament.title,
           headline,
           details: [
-            `${label}: ${names(mine)} vs ${names(theirs)}`,
+            `${label}: ${sideLabel(mine, side === "A" ? match.entrantA.name : match.entrantB?.name)} vs ${sideLabel(theirs, side === "A" ? match.entrantB?.name : match.entrantA.name)}`,
             ...(score ? [`Score (you first): ${score}`] : []),
           ],
           matchUrl: links.match(match.id),

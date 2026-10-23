@@ -238,7 +238,8 @@ export type EnrollmentScalarFieldEnum = (typeof EnrollmentScalarFieldEnum)[keyof
 export const EntrantScalarFieldEnum = {
   id: 'id',
   tournamentId: 'tournamentId',
-  avgSkill: 'avgSkill'
+  avgSkill: 'avgSkill',
+  name: 'name'
 } as const
 
 export type EntrantScalarFieldEnum = (typeof EntrantScalarFieldEnum)[keyof typeof EntrantScalarFieldEnum]

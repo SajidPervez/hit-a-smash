@@ -38,18 +38,21 @@ export type EntrantMinAggregateOutputType = {
   id: string | null
   tournamentId: string | null
   avgSkill: number | null
+  name: string | null
 }
 
 export type EntrantMaxAggregateOutputType = {
   id: string | null
   tournamentId: string | null
   avgSkill: number | null
+  name: string | null
 }
 
 export type EntrantCountAggregateOutputType = {
   id: number
   tournamentId: number
   avgSkill: number
+  name: number
   _all: number
 }
 
@@ -66,18 +69,21 @@ export type EntrantMinAggregateInputType = {
   id?: true
   tournamentId?: true
   avgSkill?: true
+  name?: true
 }
 
 export type EntrantMaxAggregateInputType = {
   id?: true
   tournamentId?: true
   avgSkill?: true
+  name?: true
 }
 
 export type EntrantCountAggregateInputType = {
   id?: true
   tournamentId?: true
   avgSkill?: true
+  name?: true
   _all?: true
 }
 
@@ -171,6 +177,7 @@ export type EntrantGroupByOutputType = {
   id: string
   tournamentId: string
   avgSkill: number
+  name: string | null
   _count: EntrantCountAggregateOutputType | null
   _avg: EntrantAvgAggregateOutputType | null
   _sum: EntrantSumAggregateOutputType | null
@@ -200,6 +207,7 @@ export type EntrantWhereInput = {
   id?: Prisma.StringFilter<"Entrant"> | string
   tournamentId?: Prisma.StringFilter<"Entrant"> | string
   avgSkill?: Prisma.FloatFilter<"Entrant"> | number
+  name?: Prisma.StringNullableFilter<"Entrant"> | string | null
   tournament?: Prisma.XOR<Prisma.TournamentScalarRelationFilter, Prisma.TournamentWhereInput>
   members?: Prisma.EntrantMemberListRelationFilter
   matchesAsA?: Prisma.MatchListRelationFilter
@@ -211,6 +219,7 @@ export type EntrantOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   tournamentId?: Prisma.SortOrder
   avgSkill?: Prisma.SortOrder
+  name?: Prisma.SortOrderInput | Prisma.SortOrder
   tournament?: Prisma.TournamentOrderByWithRelationInput
   members?: Prisma.EntrantMemberOrderByRelationAggregateInput
   matchesAsA?: Prisma.MatchOrderByRelationAggregateInput
@@ -225,6 +234,7 @@ export type EntrantWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.EntrantWhereInput | Prisma.EntrantWhereInput[]
   tournamentId?: Prisma.StringFilter<"Entrant"> | string
   avgSkill?: Prisma.FloatFilter<"Entrant"> | number
+  name?: Prisma.StringNullableFilter<"Entrant"> | string | null
   tournament?: Prisma.XOR<Prisma.TournamentScalarRelationFilter, Prisma.TournamentWhereInput>
   members?: Prisma.EntrantMemberListRelationFilter
   matchesAsA?: Prisma.MatchListRelationFilter
@@ -236,6 +246,7 @@ export type EntrantOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   tournamentId?: Prisma.SortOrder
   avgSkill?: Prisma.SortOrder
+  name?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.EntrantCountOrderByAggregateInput
   _avg?: Prisma.EntrantAvgOrderByAggregateInput
   _max?: Prisma.EntrantMaxOrderByAggregateInput
@@ -250,11 +261,13 @@ export type EntrantScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Entrant"> | string
   tournamentId?: Prisma.StringWithAggregatesFilter<"Entrant"> | string
   avgSkill?: Prisma.FloatWithAggregatesFilter<"Entrant"> | number
+  name?: Prisma.StringNullableWithAggregatesFilter<"Entrant"> | string | null
 }
 
 export type EntrantCreateInput = {
   id?: string
   avgSkill: number
+  name?: string | null
   tournament: Prisma.TournamentCreateNestedOneWithoutEntrantsInput
   members?: Prisma.EntrantMemberCreateNestedManyWithoutEntrantInput
   matchesAsA?: Prisma.MatchCreateNestedManyWithoutEntrantAInput
@@ -266,6 +279,7 @@ export type EntrantUncheckedCreateInput = {
   id?: string
   tournamentId: string
   avgSkill: number
+  name?: string | null
   members?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutEntrantInput
   matchesAsA?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantAInput
   matchesAsB?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantBInput
@@ -275,6 +289,7 @@ export type EntrantUncheckedCreateInput = {
 export type EntrantUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tournament?: Prisma.TournamentUpdateOneRequiredWithoutEntrantsNestedInput
   members?: Prisma.EntrantMemberUpdateManyWithoutEntrantNestedInput
   matchesAsA?: Prisma.MatchUpdateManyWithoutEntrantANestedInput
@@ -286,6 +301,7 @@ export type EntrantUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tournamentId?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   members?: Prisma.EntrantMemberUncheckedUpdateManyWithoutEntrantNestedInput
   matchesAsA?: Prisma.MatchUncheckedUpdateManyWithoutEntrantANestedInput
   matchesAsB?: Prisma.MatchUncheckedUpdateManyWithoutEntrantBNestedInput
@@ -296,17 +312,20 @@ export type EntrantCreateManyInput = {
   id?: string
   tournamentId: string
   avgSkill: number
+  name?: string | null
 }
 
 export type EntrantUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type EntrantUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tournamentId?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type EntrantListRelationFilter = {
@@ -323,6 +342,7 @@ export type EntrantCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   tournamentId?: Prisma.SortOrder
   avgSkill?: Prisma.SortOrder
+  name?: Prisma.SortOrder
 }
 
 export type EntrantAvgOrderByAggregateInput = {
@@ -333,12 +353,14 @@ export type EntrantMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   tournamentId?: Prisma.SortOrder
   avgSkill?: Prisma.SortOrder
+  name?: Prisma.SortOrder
 }
 
 export type EntrantMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   tournamentId?: Prisma.SortOrder
   avgSkill?: Prisma.SortOrder
+  name?: Prisma.SortOrder
 }
 
 export type EntrantSumOrderByAggregateInput = {
@@ -460,6 +482,7 @@ export type EntrantUpdateOneWithoutWinsNestedInput = {
 export type EntrantCreateWithoutTournamentInput = {
   id?: string
   avgSkill: number
+  name?: string | null
   members?: Prisma.EntrantMemberCreateNestedManyWithoutEntrantInput
   matchesAsA?: Prisma.MatchCreateNestedManyWithoutEntrantAInput
   matchesAsB?: Prisma.MatchCreateNestedManyWithoutEntrantBInput
@@ -469,6 +492,7 @@ export type EntrantCreateWithoutTournamentInput = {
 export type EntrantUncheckedCreateWithoutTournamentInput = {
   id?: string
   avgSkill: number
+  name?: string | null
   members?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutEntrantInput
   matchesAsA?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantAInput
   matchesAsB?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantBInput
@@ -507,11 +531,13 @@ export type EntrantScalarWhereInput = {
   id?: Prisma.StringFilter<"Entrant"> | string
   tournamentId?: Prisma.StringFilter<"Entrant"> | string
   avgSkill?: Prisma.FloatFilter<"Entrant"> | number
+  name?: Prisma.StringNullableFilter<"Entrant"> | string | null
 }
 
 export type EntrantCreateWithoutMembersInput = {
   id?: string
   avgSkill: number
+  name?: string | null
   tournament: Prisma.TournamentCreateNestedOneWithoutEntrantsInput
   matchesAsA?: Prisma.MatchCreateNestedManyWithoutEntrantAInput
   matchesAsB?: Prisma.MatchCreateNestedManyWithoutEntrantBInput
@@ -522,6 +548,7 @@ export type EntrantUncheckedCreateWithoutMembersInput = {
   id?: string
   tournamentId: string
   avgSkill: number
+  name?: string | null
   matchesAsA?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantAInput
   matchesAsB?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantBInput
   wins?: Prisma.MatchUncheckedCreateNestedManyWithoutWinnerInput
@@ -546,6 +573,7 @@ export type EntrantUpdateToOneWithWhereWithoutMembersInput = {
 export type EntrantUpdateWithoutMembersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tournament?: Prisma.TournamentUpdateOneRequiredWithoutEntrantsNestedInput
   matchesAsA?: Prisma.MatchUpdateManyWithoutEntrantANestedInput
   matchesAsB?: Prisma.MatchUpdateManyWithoutEntrantBNestedInput
@@ -556,6 +584,7 @@ export type EntrantUncheckedUpdateWithoutMembersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tournamentId?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   matchesAsA?: Prisma.MatchUncheckedUpdateManyWithoutEntrantANestedInput
   matchesAsB?: Prisma.MatchUncheckedUpdateManyWithoutEntrantBNestedInput
   wins?: Prisma.MatchUncheckedUpdateManyWithoutWinnerNestedInput
@@ -564,6 +593,7 @@ export type EntrantUncheckedUpdateWithoutMembersInput = {
 export type EntrantCreateWithoutMatchesAsAInput = {
   id?: string
   avgSkill: number
+  name?: string | null
   tournament: Prisma.TournamentCreateNestedOneWithoutEntrantsInput
   members?: Prisma.EntrantMemberCreateNestedManyWithoutEntrantInput
   matchesAsB?: Prisma.MatchCreateNestedManyWithoutEntrantBInput
@@ -574,6 +604,7 @@ export type EntrantUncheckedCreateWithoutMatchesAsAInput = {
   id?: string
   tournamentId: string
   avgSkill: number
+  name?: string | null
   members?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutEntrantInput
   matchesAsB?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantBInput
   wins?: Prisma.MatchUncheckedCreateNestedManyWithoutWinnerInput
@@ -587,6 +618,7 @@ export type EntrantCreateOrConnectWithoutMatchesAsAInput = {
 export type EntrantCreateWithoutMatchesAsBInput = {
   id?: string
   avgSkill: number
+  name?: string | null
   tournament: Prisma.TournamentCreateNestedOneWithoutEntrantsInput
   members?: Prisma.EntrantMemberCreateNestedManyWithoutEntrantInput
   matchesAsA?: Prisma.MatchCreateNestedManyWithoutEntrantAInput
@@ -597,6 +629,7 @@ export type EntrantUncheckedCreateWithoutMatchesAsBInput = {
   id?: string
   tournamentId: string
   avgSkill: number
+  name?: string | null
   members?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutEntrantInput
   matchesAsA?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantAInput
   wins?: Prisma.MatchUncheckedCreateNestedManyWithoutWinnerInput
@@ -610,6 +643,7 @@ export type EntrantCreateOrConnectWithoutMatchesAsBInput = {
 export type EntrantCreateWithoutWinsInput = {
   id?: string
   avgSkill: number
+  name?: string | null
   tournament: Prisma.TournamentCreateNestedOneWithoutEntrantsInput
   members?: Prisma.EntrantMemberCreateNestedManyWithoutEntrantInput
   matchesAsA?: Prisma.MatchCreateNestedManyWithoutEntrantAInput
@@ -620,6 +654,7 @@ export type EntrantUncheckedCreateWithoutWinsInput = {
   id?: string
   tournamentId: string
   avgSkill: number
+  name?: string | null
   members?: Prisma.EntrantMemberUncheckedCreateNestedManyWithoutEntrantInput
   matchesAsA?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantAInput
   matchesAsB?: Prisma.MatchUncheckedCreateNestedManyWithoutEntrantBInput
@@ -644,6 +679,7 @@ export type EntrantUpdateToOneWithWhereWithoutMatchesAsAInput = {
 export type EntrantUpdateWithoutMatchesAsAInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tournament?: Prisma.TournamentUpdateOneRequiredWithoutEntrantsNestedInput
   members?: Prisma.EntrantMemberUpdateManyWithoutEntrantNestedInput
   matchesAsB?: Prisma.MatchUpdateManyWithoutEntrantBNestedInput
@@ -654,6 +690,7 @@ export type EntrantUncheckedUpdateWithoutMatchesAsAInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tournamentId?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   members?: Prisma.EntrantMemberUncheckedUpdateManyWithoutEntrantNestedInput
   matchesAsB?: Prisma.MatchUncheckedUpdateManyWithoutEntrantBNestedInput
   wins?: Prisma.MatchUncheckedUpdateManyWithoutWinnerNestedInput
@@ -673,6 +710,7 @@ export type EntrantUpdateToOneWithWhereWithoutMatchesAsBInput = {
 export type EntrantUpdateWithoutMatchesAsBInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tournament?: Prisma.TournamentUpdateOneRequiredWithoutEntrantsNestedInput
   members?: Prisma.EntrantMemberUpdateManyWithoutEntrantNestedInput
   matchesAsA?: Prisma.MatchUpdateManyWithoutEntrantANestedInput
@@ -683,6 +721,7 @@ export type EntrantUncheckedUpdateWithoutMatchesAsBInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tournamentId?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   members?: Prisma.EntrantMemberUncheckedUpdateManyWithoutEntrantNestedInput
   matchesAsA?: Prisma.MatchUncheckedUpdateManyWithoutEntrantANestedInput
   wins?: Prisma.MatchUncheckedUpdateManyWithoutWinnerNestedInput
@@ -702,6 +741,7 @@ export type EntrantUpdateToOneWithWhereWithoutWinsInput = {
 export type EntrantUpdateWithoutWinsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tournament?: Prisma.TournamentUpdateOneRequiredWithoutEntrantsNestedInput
   members?: Prisma.EntrantMemberUpdateManyWithoutEntrantNestedInput
   matchesAsA?: Prisma.MatchUpdateManyWithoutEntrantANestedInput
@@ -712,6 +752,7 @@ export type EntrantUncheckedUpdateWithoutWinsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tournamentId?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   members?: Prisma.EntrantMemberUncheckedUpdateManyWithoutEntrantNestedInput
   matchesAsA?: Prisma.MatchUncheckedUpdateManyWithoutEntrantANestedInput
   matchesAsB?: Prisma.MatchUncheckedUpdateManyWithoutEntrantBNestedInput
@@ -720,11 +761,13 @@ export type EntrantUncheckedUpdateWithoutWinsInput = {
 export type EntrantCreateManyTournamentInput = {
   id?: string
   avgSkill: number
+  name?: string | null
 }
 
 export type EntrantUpdateWithoutTournamentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   members?: Prisma.EntrantMemberUpdateManyWithoutEntrantNestedInput
   matchesAsA?: Prisma.MatchUpdateManyWithoutEntrantANestedInput
   matchesAsB?: Prisma.MatchUpdateManyWithoutEntrantBNestedInput
@@ -734,6 +777,7 @@ export type EntrantUpdateWithoutTournamentInput = {
 export type EntrantUncheckedUpdateWithoutTournamentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   members?: Prisma.EntrantMemberUncheckedUpdateManyWithoutEntrantNestedInput
   matchesAsA?: Prisma.MatchUncheckedUpdateManyWithoutEntrantANestedInput
   matchesAsB?: Prisma.MatchUncheckedUpdateManyWithoutEntrantBNestedInput
@@ -743,6 +787,7 @@ export type EntrantUncheckedUpdateWithoutTournamentInput = {
 export type EntrantUncheckedUpdateManyWithoutTournamentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   avgSkill?: Prisma.FloatFieldUpdateOperationsInput | number
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -807,6 +852,7 @@ export type EntrantSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   id?: boolean
   tournamentId?: boolean
   avgSkill?: boolean
+  name?: boolean
   tournament?: boolean | Prisma.TournamentDefaultArgs<ExtArgs>
   members?: boolean | Prisma.Entrant$membersArgs<ExtArgs>
   matchesAsA?: boolean | Prisma.Entrant$matchesAsAArgs<ExtArgs>
@@ -819,6 +865,7 @@ export type EntrantSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   tournamentId?: boolean
   avgSkill?: boolean
+  name?: boolean
   tournament?: boolean | Prisma.TournamentDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["entrant"]>
 
@@ -826,6 +873,7 @@ export type EntrantSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   tournamentId?: boolean
   avgSkill?: boolean
+  name?: boolean
   tournament?: boolean | Prisma.TournamentDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["entrant"]>
 
@@ -833,9 +881,10 @@ export type EntrantSelectScalar = {
   id?: boolean
   tournamentId?: boolean
   avgSkill?: boolean
+  name?: boolean
 }
 
-export type EntrantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tournamentId" | "avgSkill", ExtArgs["result"]["entrant"]>
+export type EntrantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tournamentId" | "avgSkill" | "name", ExtArgs["result"]["entrant"]>
 export type EntrantInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   tournament?: boolean | Prisma.TournamentDefaultArgs<ExtArgs>
   members?: boolean | Prisma.Entrant$membersArgs<ExtArgs>
@@ -864,6 +913,7 @@ export type $EntrantPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     id: string
     tournamentId: string
     avgSkill: number
+    name: string | null
   }, ExtArgs["result"]["entrant"]>
   composites: {}
 }
@@ -1295,6 +1345,7 @@ export interface EntrantFieldRefs {
   readonly id: Prisma.FieldRef<"Entrant", 'String'>
   readonly tournamentId: Prisma.FieldRef<"Entrant", 'String'>
   readonly avgSkill: Prisma.FieldRef<"Entrant", 'Float'>
+  readonly name: Prisma.FieldRef<"Entrant", 'String'>
 }
     
 

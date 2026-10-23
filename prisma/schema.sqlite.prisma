@@ -201,6 +201,7 @@ model Entrant {
   tournamentId String
   tournament   Tournament @relation(fields: [tournamentId], references: [id])
   avgSkill     Float
+  name         String?
 
   members    EntrantMember[]
   matchesAsA Match[] @relation("EntrantA")

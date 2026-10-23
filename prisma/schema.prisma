@@ -283,6 +283,9 @@ model Entrant {
   tournamentId String
   tournament   Tournament @relation(fields: [tournamentId], references: [id])
   avgSkill     Float
+  // Optional team name chosen by the entrant's members (or an admin), unique
+  // within the tournament ignoring case. Null shows just the players.
+  name         String?
 
   members    EntrantMember[]
   matchesAsA Match[] @relation("EntrantA")

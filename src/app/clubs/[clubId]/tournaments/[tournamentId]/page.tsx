@@ -14,6 +14,7 @@ import {
   queuePositions,
 } from "@/server/clubs/courtSchedule";
 import CourtSchedulePanel from "./CourtSchedulePanel";
+import EntrantNameEditor from "./EntrantNameEditor";
 import {
   formatTournamentStartDate,
 } from "@/server/tournaments/tournamentNotifications";
@@ -143,7 +144,7 @@ export default async function TournamentPage({
     if (!entrantId) return "Bye";
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
     return entrant
-      ? formatEntrantLabel(entrant.members)
+      ? formatEntrantLabel(entrant.members, entrant.name)
       : "Unknown";
   };
   const clubMemberById = new Map(club.memberships.map((m) => [m.id, m]));
@@ -161,6 +162,7 @@ export default async function TournamentPage({
         const member = clubMemberById.get(l.membershipId);
         return { name: member?.name ?? "Unknown", skillLevel: member?.skillLevel ?? null };
       }),
+      tournament.entrants.find((e) => e.id === entrantId)?.name,
     );
   };
   const reservePerson = tournament.reserveMembershipId
@@ -481,10 +483,30 @@ export default async function TournamentPage({
                       </span>
                     </div>
                     <div className="mt-1.5 text-sm font-medium">
-                      <span className="break-words" title={formatEntrantLabel(e.members)}>
-                        {formatEntrantLabel(e.members)}
+                      <span
+                        className="break-words"
+                        title={formatEntrantLabel(e.members, e.name)}
+                      >
+                        {e.name ? (
+                          <>
+                            <span className="block font-heading text-base font-bold tracking-tight">
+                              {e.name}
+                            </span>
+                            <span className="block text-muted-foreground">
+                              {formatEntrantLabel(e.members)}
+                            </span>
+                          </>
+                        ) : (
+                          formatEntrantLabel(e.members)
+                        )}
                       </span>
                     </div>
+                    {(tournament.status === "ACTIVE" ||
+                      tournament.status === "PAUSED") &&
+                      (isAdmin ||
+                        e.members.some((member) => member.userId === user.id)) && (
+                        <EntrantNameEditor entrantId={e.id} name={e.name} />
+                      )}
                   </div>
                 );
               })}

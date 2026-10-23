@@ -81,6 +81,27 @@ async function setup(skills = [5, 3, 4, 2]) {
   return { club, memberships, tournament };
 }
 
+describe("team names in emails", () => {
+  it("names a team's players after its name when it has one", async () => {
+    const { tournament } = await setup();
+    await waitForEmails(4);
+    fetchMock.mockClear();
+    const match = tournament.matches[0];
+    await prisma.entrant.update({
+      where: { id: match.entrantBId! },
+      data: { name: "Net Ninjas" },
+    });
+
+    await notifyTournamentStarted({ tournamentId: tournament.id, origin: ORIGIN });
+
+    // The player on the other side of that match sees the opposing team named.
+    const sentEmails = sent();
+    expect(sentEmails.filter((e) => e.text.includes("vs Net Ninjas ("))).toHaveLength(1);
+    // Everyone else's emails are unchanged (no team name anywhere).
+    expect(sentEmails.filter((e) => e.text.includes("Net Ninjas"))).toHaveLength(1);
+  });
+});
+
 describe("draw email", () => {
   it("emails every enrolled player their own match with links when the draw is made", async () => {
     const { club, memberships, tournament } = await setup();

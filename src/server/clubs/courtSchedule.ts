@@ -24,6 +24,9 @@ export type CourtQueueEntry = {
   position: number;
   sideA: QueuePlayer[];
   sideB: QueuePlayer[];
+  /** Team names, when the entrants have been named. */
+  teamA?: string | null;
+  teamB?: string | null;
 };
 
 export type CourtQueue = {
@@ -39,9 +42,12 @@ export type CourtWarning = {
   matchIds: string[];
 };
 
-const nameOf = (players: QueuePlayer[]) => players.map((p) => p.name).join(" & ");
+const nameOf = (players: QueuePlayer[], teamName?: string | null) => {
+  const joined = players.map((p) => p.name).join(" & ");
+  return teamName ? `${teamName} (${joined})` : joined;
+};
 export const describeSides = (entry: CourtQueueEntry) =>
-  `${nameOf(entry.sideA)} vs ${nameOf(entry.sideB)}`;
+  `${nameOf(entry.sideA, entry.teamA)} vs ${nameOf(entry.sideB, entry.teamB)}`;
 
 /**
  * Warnings about players who would be asked to be in two places or play with
@@ -167,6 +173,8 @@ export async function getCourtSchedule(clubId: string): Promise<{
         position,
         sideA: sidePlayers(match, "A"),
         sideB: sidePlayers(match, "B"),
+        teamA: match.entrantA.name,
+        teamB: match.entrantB?.name ?? null,
       })),
   }));
 

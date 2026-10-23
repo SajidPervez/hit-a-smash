@@ -72,8 +72,18 @@ export function assignEntrantBadges<T extends { id: string }>(
 
 type EntrantMemberLike = { name: string; skillLevel?: number | null };
 
-/** "Blake Ramirez (3.0) & Nico Bergstrom (2.0)" — skills in brackets. */
-export function formatEntrantLabel(members: EntrantMemberLike[]): string {
+/**
+ * "Blake Ramirez (3.0) & Nico Bergstrom (2.0)" — skills in brackets. A named
+ * team reads "Net Ninjas (Blake Ramirez & Nico Bergstrom)": the name first,
+ * the players in brackets without skills so the brackets don't nest.
+ */
+export function formatEntrantLabel(
+  members: EntrantMemberLike[],
+  teamName?: string | null,
+): string {
+  if (teamName) {
+    return `${teamName} (${members.map((m) => m.name).join(" & ")})`;
+  }
   return members
     .map((m) =>
       m.skillLevel != null ? `${m.name} (${m.skillLevel.toFixed(1)})` : m.name,
