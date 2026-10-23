@@ -153,7 +153,7 @@ export default async function ClubTournamentsPage({
                   ) : (
                     <Badge variant="secondary">{t.status}</Badge>
                   )}
-                  {t.status === "ENROLLING" && t.draftDrawPublishedAt && (
+                  {t.status === "ENROLLING" && t.draftDraw && t.draftDrawPublishedAt && (
                     <Badge variant="outline">Draft draw published</Badge>
                   )}
                   <Button

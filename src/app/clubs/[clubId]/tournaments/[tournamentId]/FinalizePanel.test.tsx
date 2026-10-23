@@ -266,6 +266,72 @@ describe("FinalizePanel", () => {
       expect(init.method).toBe("DELETE");
     });
 
+    it("tells the admin when the published draft was withdrawn automatically", async () => {
+      (fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(preview());
+
+      render(
+        <FinalizePanel
+          tournamentId="tournament-1"
+          enrolledRosterKey="a,b"
+          draftWithdrawn
+        />,
+      );
+
+      expect(await screen.findByText("Draft draw withdrawn.")).toBeInTheDocument();
+      expect(
+        screen.getByText(/enrolled players, the tournament settings or the odd-player choice changed/),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the withdrawn notice even while the odd-player choice is being asked", async () => {
+      (fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: "Odd number of players",
+            code: "ODD_STRATEGY_REQUIRED",
+            playerCount: 17,
+          }),
+          { status: 409 },
+        ),
+      );
+
+      render(
+        <FinalizePanel
+          tournamentId="tournament-1"
+          enrolledRosterKey="a,b"
+          draftWithdrawn
+        />,
+      );
+
+      expect(await screen.findByText("Draft draw withdrawn.")).toBeInTheDocument();
+      expect(
+        await screen.findByText(/Odd number of players \(17\)/),
+      ).toBeInTheDocument();
+    });
+
+    it("has no withdrawn notice when there's nothing withdrawn or a draft is live", async () => {
+      // A fresh Response per call: a body can only be read once.
+      (fetch as ReturnType<typeof vi.fn>).mockImplementation(async () => preview());
+
+      const { unmount } = render(
+        <FinalizePanel tournamentId="tournament-1" enrolledRosterKey="a,b" />,
+      );
+      await screen.findByRole("button", { name: "Publish draft to members" });
+      expect(screen.queryByText("Draft draw withdrawn.")).not.toBeInTheDocument();
+      unmount();
+
+      render(
+        <FinalizePanel
+          tournamentId="tournament-1"
+          enrolledRosterKey="a,b"
+          draftPublishedAt="2026-10-22T10:00:00.000Z"
+          draftWithdrawn
+        />,
+      );
+      await screen.findByRole("button", { name: "Update draft shown to members" });
+      expect(screen.queryByText("Draft draw withdrawn.")).not.toBeInTheDocument();
+    });
+
     it("shows an error when publishing fails", async () => {
       const fetchMock = fetch as ReturnType<typeof vi.fn>;
       fetchMock

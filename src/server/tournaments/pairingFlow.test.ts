@@ -324,6 +324,29 @@ describe("reshuffle", () => {
     expect(await prisma.membership.count({ where: { clubId: club.id, skillOverride: { not: null } } })).toBe(0);
   });
 
+  it("logs seeds above 2^31 as a signed 32-bit value so the Postgres insert fits", async () => {
+    const { club, memberships, adminId } = await createClub([5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 4]);
+    const t = await openTournament(club.id, adminId, memberships.map((m) => m.id));
+    const preview = await previewPairing({ tournamentId: t.id, requestedByUserId: adminId });
+    const bigSeed = 2_810_952_732; // from a production failure; > 2_147_483_647
+
+    await reshufflePairing({
+      tournamentId: t.id,
+      requestedByUserId: adminId,
+      groups: teamOf(preview.groups),
+      seed: bigSeed,
+      refill: 0,
+      shownKeys: preview.shownKeys,
+    });
+
+    const log = await prisma.pairingReshuffleLog.findFirstOrThrow({ where: { tournamentId: t.id } });
+    // SQLite wouldn't reject an out-of-range integer, so check the bounds here.
+    expect(log.seed).toBeGreaterThanOrEqual(-2_147_483_648);
+    expect(log.seed).toBeLessThanOrEqual(2_147_483_647);
+    // The original seed is recoverable (attempt 0 uses it as-is).
+    expect(log.seed >>> 0).toBe(bigSeed);
+  });
+
   it("keeps locked pairs together across reshuffles", async () => {
     const { club, memberships, adminId } = await createClub([5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1]);
     const t = await openTournament(club.id, adminId, memberships.map((m) => m.id));

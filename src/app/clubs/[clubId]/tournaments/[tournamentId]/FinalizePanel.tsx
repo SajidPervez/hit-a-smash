@@ -77,11 +77,14 @@ export default function FinalizePanel({
   tournamentId,
   enrolledRosterKey,
   draftPublishedAt = null,
+  draftWithdrawn = false,
 }: {
   tournamentId: string;
   enrolledRosterKey: string;
   /** ISO time the draft draw was last published to members, if it is. */
   draftPublishedAt?: string | null;
+  /** A published draft was withdrawn automatically (the roster etc. changed). */
+  draftWithdrawn?: boolean;
 }) {
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
@@ -328,6 +331,18 @@ export default function FinalizePanel({
         <span className="eyebrow">§02 · FINALIZE</span>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {draftWithdrawn && !draftPublishedAt && (
+          <div
+            role="status"
+            className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm"
+          >
+            <span className="font-medium">Draft draw withdrawn.</span> The draft
+            members could see was removed because the enrolled players, the
+            tournament settings or the odd-player choice changed. Members now
+            see no draft. Review the pairing below and publish it again when
+            you&apos;re ready.
+          </div>
+        )}
         {loadError && <p className="text-sm text-destructive">{loadError}</p>}
 
         {oddPrompt && (

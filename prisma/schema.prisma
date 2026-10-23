@@ -193,7 +193,9 @@ model Tournament {
   reserveMembershipId String?
   // Draft pairing an admin chose to show members while still enrolling: JSON
   // text {groups: membershipId[][], reserveMembershipId, oddPlayerStrategy}.
-  // Cleared on finalize and whenever the roster or settings change.
+  // The draft is dropped on finalize and whenever the roster, settings or
+  // odd-player choice change. draftDrawPublishedAt survives those automatic
+  // drops (so the admin can be told) but is cleared by a manual withdrawal.
   draftDraw            String?
   draftDrawPublishedAt DateTime?
   // Set the first time members were emailed about a draft; never cleared, so

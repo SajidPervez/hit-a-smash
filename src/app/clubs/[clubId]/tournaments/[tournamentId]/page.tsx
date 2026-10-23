@@ -426,6 +426,11 @@ export default async function TournamentPage({
                   ? (tournament.draftDrawPublishedAt?.toISOString() ?? null)
                   : null
               }
+              // Published earlier but no longer current: the roster, settings
+              // or odd-player choice changed, which withdraws it.
+              draftWithdrawn={
+                !draftDraw && tournament.draftDrawPublishedAt !== null
+              }
             />
           )}
         </>
