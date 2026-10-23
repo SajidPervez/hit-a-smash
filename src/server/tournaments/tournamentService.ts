@@ -716,6 +716,9 @@ export async function unpublishDraftDraw(input: {
   });
 }
 
+const RESHUFFLE_SAMPLES = 1500;
+const RESHUFFLE_TRIO_SAMPLES = 100;
+
 /**
  * Admin Reshuffle: returns another pairing that is nearly as balanced as the
  * best one, preferring the candidate that shares the fewest pairs with the
@@ -815,6 +818,11 @@ export async function reshufflePairing(input: {
       toleranceMultiplier: input.allowLessBalanced
         ? config.LESS_BALANCED_MULTIPLIER
         : 1,
+      // On tight-skill rosters hundreds of thousands of pairings are about as
+      // good, but local search only finds a few near-identical ones; sampling
+      // gives Reshuffle genuinely different options. Trio search repeats this
+      // per leave-out candidate, so it samples less.
+      sampleCount: plan.trio ? RESHUFFLE_TRIO_SAMPLES : RESHUFFLE_SAMPLES,
     };
     const { pool } = plan.trio
       ? findBestTrioPairings(search)

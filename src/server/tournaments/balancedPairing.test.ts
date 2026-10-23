@@ -201,6 +201,55 @@ describe("reshuffle candidate selection", () => {
     expect(tightened).toBeGreaterThan(0);
   });
 
+  it("gives genuinely different pairings on a tight-skill roster, not near-identical variants", () => {
+    // 16 players whose skills sit in a narrow band (the shape of a real club
+    // roster that kept returning the same top pairs): hundreds of thousands of
+    // pairings are about equally good.
+    const ps = players(
+      [4.37, 2.33, 4.21, 3.04, 4.15, 3.22, 4.06, 3.26, 4.02, 3.31, 3.81, 3.44, 3.91, 3.54, 3.58, 3.56],
+      0.7,
+    );
+    const config = resolvePairingConfig();
+    const seed = 2_810_952_732;
+    const first = findBestPairings({ players: ps, teamSize: 2, seed }).best;
+    const shown = new Set<string>([first.key]);
+    let current = first.teams;
+    const seen = [first.teams];
+
+    for (let click = 0; click < 6; click++) {
+      let found = null;
+      for (let attempt = 0; attempt < 2 && !found; attempt++) {
+        const { pool } = findBestPairings({
+          players: ps,
+          teamSize: 2,
+          seed: (seed + (click * 2 + attempt) * 7919) >>> 0,
+          restarts: config.RESTARTS,
+          sampleCount: 1500,
+        });
+        found = pickReshuffleCandidate({ pool, current, shownKeys: shown });
+      }
+      expect(found).not.toBeNull();
+      shown.add(found!.key);
+      current = found!.teams;
+      seen.push(found!.teams);
+    }
+
+    const teamKey = (t: string[]) => [...t].sort().join("|");
+    // Teams that differ from the previous pairing on each reshuffle. Without
+    // sampling only 2-4 of the 8 teams changed per click (the top pairs stayed
+    // put); with it, nearly all do.
+    const changedPerClick = seen.slice(1).map((pairing, i) => {
+      const before = seen[i].map(teamKey);
+      return pairing.filter((t) => !before.includes(teamKey(t))).length;
+    });
+    expect(Math.min(...changedPerClick)).toBeGreaterThanOrEqual(6);
+    // And no team of the first pairing survives every reshuffle.
+    const stuck = first.teams.filter((team) =>
+      seen.every((pairing) => pairing.some((t) => teamKey(t) === teamKey(team))),
+    );
+    expect(stuck).toHaveLength(0);
+  });
+
   it("returns null when everything is locked", () => {
     const ps = players([3, 3, 3, 3]);
     const { best, pool } = findBestPairings({
