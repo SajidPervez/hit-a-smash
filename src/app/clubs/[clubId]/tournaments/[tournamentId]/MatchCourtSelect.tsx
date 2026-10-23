@@ -18,31 +18,25 @@ export type CourtOption = {
 };
 
 /**
- * Admin control assigning a court to one undecided match. Courts held by
- * another undecided match are hidden from the options (and the server rejects
- * the assignment with a 409 regardless), so two matches can never share a
- * court while both are still open. Deciding a match frees its court.
+ * Admin control assigning a court to one undecided match. Any court can be
+ * chosen, including one that already has matches: matches queue on a court in
+ * play order, so the schedule can be planned ahead. If the assignment puts a
+ * player in two places at once, or straight into another match, the server
+ * says so and the warning is shown here; it never blocks the assignment.
  */
 export default function MatchCourtSelect({
   matchId,
   courts,
   assignedCourtId,
-  inUseCourtIds,
 }: {
   matchId: string;
   courts: CourtOption[];
   assignedCourtId: string | null;
-  /** Court ids held by undecided matches anywhere in the club. */
-  inUseCourtIds: string[];
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const inUseByOthers = new Set(
-    inUseCourtIds.filter((id) => id !== assignedCourtId),
-  );
-  const available = courts.filter((court) => !inUseByOthers.has(court.id));
+  const [warnings, setWarnings] = useState<string[]>([]);
 
   async function handleSelect(courtId: string) {
     setError(null);
@@ -62,6 +56,14 @@ export default function MatchCourtSelect({
       );
       return;
     }
+    const body = (await response.json().catch(() => null)) as {
+      warnings?: unknown;
+    } | null;
+    setWarnings(
+      Array.isArray(body?.warnings)
+        ? body.warnings.filter((w): w is string => typeof w === "string")
+        : [],
+    );
     router.refresh();
   }
 
@@ -99,7 +101,7 @@ export default function MatchCourtSelect({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="none">No court</SelectItem>
-          {available.map((court) => (
+          {courts.map((court) => (
             <SelectItem key={court.id} value={court.id}>
               {court.label}
             </SelectItem>
@@ -110,6 +112,15 @@ export default function MatchCourtSelect({
         <span className="font-mono text-xs text-muted-foreground">SAVING…</span>
       )}
       {error && <p className="w-full text-sm text-destructive">{error}</p>}
+      {warnings.map((warning) => (
+        <p
+          key={warning}
+          role="status"
+          className="w-full rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs"
+        >
+          {warning}
+        </p>
+      ))}
     </div>
   );
 }

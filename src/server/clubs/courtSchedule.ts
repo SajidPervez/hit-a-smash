@@ -1,0 +1,190 @@
+import { prisma } from "@/lib/prisma";
+import { TournamentStatus } from "@/generated/prisma/enums";
+
+/**
+ * Court schedule. A court is not "occupied by one match": several unfinished
+ * matches can be assigned to it and they queue in play order (tournament,
+ * then round, then creation order). The first unfinished match in a court's
+ * queue is on court now; the rest are next and later. Finishing a match moves
+ * the queue along by itself.
+ *
+ * Only matches of ACTIVE tournaments are scheduled: a cancelled or paused
+ * tournament's assignments neither block nor appear in anyone's queue.
+ */
+
+export type QueuePlayer = { membershipId: string; name: string };
+
+export type CourtQueueEntry = {
+  matchId: string;
+  tournamentId: string;
+  tournamentTitle: string;
+  round: number;
+  stage: string | null;
+  /** 0 = on court now, 1 = next, 2+ = later. */
+  position: number;
+  sideA: QueuePlayer[];
+  sideB: QueuePlayer[];
+};
+
+export type CourtQueue = {
+  courtId: string;
+  label: string;
+  entries: CourtQueueEntry[];
+};
+
+export type CourtWarning = {
+  kind: "double-booked" | "back-to-back";
+  message: string;
+  /** Matches the warning is about, so it can be shown next to them. */
+  matchIds: string[];
+};
+
+const nameOf = (players: QueuePlayer[]) => players.map((p) => p.name).join(" & ");
+export const describeSides = (entry: CourtQueueEntry) =>
+  `${nameOf(entry.sideA)} vs ${nameOf(entry.sideB)}`;
+
+/**
+ * Warnings about players who would be asked to be in two places or play with
+ * no rest, looking only at what is about to be played: the match on court now
+ * and the one next, on every court. Warn-only; nothing here blocks an
+ * assignment.
+ */
+export function findCourtWarnings(queues: CourtQueue[]): CourtWarning[] {
+  type Slot = { court: string; entry: CourtQueueEntry };
+  const playersOf = (entry: CourtQueueEntry) => [...entry.sideA, ...entry.sideB];
+
+  const now: Slot[] = [];
+  const next: Slot[] = [];
+  for (const queue of queues) {
+    const [first, second] = queue.entries;
+    if (first) now.push({ court: queue.label, entry: first });
+    if (second) next.push({ court: queue.label, entry: second });
+  }
+
+  const warnings: CourtWarning[] = [];
+
+  // On court now in two places at once.
+  const nowByPlayer = new Map<string, { name: string; slots: Slot[] }>();
+  for (const slot of now) {
+    for (const player of playersOf(slot.entry)) {
+      const found = nowByPlayer.get(player.membershipId) ?? {
+        name: player.name,
+        slots: [],
+      };
+      found.slots.push(slot);
+      nowByPlayer.set(player.membershipId, found);
+    }
+  }
+  for (const { name, slots } of nowByPlayer.values()) {
+    if (slots.length < 2) continue;
+    warnings.push({
+      kind: "double-booked",
+      message: `${name} is on court now in more than one match (${slots
+        .map((s) => s.court)
+        .join(" and ")}).`,
+      matchIds: slots.map((s) => s.entry.matchId),
+    });
+  }
+
+  // Playing now and straight after, with no rest in between.
+  for (const [membershipId, { name, slots }] of nowByPlayer) {
+    for (const upcoming of next) {
+      if (!playersOf(upcoming.entry).some((p) => p.membershipId === membershipId)) {
+        continue;
+      }
+      const playing = slots.find((s) => s.entry.matchId !== upcoming.entry.matchId);
+      if (!playing) continue;
+      warnings.push({
+        kind: "back-to-back",
+        message: `${name} plays on ${playing.court} now and is next on ${upcoming.court}, with no rest between.`,
+        matchIds: [playing.entry.matchId, upcoming.entry.matchId],
+      });
+    }
+  }
+
+  return warnings;
+}
+
+/** Every court's queue plus the warnings for what is about to be played. */
+export async function getCourtSchedule(clubId: string): Promise<{
+  queues: CourtQueue[];
+  warnings: CourtWarning[];
+}> {
+  const [courts, matches] = await Promise.all([
+    prisma.court.findMany({ where: { clubId }, orderBy: { createdAt: "asc" } }),
+    prisma.match.findMany({
+      where: {
+        tournament: { clubId, status: TournamentStatus.ACTIVE },
+        courtId: { not: null },
+        winnerId: null,
+        entrantBId: { not: null },
+      },
+      orderBy: [
+        { tournament: { createdAt: "asc" } },
+        { round: "asc" },
+        { id: "asc" },
+      ],
+      include: {
+        tournament: { select: { id: true, title: true } },
+        entrantA: { include: { members: { include: { membership: { include: { user: { select: { name: true } } } } } } } },
+        entrantB: { include: { members: { include: { membership: { include: { user: { select: { name: true } } } } } } } },
+        lineups: {
+          include: { membership: { include: { user: { select: { name: true } } } } },
+        },
+      },
+    }),
+  ]);
+
+  type MatchRow = (typeof matches)[number];
+  /** Who actually plays for a side: the recorded lineup, else the whole entrant. */
+  const sidePlayers = (match: MatchRow, side: "A" | "B"): QueuePlayer[] => {
+    const entrantId = side === "A" ? match.entrantAId : match.entrantBId;
+    const entrant = side === "A" ? match.entrantA : match.entrantB;
+    if (!entrantId || !entrant) return [];
+    const fielded = match.lineups.filter((row) => row.entrantId === entrantId);
+    return fielded.length > 0
+      ? fielded.map((row) => ({
+          membershipId: row.membershipId,
+          name: row.membership.user.name,
+        }))
+      : entrant.members.map((m) => ({
+          membershipId: m.membershipId,
+          name: m.membership.user.name,
+        }));
+  };
+
+  const queues: CourtQueue[] = courts.map((court) => ({
+    courtId: court.id,
+    label: court.label,
+    entries: matches
+      .filter((match) => match.courtId === court.id)
+      .map((match, position) => ({
+        matchId: match.id,
+        tournamentId: match.tournament.id,
+        tournamentTitle: match.tournament.title,
+        round: match.round,
+        stage: match.stage,
+        position,
+        sideA: sidePlayers(match, "A"),
+        sideB: sidePlayers(match, "B"),
+      })),
+  }));
+
+  return { queues, warnings: findCourtWarnings(queues) };
+}
+
+/** Where a match sits in its court's queue, for labelling match cards. */
+export function queuePositions(queues: CourtQueue[]): Map<string, number> {
+  const positions = new Map<string, number>();
+  for (const queue of queues) {
+    for (const entry of queue.entries) positions.set(entry.matchId, entry.position);
+  }
+  return positions;
+}
+
+/** "now", "next", or "#3 in line". */
+export function queuePositionLabel(position: number): string {
+  if (position === 0) return "now";
+  if (position === 1) return "next";
+  return `#${position + 1} in line`;
+}
