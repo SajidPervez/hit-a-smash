@@ -63,15 +63,22 @@ export async function listClubsForUser(userId: string) {
     // query plan happens to return.
     orderBy: { createdAt: "asc" },
   });
-  return memberships.map((m) => ({
-    ...m.club,
-    membershipId: m.id,
-    role: m.role,
-    status: m.status,
-    skillLevel: m.skillLevel,
-    selfSkillLevel: m.selfSkillLevel,
-    skillOverride: m.skillOverride,
-  }));
+  return memberships.map((m) => {
+    // The invite code lets anyone join the club, so only admins get it.
+    const { inviteCode, ...club } = m.club;
+    return {
+      ...club,
+      ...(m.role === MembershipRole.ADMIN && m.status === MembershipStatus.ACTIVE
+        ? { inviteCode }
+        : {}),
+      membershipId: m.id,
+      role: m.role,
+      status: m.status,
+      skillLevel: m.skillLevel,
+      selfSkillLevel: m.selfSkillLevel,
+      skillOverride: m.skillOverride,
+    };
+  });
 }
 
 /**

@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, UnauthorizedError } from "@/server/auth/requestAuth";
 import {
+  requireActiveClubMembership,
+  NotAMemberError,
+} from "@/server/membership/membershipService";
+import {
   addCourt,
   listCourts,
   ForbiddenError,
@@ -18,13 +22,17 @@ export async function GET(
   { params }: { params: Promise<{ clubId: string }> },
 ) {
   try {
-    await requireUser(request);
+    const user = await requireUser(request);
     const { clubId } = await params;
+    await requireActiveClubMembership({ userId: user.id, clubId });
     const courts = await listCourts(clubId);
     return NextResponse.json({ courts }, { status: 200 });
   } catch (err) {
     if (err instanceof UnauthorizedError) {
       return NextResponse.json({ error: err.message }, { status: 401 });
+    }
+    if (err instanceof NotAMemberError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
     }
     throw err;
   }

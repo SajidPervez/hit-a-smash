@@ -31,6 +31,7 @@ export type UserMinAggregateOutputType = {
   name: string | null
   avatarUrl: string | null
   createdAt: Date | null
+  emailVerifiedAt: Date | null
   activeClubId: string | null
   tourCompletedAt: Date | null
 }
@@ -42,6 +43,7 @@ export type UserMaxAggregateOutputType = {
   name: string | null
   avatarUrl: string | null
   createdAt: Date | null
+  emailVerifiedAt: Date | null
   activeClubId: string | null
   tourCompletedAt: Date | null
 }
@@ -53,6 +55,7 @@ export type UserCountAggregateOutputType = {
   name: number
   avatarUrl: number
   createdAt: number
+  emailVerifiedAt: number
   activeClubId: number
   tourCompletedAt: number
   _all: number
@@ -66,6 +69,7 @@ export type UserMinAggregateInputType = {
   name?: true
   avatarUrl?: true
   createdAt?: true
+  emailVerifiedAt?: true
   activeClubId?: true
   tourCompletedAt?: true
 }
@@ -77,6 +81,7 @@ export type UserMaxAggregateInputType = {
   name?: true
   avatarUrl?: true
   createdAt?: true
+  emailVerifiedAt?: true
   activeClubId?: true
   tourCompletedAt?: true
 }
@@ -88,6 +93,7 @@ export type UserCountAggregateInputType = {
   name?: true
   avatarUrl?: true
   createdAt?: true
+  emailVerifiedAt?: true
   activeClubId?: true
   tourCompletedAt?: true
   _all?: true
@@ -172,6 +178,7 @@ export type UserGroupByOutputType = {
   name: string
   avatarUrl: string | null
   createdAt: Date
+  emailVerifiedAt: Date | null
   activeClubId: string | null
   tourCompletedAt: Date | null
   _count: UserCountAggregateOutputType | null
@@ -204,6 +211,7 @@ export type UserWhereInput = {
   name?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   activeClubId?: Prisma.StringNullableFilter<"User"> | string | null
   tourCompletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   activeClub?: Prisma.XOR<Prisma.ClubNullableScalarRelationFilter, Prisma.ClubWhereInput> | null
@@ -219,6 +227,7 @@ export type UserOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   activeClubId?: Prisma.SortOrderInput | Prisma.SortOrder
   tourCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   activeClub?: Prisma.ClubOrderByWithRelationInput
@@ -237,6 +246,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   activeClubId?: Prisma.StringNullableFilter<"User"> | string | null
   tourCompletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   activeClub?: Prisma.XOR<Prisma.ClubNullableScalarRelationFilter, Prisma.ClubWhereInput> | null
@@ -252,6 +262,7 @@ export type UserOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   activeClubId?: Prisma.SortOrderInput | Prisma.SortOrder
   tourCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
@@ -269,6 +280,7 @@ export type UserScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
+  emailVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   activeClubId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   tourCompletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
 }
@@ -280,6 +292,7 @@ export type UserCreateInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   tourCompletedAt?: Date | string | null
   activeClub?: Prisma.ClubCreateNestedOneWithoutActiveForUsersInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
@@ -294,6 +307,7 @@ export type UserUncheckedCreateInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   activeClubId?: string | null
   tourCompletedAt?: Date | string | null
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
@@ -308,6 +322,7 @@ export type UserUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClub?: Prisma.ClubUpdateOneWithoutActiveForUsersNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
@@ -322,6 +337,7 @@ export type UserUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
@@ -336,6 +352,7 @@ export type UserCreateManyInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   activeClubId?: string | null
   tourCompletedAt?: Date | string | null
 }
@@ -347,6 +364,7 @@ export type UserUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -357,6 +375,7 @@ export type UserUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -368,6 +387,7 @@ export type UserCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   activeClubId?: Prisma.SortOrder
   tourCompletedAt?: Prisma.SortOrder
 }
@@ -379,6 +399,7 @@ export type UserMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   activeClubId?: Prisma.SortOrder
   tourCompletedAt?: Prisma.SortOrder
 }
@@ -390,6 +411,7 @@ export type UserMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  emailVerifiedAt?: Prisma.SortOrder
   activeClubId?: Prisma.SortOrder
   tourCompletedAt?: Prisma.SortOrder
 }
@@ -523,6 +545,7 @@ export type UserCreateWithoutSessionsInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   tourCompletedAt?: Date | string | null
   activeClub?: Prisma.ClubCreateNestedOneWithoutActiveForUsersInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
@@ -536,6 +559,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   activeClubId?: string | null
   tourCompletedAt?: Date | string | null
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
@@ -565,6 +589,7 @@ export type UserUpdateWithoutSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClub?: Prisma.ClubUpdateOneWithoutActiveForUsersNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
@@ -578,6 +603,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
@@ -591,6 +617,7 @@ export type UserCreateWithoutActiveClubInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   tourCompletedAt?: Date | string | null
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -604,6 +631,7 @@ export type UserUncheckedCreateWithoutActiveClubInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   tourCompletedAt?: Date | string | null
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -645,6 +673,7 @@ export type UserScalarWhereInput = {
   name?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   activeClubId?: Prisma.StringNullableFilter<"User"> | string | null
   tourCompletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
 }
@@ -656,6 +685,7 @@ export type UserCreateWithoutMembershipsInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   tourCompletedAt?: Date | string | null
   activeClub?: Prisma.ClubCreateNestedOneWithoutActiveForUsersInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
@@ -669,6 +699,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   activeClubId?: string | null
   tourCompletedAt?: Date | string | null
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
@@ -698,6 +729,7 @@ export type UserUpdateWithoutMembershipsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClub?: Prisma.ClubUpdateOneWithoutActiveForUsersNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -711,6 +743,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -724,6 +757,7 @@ export type UserCreateWithoutFeedbackInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   tourCompletedAt?: Date | string | null
   activeClub?: Prisma.ClubCreateNestedOneWithoutActiveForUsersInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
@@ -737,6 +771,7 @@ export type UserUncheckedCreateWithoutFeedbackInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   activeClubId?: string | null
   tourCompletedAt?: Date | string | null
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
@@ -766,6 +801,7 @@ export type UserUpdateWithoutFeedbackInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClub?: Prisma.ClubUpdateOneWithoutActiveForUsersNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
@@ -779,6 +815,7 @@ export type UserUncheckedUpdateWithoutFeedbackInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activeClubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
@@ -792,6 +829,7 @@ export type UserCreateManyActiveClubInput = {
   name: string
   avatarUrl?: string | null
   createdAt?: Date | string
+  emailVerifiedAt?: Date | string | null
   tourCompletedAt?: Date | string | null
 }
 
@@ -802,6 +840,7 @@ export type UserUpdateWithoutActiveClubInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
@@ -815,6 +854,7 @@ export type UserUncheckedUpdateWithoutActiveClubInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -828,6 +868,7 @@ export type UserUncheckedUpdateManyWithoutActiveClubInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tourCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -887,6 +928,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   name?: boolean
   avatarUrl?: boolean
   createdAt?: boolean
+  emailVerifiedAt?: boolean
   activeClubId?: boolean
   tourCompletedAt?: boolean
   activeClub?: boolean | Prisma.User$activeClubArgs<ExtArgs>
@@ -903,6 +945,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   name?: boolean
   avatarUrl?: boolean
   createdAt?: boolean
+  emailVerifiedAt?: boolean
   activeClubId?: boolean
   tourCompletedAt?: boolean
   activeClub?: boolean | Prisma.User$activeClubArgs<ExtArgs>
@@ -915,6 +958,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   name?: boolean
   avatarUrl?: boolean
   createdAt?: boolean
+  emailVerifiedAt?: boolean
   activeClubId?: boolean
   tourCompletedAt?: boolean
   activeClub?: boolean | Prisma.User$activeClubArgs<ExtArgs>
@@ -927,11 +971,12 @@ export type UserSelectScalar = {
   name?: boolean
   avatarUrl?: boolean
   createdAt?: boolean
+  emailVerifiedAt?: boolean
   activeClubId?: boolean
   tourCompletedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "name" | "avatarUrl" | "createdAt" | "activeClubId" | "tourCompletedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "name" | "avatarUrl" | "createdAt" | "emailVerifiedAt" | "activeClubId" | "tourCompletedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   activeClub?: boolean | Prisma.User$activeClubArgs<ExtArgs>
   memberships?: boolean | Prisma.User$membershipsArgs<ExtArgs>
@@ -961,6 +1006,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     name: string
     avatarUrl: string | null
     createdAt: Date
+    emailVerifiedAt: Date | null
     activeClubId: string | null
     tourCompletedAt: Date | null
   }, ExtArgs["result"]["user"]>
@@ -1396,6 +1442,7 @@ export interface UserFieldRefs {
   readonly name: Prisma.FieldRef<"User", 'String'>
   readonly avatarUrl: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly emailVerifiedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly activeClubId: Prisma.FieldRef<"User", 'String'>
   readonly tourCompletedAt: Prisma.FieldRef<"User", 'DateTime'>
 }

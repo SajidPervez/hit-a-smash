@@ -84,6 +84,13 @@ export default async function TournamentPage({
   ]);
   if (!tournament || tournament.clubId !== clubId || !club) notFound();
 
+  // Only members see a club's tournament (names, skill levels, draws).
+  const viewerMembership = club.memberships.find((m) => m.userId === user.id);
+  if (!viewerMembership || viewerMembership.status === "REMOVED") notFound();
+  if (viewerMembership.status === "PENDING") {
+    redirect(`/onboarding/${viewerMembership.id}`);
+  }
+
   const isAdmin = club.memberships.some(
     (m) =>
       m.userId === user.id &&

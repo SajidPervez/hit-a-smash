@@ -99,15 +99,19 @@ export async function confirmPasswordReset(input: {
 
   const passwordHash = await bcrypt.hash(input.password, 10);
   try {
+    // Completing a reset proves the person controls the address, so it also
+    // verifies it, and every existing session is ended: anyone who was already
+    // signed in with the old password (or an attacker's) is signed out.
     const [user] = await prisma.$transaction([
       prisma.user.update({
         where: { email: row.email },
-        data: { passwordHash },
+        data: { passwordHash, emailVerifiedAt: new Date() },
       }),
       prisma.passwordResetToken.update({
         where: { id: row.id },
         data: { usedAt: new Date() },
       }),
+      prisma.session.deleteMany({ where: { user: { email: row.email } } }),
     ]);
     return user
       ? {

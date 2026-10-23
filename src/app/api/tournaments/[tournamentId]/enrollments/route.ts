@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { prisma } from "@/lib/prisma";
 import { requireUser, UnauthorizedError } from "@/server/auth/requestAuth";
+import {
+  requireActiveClubMembership,
+  NotAMemberError,
+} from "@/server/membership/membershipService";
 import {
   enrollMember,
   listEnrollments,
@@ -20,14 +25,31 @@ export async function GET(
   { params }: { params: Promise<{ tournamentId: string }> },
 ) {
   try {
-    await requireUser(request);
+    const user = await requireUser(request);
     const { tournamentId } = await params;
+
+    // Enrollments carry names and skill levels: club members only.
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      select: { clubId: true },
+    });
+    if (!tournament) throw new TournamentNotFoundError(tournamentId);
+    await requireActiveClubMembership({
+      userId: user.id,
+      clubId: tournament.clubId,
+    });
 
     const enrollments = await listEnrollments(tournamentId);
     return NextResponse.json({ enrollments }, { status: 200 });
   } catch (err) {
     if (err instanceof UnauthorizedError) {
       return NextResponse.json({ error: err.message }, { status: 401 });
+    }
+    if (err instanceof NotAMemberError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    if (err instanceof TournamentNotFoundError) {
+      return NextResponse.json({ error: err.message }, { status: 404 });
     }
     throw err;
   }

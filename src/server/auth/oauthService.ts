@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { PublicUser } from "@/server/auth/authService";
+import { confirmEmailOwnership } from "@/server/auth/emailVerification";
 import {
   notifyInBackground,
   sendSignupNotification,
@@ -190,6 +191,9 @@ export async function findOrCreateOAuthUser(
     where: { email: profile.email },
   });
   if (existing) {
+    // Google verified this email, so the caller owns it. If the account was
+    // created by password signup without proving that, evict the creator.
+    await confirmEmailOwnership(existing);
     return {
       id: existing.id,
       email: existing.email,
@@ -204,6 +208,7 @@ export async function findOrCreateOAuthUser(
       name: profile.name,
       // No passwordHash: this account signs in via the provider.
       passwordHash: null,
+      emailVerifiedAt: new Date(),
     },
   });
 
