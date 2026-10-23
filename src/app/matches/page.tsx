@@ -18,6 +18,11 @@ import LiveBadge from "@/components/LiveBadge";
 import EntrantBadge from "@/components/EntrantBadge";
 import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
 import { roundLabel } from "@/lib/rounds";
+import {
+  getCourtSchedule,
+  queuePositionLabel,
+  queuePositions,
+} from "@/server/clubs/courtSchedule";
 import MatchGamesPanel from "../clubs/[clubId]/tournaments/[tournamentId]/MatchGamesPanel";
 import ScoreEntryForm from "../clubs/[clubId]/tournaments/[tournamentId]/ScoreEntryForm";
 import { cn } from "@/lib/utils";
@@ -233,6 +238,22 @@ export default async function MatchesPage({
       ? "You're not on a team in this tournament."
       : "You have no more matches to play right now.";
   const queryBase = `clubId=${club.id}&tournamentId=${tournament.id}`;
+  // Where each unfinished match is scheduled: its court and place in that
+  // court's queue ("now", "next", "#3 in line").
+  const courtSchedule = await getCourtSchedule(club.id);
+  const courtPositions = queuePositions(courtSchedule.queues);
+  const courtLabels = new Map(
+    courtSchedule.queues.map((queue) => [queue.courtId, queue.label]),
+  );
+  const courtBadgeText = (match: { id: string; courtId: string | null }) => {
+    if (!match.courtId) return null;
+    const label = courtLabels.get(match.courtId);
+    if (!label) return null;
+    const position = courtPositions.get(match.id);
+    return position === undefined
+      ? label
+      : `${label} · ${queuePositionLabel(position)}`;
+  };
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
@@ -483,6 +504,16 @@ export default async function MatchesPage({
                           ))
                         )}
                       </div>
+                      {!match.winnerId && courtBadgeText(match) && (
+                        <div className="mt-3">
+                          <Badge
+                            variant={courtPositions.get(match.id) === 0 ? "default" : "outline"}
+                            className="font-mono text-[0.6875rem] uppercase tracking-[0.08em]"
+                          >
+                            Court: {courtBadgeText(match)}
+                          </Badge>
+                        </div>
+                      )}
                       {isWaiting && (
                         <p className="mt-3 border-t border-border pt-3 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                           Waiting for result — a player in this match or a club admin records it

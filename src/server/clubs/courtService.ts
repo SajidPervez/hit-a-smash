@@ -40,15 +40,6 @@ export class MatchAlreadyDecidedError extends Error {
   }
 }
 
-export class CourtInUseError extends Error {
-  constructor(label: string) {
-    super(
-      `${label} is already assigned to another undecided match — pick a free court`,
-    );
-    this.name = "CourtInUseError";
-  }
-}
-
 export class InvalidCourtLabelError extends Error {
   constructor() {
     super("Court label must be at most 40 characters");
@@ -126,25 +117,10 @@ export async function listCourts(clubId: string) {
 }
 
 /**
- * Court ids currently held by undecided matches anywhere in the club — the
- * set the assignment UI must treat as unavailable.
- */
-export async function listHeldCourtIds(clubId: string) {
-  const held = await prisma.match.findMany({
-    where: { tournament: { clubId }, winnerId: null, courtId: { not: null } },
-    select: { courtId: true },
-  });
-  return new Set(
-    held.flatMap((m) => (m.courtId ? [m.courtId] : [])),
-  );
-}
-
-/**
  * Assigns (or clears) a court on a match. Only an admin of the match's club
  * can assign; the match must be undecided; the court must belong to the
- * match's club. A court can only sit on one undecided match at a time across
- * the whole club — the overlap check runs inside a serializable transaction,
- * so two admins racing to grab the same court can't both win.
+ * match's club. Several undecided matches may share a court: they queue on it
+ * in play order (see courtSchedule.ts), so the schedule can be planned ahead.
  */
 export async function assignMatchCourt(input: {
   matchId: string;
@@ -172,18 +148,6 @@ export async function assignMatchCourt(input: {
     const court = await tx.court.findUnique({ where: { id: input.courtId } });
     if (!court || court.clubId !== match.tournament.clubId) {
       throw new CourtNotFoundError();
-    }
-
-    const clash = await tx.match.findFirst({
-      where: {
-        tournament: { clubId: match.tournament.clubId },
-        courtId: court.id,
-        winnerId: null,
-        id: { not: match.id },
-      },
-    });
-    if (clash) {
-      throw new CourtInUseError(court.label);
     }
 
     return tx.match.update({

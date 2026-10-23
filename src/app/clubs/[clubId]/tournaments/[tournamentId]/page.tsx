@@ -7,10 +7,13 @@ import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
 import { listEnrollments } from "@/server/tournaments/enrollmentService";
 import { getGroupStandings } from "@/server/tournaments/groupMatchService";
+import { listCourts } from "@/server/clubs/courtService";
 import {
-  listCourts,
-  listHeldCourtIds,
-} from "@/server/clubs/courtService";
+  getCourtSchedule,
+  queuePositionLabel,
+  queuePositions,
+} from "@/server/clubs/courtSchedule";
+import CourtSchedulePanel from "./CourtSchedulePanel";
 import {
   formatTournamentStartDate,
 } from "@/server/tournaments/tournamentNotifications";
@@ -118,11 +121,22 @@ export default async function TournamentPage({
 
   const badgesByEntrant = assignEntrantBadges(tournament.entrants);
 
-  // Courts for assignment UI: all club courts plus which ones are currently
-  // held by undecided matches (any tournament in the club).
+  // Courts for the assignment UI and the club's court schedule: matches queue
+  // on each court in play order, so the first is on court now, the next is
+  // next, and so on (across every active tournament in the club).
   const courts = await listCourts(club.id);
-  const heldCourtIds = [...(await listHeldCourtIds(club.id))];
+  const courtSchedule = await getCourtSchedule(club.id);
+  const courtPositions = queuePositions(courtSchedule.queues);
   const courtLabelById = new Map(courts.map((c) => [c.id, c.label]));
+  const courtBadgeText = (m: { id: string; courtId: string | null }) => {
+    if (!m.courtId) return null;
+    const label = courtLabelById.get(m.courtId);
+    if (!label) return null;
+    const position = courtPositions.get(m.id);
+    return position === undefined
+      ? label
+      : `${label} · ${queuePositionLabel(position)}`;
+  };
   const courtOptions = courts.map((c) => ({ id: c.id, label: c.label }));
 
   const entrantName = (entrantId: string | null) => {
@@ -479,6 +493,16 @@ export default async function TournamentPage({
         </Card>
       )}
 
+      {tournament.status === "ACTIVE" && (
+        <CourtSchedulePanel
+          queues={courtSchedule.queues}
+          warnings={courtSchedule.warnings}
+          showWarnings={isAdmin}
+          currentTournamentId={tournament.id}
+          currentMembershipId={currentMembershipId}
+        />
+      )}
+
       {tournament.structure === "SINGLE_ELIMINATION" &&
         rounds.map((round) => {
         const roundMatches = tournament.matches.filter(
@@ -561,13 +585,13 @@ export default async function TournamentPage({
                           <Badge>WINNER: {sideName(m, m.winnerId).toUpperCase()}</Badge>
                         </div>
                       )}
-                      {m.courtId && courtLabelById.get(m.courtId) && (
+                      {courtBadgeText(m) && (
                         <div className="mt-2.5">
                           <Badge
                             variant="outline"
                             className="font-mono text-[0.6875rem] tracking-[0.08em]"
                           >
-                            COURT: {courtLabelById.get(m.courtId)}
+                            COURT: {courtBadgeText(m)}
                           </Badge>
                         </div>
                       )}
@@ -577,7 +601,6 @@ export default async function TournamentPage({
                             matchId={m.id}
                             courts={courtOptions}
                             assignedCourtId={m.courtId}
-                            inUseCourtIds={heldCourtIds}
                           />
                         </div>
                       )}
@@ -713,13 +736,13 @@ export default async function TournamentPage({
                   <Badge>WINNER: {sideName(m, m.winnerId).toUpperCase()}</Badge>
                 </div>
               )}
-              {m.courtId && courtLabelById.get(m.courtId) && (
+              {courtBadgeText(m) && (
                 <div className="mt-2.5">
                   <Badge
                     variant="outline"
                     className="font-mono text-[0.6875rem] tracking-[0.08em]"
                   >
-                    COURT: {courtLabelById.get(m.courtId)}
+                    COURT: {courtBadgeText(m)}
                   </Badge>
                 </div>
               )}
@@ -729,7 +752,6 @@ export default async function TournamentPage({
                     matchId={m.id}
                     courts={courtOptions}
                     assignedCourtId={m.courtId}
-                    inUseCourtIds={heldCourtIds}
                   />
                 </div>
               )}

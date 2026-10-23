@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getEffectiveActiveClub: vi.fn(),
   listTournamentsForClub: vi.fn(),
   getTournamentById: vi.fn(),
+  getCourtSchedule: vi.fn(),
 }));
 
 vi.mock("@/server/auth/serverSession", () => ({
@@ -25,6 +26,12 @@ vi.mock("@/server/tournaments/tournamentService", () => ({
   listTournamentsForClub: mocks.listTournamentsForClub,
   getTournamentById: mocks.getTournamentById,
 }));
+vi.mock("@/server/clubs/courtSchedule", async () => {
+  const actual = await vi.importActual<typeof import("@/server/clubs/courtSchedule")>(
+    "@/server/clubs/courtSchedule",
+  );
+  return { ...actual, getCourtSchedule: mocks.getCourtSchedule };
+});
 
 const summary = {
   id: "tournament-1",
@@ -85,6 +92,7 @@ beforeEach(() => {
   });
   mocks.listTournamentsForClub.mockResolvedValue([summary]);
   mocks.getTournamentById.mockResolvedValue(tournament);
+  mocks.getCourtSchedule.mockResolvedValue({ queues: [], warnings: [] });
 });
 
 describe("MatchesPage", () => {
@@ -124,6 +132,33 @@ describe("MatchesPage", () => {
     expect(
       screen.getAllByRole("button", { name: /record score/i }),
     ).toHaveLength(1);
+  });
+
+  it("shows which court a match is on and where it is in that court's queue", async () => {
+    mocks.getTournamentById.mockResolvedValue({
+      ...tournament,
+      matches: tournament.matches.map((match) => ({ ...match, courtId: "court-1" })),
+    });
+    mocks.getCourtSchedule.mockResolvedValue({
+      queues: [
+        {
+          courtId: "court-1",
+          label: "Court 1",
+          entries: [
+            { matchId: "match-other", position: 0 },
+            { matchId: "match-mine", position: 1 },
+          ],
+        },
+      ],
+      warnings: [],
+    });
+
+    render(await MatchesPage({
+      searchParams: Promise.resolve({ clubId: "club-1", tournamentId: "tournament-1" }),
+    }));
+
+    // Ana's own match is second on Court 1.
+    expect(screen.getByText(/Court 1 · next/i)).toBeInTheDocument();
   });
 
   describe("when the player has no match in the current round", () => {

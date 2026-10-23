@@ -7,11 +7,9 @@ import {
   removeCourt,
   listCourts,
   assignMatchCourt,
-  listHeldCourtIds,
   ForbiddenError,
   CourtLabelTakenError,
   CourtNotFoundError,
-  CourtInUseError,
   MatchAlreadyDecidedError,
 } from "./courtService";
 import { createAndFinalizeTournament } from "@/server/tournaments/testHelpers";
@@ -165,47 +163,24 @@ describe("assignMatchCourt", () => {
     expect(cleared.courtId).toBeNull();
   });
 
-  it("refuses to put one court on two undecided matches", async () => {
+  it("lets several undecided matches share a court so the schedule can be planned ahead", async () => {
     const { club, admin, tournament } = await createClubWithActiveTournament();
     const court = await addCourt({ clubId: club.id, requestedByUserId: admin.id });
     const [matchA, matchB] = tournament.matches;
 
-    await assignMatchCourt({
+    const first = await assignMatchCourt({
       matchId: matchA.id,
       requestedByUserId: admin.id,
       courtId: court.id,
     });
-    await expect(
-      assignMatchCourt({
-        matchId: matchB.id,
-        requestedByUserId: admin.id,
-        courtId: court.id,
-      }),
-    ).rejects.toThrow(CourtInUseError);
-  });
-
-  it("frees the court once a match is decided", async () => {
-    const { club, admin, tournament } = await createClubWithActiveTournament();
-    const court = await addCourt({ clubId: club.id, requestedByUserId: admin.id });
-    const [matchA, matchB] = tournament.matches;
-
-    await assignMatchCourt({
-      matchId: matchA.id,
-      requestedByUserId: admin.id,
-      courtId: court.id,
-    });
-    await prisma.match.update({
-      where: { id: matchA.id },
-      data: { winnerId: matchA.entrantAId },
-    });
-
-    // No longer undecided — the same court is free for the next match.
-    const assigned = await assignMatchCourt({
+    const second = await assignMatchCourt({
       matchId: matchB.id,
       requestedByUserId: admin.id,
       courtId: court.id,
     });
-    expect(assigned.courtId).toBe(court.id);
+
+    expect(first.courtId).toBe(court.id);
+    expect(second.courtId).toBe(court.id);
   });
 
   it("rejects assigning a court to a decided match", async () => {
@@ -262,26 +237,15 @@ describe("assignMatchCourt", () => {
   });
 });
 
-describe("listHeldCourtIds / listCourts", () => {
-  it("reports only courts held by undecided matches", async () => {
-    const { club, admin, tournament } = await createClubWithActiveTournament();
-    expect(await listHeldCourtIds(club.id)).toEqual(new Set());
+describe("listCourts", () => {
+  it("lists the club's courts in creation order", async () => {
+    const { club, admin } = await createClubWithActiveTournament();
+    await addCourt({ clubId: club.id, requestedByUserId: admin.id });
+    await addCourt({ clubId: club.id, requestedByUserId: admin.id });
 
-    const courtA = await addCourt({ clubId: club.id, requestedByUserId: admin.id });
-    const courtB = await addCourt({ clubId: club.id, requestedByUserId: admin.id });
-    expect(await listCourts(club.id)).toHaveLength(2);
-
-    await assignMatchCourt({
-      matchId: tournament.matches[0].id,
-      requestedByUserId: admin.id,
-      courtId: courtA.id,
-    });
-    await prisma.match.update({
-      where: { id: tournament.matches[1].id },
-      data: { courtId: courtB.id, winnerId: tournament.matches[1].entrantAId },
-    });
-
-    // courtA is on an undecided match; courtB is on a decided one.
-    expect(await listHeldCourtIds(club.id)).toEqual(new Set([courtA.id]));
+    expect((await listCourts(club.id)).map((c) => c.label)).toEqual([
+      "Court 1",
+      "Court 2",
+    ]);
   });
 });

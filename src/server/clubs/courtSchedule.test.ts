@@ -1,0 +1,202 @@
+import { describe, expect, it } from "vitest";
+import { TournamentFormat } from "@/generated/prisma/enums";
+import { prisma } from "@/lib/prisma";
+import { signUp } from "@/server/auth/authService";
+import { addCourt, assignMatchCourt } from "./courtService";
+import {
+  findCourtWarnings,
+  getCourtSchedule,
+  queuePositionLabel,
+  type CourtQueue,
+} from "./courtSchedule";
+import { createAndFinalizeTournament } from "@/server/tournaments/testHelpers";
+
+const player = (id: string) => ({ membershipId: id, name: id.toUpperCase() });
+const entry = (
+  matchId: string,
+  position: number,
+  a: string[],
+  b: string[],
+) => ({
+  matchId,
+  tournamentId: "t1",
+  tournamentTitle: "T",
+  round: 1,
+  stage: null,
+  position,
+  sideA: a.map(player),
+  sideB: b.map(player),
+});
+const queue = (label: string, entries: ReturnType<typeof entry>[]): CourtQueue => ({
+  courtId: label,
+  label,
+  entries,
+});
+
+describe("findCourtWarnings", () => {
+  it("is quiet when nobody is double-booked or playing straight after", () => {
+    const queues = [
+      queue("Court 1", [entry("m1", 0, ["a"], ["b"]), entry("m3", 1, ["e"], ["f"])]),
+      queue("Court 2", [entry("m2", 0, ["c"], ["d"]), entry("m4", 1, ["g"], ["h"])]),
+    ];
+    expect(findCourtWarnings(queues)).toEqual([]);
+  });
+
+  it("warns when a player is on court now on two courts", () => {
+    const queues = [
+      queue("Court 1", [entry("m1", 0, ["a"], ["b"])]),
+      queue("Court 2", [entry("m2", 0, ["a"], ["c"])]),
+    ];
+    const warnings = findCourtWarnings(queues);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0].kind).toBe("double-booked");
+    expect(warnings[0].message).toContain("A is on court now");
+    expect(warnings[0].message).toContain("Court 1 and Court 2");
+    expect(warnings[0].matchIds.sort()).toEqual(["m1", "m2"]);
+  });
+
+  it("warns when a player is on now and next up, with no rest", () => {
+    const queues = [
+      queue("Court 1", [entry("m1", 0, ["a"], ["b"])]),
+      queue("Court 2", [entry("m2", 0, ["c"], ["d"]), entry("m3", 1, ["a"], ["e"])]),
+    ];
+    const warnings = findCourtWarnings(queues);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0].kind).toBe("back-to-back");
+    expect(warnings[0].message).toContain("A plays on Court 1 now and is next on Court 2");
+  });
+
+  it("also catches back-to-back matches on the same court", () => {
+    const queues = [
+      queue("Court 1", [entry("m1", 0, ["a"], ["b"]), entry("m2", 1, ["a"], ["c"])]),
+    ];
+    expect(findCourtWarnings(queues).map((w) => w.kind)).toEqual(["back-to-back"]);
+  });
+
+  it("ignores matches further down the queue", () => {
+    const queues = [
+      queue("Court 1", [
+        entry("m1", 0, ["a"], ["b"]),
+        entry("m2", 1, ["c"], ["d"]),
+        entry("m3", 2, ["a"], ["e"]),
+      ]),
+    ];
+    expect(findCourtWarnings(queues)).toEqual([]);
+  });
+});
+
+describe("queuePositionLabel", () => {
+  it("names the first three places", () => {
+    expect(queuePositionLabel(0)).toBe("now");
+    expect(queuePositionLabel(1)).toBe("next");
+    expect(queuePositionLabel(2)).toBe("#3 in line");
+  });
+});
+
+/** A club with an admin and three members, and a finalized singles tournament. */
+async function setup() {
+  const club = await prisma.club.create({
+    data: { name: "Queue Club", inviteCode: `CODE${Math.random()}` },
+  });
+  const memberships: { id: string }[] = [];
+  let adminId = "";
+  for (let i = 0; i < 4; i++) {
+    const user = await signUp({
+      email: `q${i}-${Math.random()}@example.com`,
+      password: "password123",
+      name: `Player ${i}`,
+    });
+    if (i === 0) adminId = user.id;
+    memberships.push(
+      await prisma.membership.create({
+        data: {
+          userId: user.id,
+          clubId: club.id,
+          role: i === 0 ? "ADMIN" : "MEMBER",
+          status: "ACTIVE",
+          skillLevel: 3,
+          selfSkillLevel: 3,
+        },
+      }),
+    );
+  }
+  const tournament = await createAndFinalizeTournament({
+    clubId: club.id,
+    requestedByUserId: adminId,
+    format: TournamentFormat.SINGLES,
+    memberIds: memberships.map((m) => m.id),
+  });
+  return { club, adminId, tournament };
+}
+
+describe("getCourtSchedule", () => {
+  it("queues matches on a court in play order and moves along as matches finish", async () => {
+    const { club, adminId, tournament } = await setup();
+    const court = await addCourt({ clubId: club.id, requestedByUserId: adminId });
+    const [m1, m2] = tournament.matches; // both round 1
+    const final = tournament.matches.find((m) => m.round === 2);
+
+    // Assign out of order: the queue still follows play order (round, then id).
+    await assignMatchCourt({ matchId: m2.id, requestedByUserId: adminId, courtId: court.id });
+    await assignMatchCourt({ matchId: m1.id, requestedByUserId: adminId, courtId: court.id });
+
+    let schedule = await getCourtSchedule(club.id);
+    expect(schedule.queues).toHaveLength(1);
+    expect(schedule.queues[0].entries.map((e) => e.matchId)).toEqual([m1.id, m2.id]);
+    expect(schedule.queues[0].entries.map((e) => e.position)).toEqual([0, 1]);
+    expect(final).toBeUndefined(); // round 2 doesn't exist until round 1 is decided
+
+    // Deciding the first match advances the queue by itself.
+    await prisma.match.update({ where: { id: m1.id }, data: { winnerId: m1.entrantAId } });
+    schedule = await getCourtSchedule(club.id);
+    expect(schedule.queues[0].entries.map((e) => [e.matchId, e.position])).toEqual([[m2.id, 0]]);
+  });
+
+  it("names the players on each side", async () => {
+    const { club, adminId, tournament } = await setup();
+    const court = await addCourt({ clubId: club.id, requestedByUserId: adminId });
+    await assignMatchCourt({
+      matchId: tournament.matches[0].id,
+      requestedByUserId: adminId,
+      courtId: court.id,
+    });
+
+    const [only] = (await getCourtSchedule(club.id)).queues[0].entries;
+    expect(only.sideA).toHaveLength(1);
+    expect(only.sideB).toHaveLength(1);
+    expect(only.sideA[0].name).toMatch(/^Player \d$/);
+  });
+
+  it("ignores a cancelled tournament's assignments", async () => {
+    const { club, adminId, tournament } = await setup();
+    const court = await addCourt({ clubId: club.id, requestedByUserId: adminId });
+    await assignMatchCourt({
+      matchId: tournament.matches[0].id,
+      requestedByUserId: adminId,
+      courtId: court.id,
+    });
+    await prisma.tournament.update({
+      where: { id: tournament.id },
+      data: { status: "CANCELLED" },
+    });
+
+    const schedule = await getCourtSchedule(club.id);
+    expect(schedule.queues[0].entries).toEqual([]);
+    expect(schedule.warnings).toEqual([]);
+  });
+
+  it("warns when two courts both have the same player on now", async () => {
+    const { club, adminId, tournament } = await setup();
+    const courtA = await addCourt({ clubId: club.id, requestedByUserId: adminId });
+    const courtB = await addCourt({ clubId: club.id, requestedByUserId: adminId });
+    const [m1, m2] = tournament.matches;
+    // Two different round-1 matches have different players, so force a clash by
+    // pointing both matches at the same entrant.
+    await prisma.match.update({ where: { id: m2.id }, data: { entrantAId: m1.entrantAId } });
+    await assignMatchCourt({ matchId: m1.id, requestedByUserId: adminId, courtId: courtA.id });
+    await assignMatchCourt({ matchId: m2.id, requestedByUserId: adminId, courtId: courtB.id });
+
+    const { warnings } = await getCourtSchedule(club.id);
+    expect(warnings.map((w) => w.kind)).toContain("double-booked");
+  });
+});
