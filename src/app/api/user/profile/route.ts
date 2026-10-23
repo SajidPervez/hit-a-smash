@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, UnauthorizedError } from "@/server/auth/requestAuth";
+import { SESSION_COOKIE, getCookie } from "@/server/auth/cookies";
 import {
   updateProfile,
   DuplicateEmailError,
@@ -31,6 +32,7 @@ export async function PATCH(request: Request) {
       name: parsed.data.name,
       email: parsed.data.email,
       currentPassword: parsed.data.currentPassword,
+      currentSessionToken: getCookie(request, SESSION_COOKIE) ?? undefined,
     });
     return NextResponse.json({ user: updated }, { status: 200 });
   } catch (err) {

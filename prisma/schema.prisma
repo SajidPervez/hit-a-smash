@@ -17,6 +17,10 @@ model User {
   name         String
   avatarUrl    String?
   createdAt    DateTime @default(now())
+  // Set when the person has proven they control `email`: Google sign-in,
+  // clicking a magic link, or completing a password reset. Password signup
+  // does not set it. Existing accounts were backfilled to createdAt.
+  emailVerifiedAt DateTime?
 
   activeClubId String?
   activeClub   Club?    @relation(fields: [activeClubId], references: [id])

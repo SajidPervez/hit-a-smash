@@ -96,6 +96,7 @@ export const UserScalarFieldEnum = {
   name: 'name',
   avatarUrl: 'avatarUrl',
   createdAt: 'createdAt',
+  emailVerifiedAt: 'emailVerifiedAt',
   activeClubId: 'activeClubId',
   tourCompletedAt: 'tourCompletedAt'
 } as const

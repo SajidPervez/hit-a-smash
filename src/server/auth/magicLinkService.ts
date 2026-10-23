@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import type { PublicUser } from "@/server/auth/authService";
+import { confirmEmailOwnership } from "@/server/auth/emailVerification";
 import {
   isEmailDeliveryConfigured,
   notifyInBackground,
@@ -132,6 +133,10 @@ export async function findOrCreateMagicUser(
     where: { email: normalized },
   });
   if (existing) {
+    // The emailed link was clicked, so the caller owns this address. If the
+    // account was created by password signup without proving that, evict the
+    // creator (see confirmEmailOwnership).
+    await confirmEmailOwnership(existing);
     return {
       id: existing.id,
       email: existing.email,
@@ -146,6 +151,7 @@ export async function findOrCreateMagicUser(
       name: nameFromEmail(normalized),
       // No passwordHash: this account signs in via the emailed link.
       passwordHash: null,
+      emailVerifiedAt: new Date(),
     },
   });
 

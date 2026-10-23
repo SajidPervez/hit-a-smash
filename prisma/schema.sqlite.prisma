@@ -18,6 +18,7 @@ model User {
   name         String
   avatarUrl    String?
   createdAt    DateTime @default(now())
+  emailVerifiedAt DateTime?
 
   activeClubId String?
   activeClub   Club?    @relation(fields: [activeClubId], references: [id])
