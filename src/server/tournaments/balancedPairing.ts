@@ -289,7 +289,18 @@ export type FindPairingsInput = {
    * pool actually contains the looser alternatives it is asking for.
    */
   toleranceMultiplier?: number;
+  /**
+   * Extra random pairings to try (default 0). Local search plus one-swap
+   * neighbours only reaches pairings close to a few results, so on rosters
+   * where many pairings are about equally good (tight skill ranges) the pool
+   * is a handful of near-identical variants. Sampling random pairings and
+   * keeping those within tolerance gives Reshuffle genuinely different options.
+   */
+  sampleCount?: number;
 };
+
+/** Cap on sampled pairings added to the pool, to keep it (and trio placement) small. */
+const MAX_SAMPLED_POOL = 200;
 
 export class InvalidPairingInputError extends Error {
   constructor(message: string) {
@@ -386,6 +397,27 @@ export function findBestPairings(input: FindPairingsInput): {
           }
         }
       }
+    }
+  }
+
+  const samples = input.sampleCount ?? 0;
+  if (samples > 0 && free.length > 0) {
+    const anchor = [...pool.values()].reduce((a, b) => (b.cost < a.cost ? b : a));
+    // The same threshold pickReshuffleCandidate applies, so everything added
+    // here is a pairing the picker may legitimately choose.
+    const threshold =
+      anchor.cost +
+      toleranceFor(anchor.balance, config, input.toleranceMultiplier ?? 1);
+    let added = 0;
+    for (let s = 0; s < samples && added < MAX_SAMPLED_POOL; s++) {
+      const teams = [
+        ...lockedTeams.map((t) => [...t]),
+        ...shuffledStart(free, teamSize, rng),
+      ];
+      if (costParts(teams, ctx).total > threshold) continue;
+      const before = pool.size;
+      record(teams);
+      if (pool.size > before) added++;
     }
   }
 
@@ -507,6 +539,8 @@ export type TrioPairingInput = {
   config?: Partial<PairingConfig>;
   /** See FindPairingsInput.toleranceMultiplier. */
   toleranceMultiplier?: number;
+  /** See FindPairingsInput.sampleCount; applied to each leave-out candidate. */
+  sampleCount?: number;
 };
 
 /**
@@ -572,6 +606,7 @@ export function findBestTrioPairings(input: TrioPairingInput): {
       restarts,
       config: input.config,
       toleranceMultiplier: input.toleranceMultiplier,
+      sampleCount: input.sampleCount,
     });
     for (const pairing of found.pool) placements(pairing.teams, candidate.id);
     return found;
