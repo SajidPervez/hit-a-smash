@@ -522,7 +522,10 @@ export default function FinalizePanel({
             </div>
 
             {notice && (
-              <p role="status" className="text-sm text-muted-foreground">
+              <p
+                role="status"
+                className="rounded-lg border border-border bg-elevated p-3 text-sm"
+              >
                 {notice}
               </p>
             )}
