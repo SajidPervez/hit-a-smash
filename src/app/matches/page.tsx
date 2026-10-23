@@ -200,12 +200,38 @@ export default async function MatchesPage({
     tournament.matches[tournament.matches.length - 1];
   const currentRound = currentMatch?.round ?? null;
   const currentStage = currentMatch?.stage ?? null;
+  // A reserve substituted into a team isn't one of its entrant members, but the
+  // match is still theirs to play, so My Matches lists it. (Recording results
+  // stays with the entrant's own members and admins: see canUseMatch.)
+  const isMyMatch = (match: (typeof tournament.matches)[number]) =>
+    matchHasUser(match) ||
+    match.lineups.some((lineup) => lineup.membershipId === club.membershipId);
   const currentRoundMatches = tournament.matches.filter(
     (match) =>
       match.round === currentRound &&
       match.stage === currentStage &&
-      (selectedView === "all" || matchHasUser(match)),
+      (selectedView === "all" || isMyMatch(match)),
   );
+  // In My Matches, a player whose team has no match this round (a rest slot,
+  // which a rotating trio or any odd number of teams gets) would otherwise see
+  // an empty page. Show their next match instead, with a note saying why.
+  const myNextMatch =
+    selectedView === "mine" && currentRoundMatches.length === 0
+      ? playableMatches.find((match) => !match.winnerId && isMyMatch(match))
+      : undefined;
+  const visibleMatches = myNextMatch ? [myNextMatch] : currentRoundMatches;
+  const headingRound = myNextMatch?.round ?? currentRound;
+  const headingStage = myNextMatch?.stage ?? currentStage;
+  const viewerIsOnATeam = tournament.entrants.some((entrant) =>
+    entrant.members.some((member) => member.userId === user.id),
+  );
+  const viewerIsReserve =
+    !!club.membershipId && tournament.reserveMembershipId === club.membershipId;
+  const noMatchReason = viewerIsReserve
+    ? "You're the reserve, so you're not on a team. An admin can bring you in for a match."
+    : !viewerIsOnATeam
+      ? "You're not on a team in this tournament."
+      : "You have no more matches to play right now.";
   const queryBase = `clubId=${club.id}&tournamentId=${tournament.id}`;
 
   return (
@@ -271,18 +297,36 @@ export default async function MatchesPage({
         <Card>
           <CardHeader>
             <span className="eyebrow">
-              {currentStage === "GROUP"
-                ? `Group · Round ${currentRound ?? "—"}`
+              {headingStage === "GROUP"
+                ? `Group · Round ${headingRound ?? "—"}`
                 : `Knockout · ${roundLabel(
                     tournament.matches.filter(
                       (m) =>
-                        m.round === currentRound && m.stage === currentStage,
+                        m.round === headingRound && m.stage === headingStage,
                     ).length,
                   )}`}
+              {myNextMatch ? " · your next match" : ""}
             </span>
           </CardHeader>
           <CardContent>
-            {currentRoundMatches.length === 0 ? (
+            {myNextMatch && (
+              <p
+                role="status"
+                className="mb-3 rounded-lg border border-border bg-elevated p-3 text-sm"
+              >
+                <span className="font-medium">
+                  Your team doesn&apos;t play in{" "}
+                  {currentStage === "GROUP"
+                    ? `Group Round ${currentRound ?? "—"}`
+                    : "this round"}
+                  .
+                </span>{" "}
+                {viewerIsOnATeam
+                  ? "It rests this round, which happens when there is an odd number of teams. Your next match is below."
+                  : "Your next match is below."}
+              </p>
+            )}
+            {visibleMatches.length === 0 ? (
               <div className="py-12 text-center text-sm text-muted-foreground">
                 <p className="font-heading text-lg font-semibold text-foreground">
                   {selectedView === "mine"
@@ -292,12 +336,14 @@ export default async function MatchesPage({
                 <p className="mt-1">
                   {tournament.status === "ENROLLING"
                     ? "Matches appear after the tournament is finalized"
-                    : "The next round will appear when this one is complete"}
+                    : selectedView === "mine"
+                      ? noMatchReason
+                      : "The next round will appear when this one is complete"}
                 </p>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                {currentRoundMatches.map((match) => {
+                {visibleMatches.map((match) => {
                   const canRecord = canUseMatch(match) && !match.winnerId;
                   const canCorrect = canUseMatch(match) && !!match.winnerId;
                   const isWaiting =

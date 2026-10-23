@@ -35,6 +35,7 @@ const summary = {
 
 const tournament = {
   ...summary,
+  reserveMembershipId: null as string | null,
   entrants: [
     { id: "entrant-1", members: [{ userId: "user-1", name: "Ana" }] },
     { id: "entrant-2", members: [{ userId: "user-2", name: "Ben" }] },
@@ -52,6 +53,7 @@ const tournament = {
       scoreA: null,
       scoreB: null,
       games: [],
+      lineups: [],
     },
     {
       id: "match-other",
@@ -63,6 +65,7 @@ const tournament = {
       scoreA: null,
       scoreB: null,
       games: [],
+      lineups: [],
     },
   ],
 };
@@ -73,11 +76,12 @@ beforeEach(() => {
     activeClubId: "club-1",
   });
   mocks.listClubsForUser.mockResolvedValue([
-    { id: "club-1", name: "Smashville" },
+    { id: "club-1", name: "Smashville", membershipId: "membership-1" },
   ]);
   mocks.getEffectiveActiveClub.mockResolvedValue({
     id: "club-1",
     name: "Smashville",
+    membershipId: "membership-1",
   });
   mocks.listTournamentsForClub.mockResolvedValue([summary]);
   mocks.getTournamentById.mockResolvedValue(tournament);
@@ -120,5 +124,100 @@ describe("MatchesPage", () => {
     expect(
       screen.getAllByRole("button", { name: /record score/i }),
     ).toHaveLength(1);
+  });
+
+  describe("when the player has no match in the current round", () => {
+    // Five teams: one rests each round. Ana's team (entrant-1) rests in round 1
+    // and plays Eve in round 2.
+    const restTournament = () => ({
+      ...tournament,
+      entrants: [
+        ...tournament.entrants,
+        { id: "entrant-5", members: [{ userId: "user-5", name: "Eve" }] },
+      ],
+      matches: [
+        { ...tournament.matches[1], id: "r1-other", round: 1, entrantAId: "entrant-3", entrantBId: "entrant-4" },
+        { ...tournament.matches[1], id: "r1-eve", round: 1, entrantAId: "entrant-2", entrantBId: "entrant-5" },
+        { ...tournament.matches[0], id: "r2-mine", round: 2, entrantAId: "entrant-1", entrantBId: "entrant-5" },
+      ],
+    });
+
+    const open = async (view?: string) =>
+      render(await MatchesPage({
+        searchParams: Promise.resolve({
+          clubId: "club-1",
+          tournamentId: "tournament-1",
+          ...(view ? { view } : {}),
+        }),
+      }));
+
+    it("explains the rest round and shows their next match", async () => {
+      mocks.getTournamentById.mockResolvedValue(restTournament());
+
+      await open();
+
+      expect(screen.getByText(/Your team doesn't play in this round/i)).toBeInTheDocument();
+      expect(screen.getByText(/It rests this round/i)).toBeInTheDocument();
+      expect(screen.getByText(/your next match/i, { selector: "span" })).toBeInTheDocument();
+      expect(screen.getByText("Ana")).toBeInTheDocument();
+      expect(screen.getByText(/vs Eve/i)).toBeInTheDocument();
+      // Not someone else's match.
+      expect(screen.queryByText("Cara")).not.toBeInTheDocument();
+    });
+
+    it("doesn't add the note in All Matches", async () => {
+      mocks.getTournamentById.mockResolvedValue(restTournament());
+
+      await open("all");
+
+      expect(screen.queryByText(/Your team doesn't play/i)).not.toBeInTheDocument();
+      expect(screen.getByText("Cara")).toBeInTheDocument();
+    });
+
+    it("tells the reserve they are not on a team", async () => {
+      mocks.getTournamentById.mockResolvedValue({
+        ...tournament,
+        reserveMembershipId: "membership-1",
+        entrants: tournament.entrants.slice(1),
+        matches: [tournament.matches[1]],
+      });
+
+      await open();
+
+      expect(screen.getByText(/You're the reserve, so you're not on a team/i)).toBeInTheDocument();
+    });
+
+    it("tells someone not in the draw that they are not on a team", async () => {
+      mocks.getTournamentById.mockResolvedValue({
+        ...tournament,
+        entrants: tournament.entrants.slice(1),
+        matches: [tournament.matches[1]],
+      });
+
+      await open();
+
+      expect(screen.getByText("You're not on a team in this tournament.")).toBeInTheDocument();
+    });
+
+    it("lists a match the player was substituted into", async () => {
+      mocks.getTournamentById.mockResolvedValue({
+        ...tournament,
+        entrants: tournament.entrants.slice(1),
+        matches: [
+          {
+            ...tournament.matches[0],
+            entrantAId: "entrant-2",
+            entrantBId: "entrant-3",
+            lineups: [{ entrantId: "entrant-2", membershipId: "membership-1" }],
+          },
+        ],
+      });
+
+      await open();
+
+      expect(screen.getByText(/vs Cara/i)).toBeInTheDocument();
+      // Listed, but score entry stays with the entrant's own members and admins.
+      expect(screen.queryByRole("button", { name: /record score/i })).not.toBeInTheDocument();
+    });
   });
 });
