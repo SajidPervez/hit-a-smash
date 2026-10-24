@@ -15,6 +15,7 @@ import {
 } from "@/server/clubs/courtSchedule";
 import CourtSchedulePanel from "./CourtSchedulePanel";
 import EntrantNameEditor from "./EntrantNameEditor";
+import TournamentTitleEditor from "./TournamentTitleEditor";
 import {
   formatTournamentStartDate,
 } from "@/server/tournaments/tournamentNotifications";
@@ -314,6 +315,12 @@ export default async function TournamentPage({
                 <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight">
                   {tournament.title}
                 </h1>
+                {isAdmin && (
+                  <TournamentTitleEditor
+                    tournamentId={tournament.id}
+                    title={tournament.title}
+                  />
+                )}
               </div>
               <StatusBadge status={tournament.status} />
             </div>

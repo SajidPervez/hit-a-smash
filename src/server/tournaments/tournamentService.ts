@@ -377,6 +377,58 @@ export async function updateTournamentSettings(input: {
   });
 }
 
+export class InvalidTournamentTitleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidTournamentTitleError";
+  }
+}
+
+export const MAX_TOURNAMENT_TITLE_LENGTH = 100;
+
+/** Tidies a title; rejects empty, over-long and control/invisible characters. */
+export function normalizeTournamentTitle(raw: string): string {
+  const title = raw.replace(/\s+/g, " ").trim();
+  if (title === "") {
+    throw new InvalidTournamentTitleError("The tournament needs a name");
+  }
+  if ([...title].length > MAX_TOURNAMENT_TITLE_LENGTH) {
+    throw new InvalidTournamentTitleError(
+      `Tournament names can be at most ${MAX_TOURNAMENT_TITLE_LENGTH} characters`,
+    );
+  }
+  if (/[\p{Cc}\p{Cf}]/u.test(title)) {
+    throw new InvalidTournamentTitleError(
+      "Tournament names can't contain control or invisible characters",
+    );
+  }
+  return title;
+}
+
+/**
+ * Renames a tournament. Unlike the other settings (format, structure, cutoff)
+ * the name is cosmetic, so a club admin can change it at any stage, including
+ * while the tournament is live or after it has finished.
+ */
+export async function renameTournament(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  title: string;
+}) {
+  const title = normalizeTournamentTitle(input.title);
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+  });
+  if (!tournament) {
+    throw new TournamentNotFoundError(input.tournamentId);
+  }
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  return prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: { title },
+  });
+}
+
 export async function loadEnrolledMembers(tournamentId: string) {
   const tournament = await prisma.tournament.findUnique({
     where: { id: tournamentId },
