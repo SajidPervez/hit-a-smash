@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { signUp } from "@/server/auth/authService";
 import { addCourt, assignMatchCourt } from "./courtService";
 import {
+  describeSides,
   findCourtWarnings,
   getCourtSchedule,
   queuePositionLabel,
@@ -82,6 +83,16 @@ describe("findCourtWarnings", () => {
       ]),
     ];
     expect(findCourtWarnings(queues)).toEqual([]);
+  });
+});
+
+describe("describeSides", () => {
+  it("shows players only, or the team name with its players in brackets", () => {
+    const plain = entry("m1", 0, ["a", "b"], ["c"]);
+    expect(describeSides(plain)).toBe("A & B vs C");
+    expect(describeSides({ ...plain, teamA: "Net Ninjas", teamB: null })).toBe(
+      "Net Ninjas (A & B) vs C",
+    );
   });
 });
 

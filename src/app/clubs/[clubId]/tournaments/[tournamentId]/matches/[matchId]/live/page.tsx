@@ -55,18 +55,20 @@ export default async function LiveScoringPage({
   };
   const labelFor = (entrantId: string | null) => {
     if (!entrantId) return null;
-    const fielded = fieldedFor(entrantId);
-    if (fielded) return formatEntrantLabel(fielded);
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
-    return entrant ? formatEntrantLabel(entrant.members) : null;
+    const fielded = fieldedFor(entrantId);
+    if (fielded) return formatEntrantLabel(fielded, entrant?.name);
+    return entrant ? formatEntrantLabel(entrant.members, entrant.name) : null;
   };
   // Full "name (skill) & name (skill)…" labels get unreadably long for
   // teams, so the +1 scoring buttons use the entrant's badge identity.
   const buttonLabelFor = (entrantId: string | null) => {
     if (!entrantId) return null;
-    const fielded = fieldedFor(entrantId);
-    if (fielded) return formatEntrantLabel(fielded);
     const entrant = tournament.entrants.find((e) => e.id === entrantId);
+    const fielded = fieldedFor(entrantId);
+    // A team name is short enough for a button and says more than a colour.
+    if (entrant?.name) return entrant.name;
+    if (fielded) return formatEntrantLabel(fielded);
     if (!entrant) return null;
     const badge = badgesByEntrant.get(entrant.id);
     if (entrant.members.length > 2 && badge) {

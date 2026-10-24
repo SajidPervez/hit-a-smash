@@ -153,7 +153,7 @@ export default async function MatchesPage({
   const entrantName = (entrantId: string | null) => {
     if (!entrantId) return "Bye";
     const entrant = tournament.entrants.find((candidate) => candidate.id === entrantId);
-    return entrant ? formatEntrantLabel(entrant.members) : "Unknown";
+    return entrant ? formatEntrantLabel(entrant.members, entrant.name) : "Unknown";
   };
   const badgesByEntrant = assignEntrantBadges(tournament.entrants);
   const entrantBadge = (entrantId: string | null) =>
