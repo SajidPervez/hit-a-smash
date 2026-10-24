@@ -58,19 +58,29 @@ describe("AppNav", () => {
       within(mobile)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["HOME", "MATCHES", "ACTIVITY"]);
+    ).toEqual(["HOME", "MATCHES", "TOURNAMENTS", "CLUBS"]);
     expect(within(mobile).getByRole("link", { name: "HOME" })).toHaveAttribute(
       "href",
       "/",
+    );
+    expect(within(mobile).getByRole("link", { name: "TOURNAMENTS" })).toHaveAttribute(
+      "href",
+      "/clubs/club-1/tournaments",
+    );
+    expect(within(mobile).getByRole("link", { name: "CLUBS" })).toHaveAttribute(
+      "href",
+      "/clubs",
     );
 
     await user.click(
       within(mobile).getByRole("button", { name: "More navigation" }),
     );
     const menu = await screen.findByRole("menu");
+    expect(
+      within(menu).getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["ACTIVITY", "PROFILE"]);
     for (const [label, href] of [
-      ["TOURNAMENTS", "/clubs/club-1/tournaments"],
-      ["CLUBS", "/clubs"],
+      ["ACTIVITY", "/clubs/club-1/activity"],
       ["PROFILE", "/profile"],
     ] as const) {
       expect(within(menu).getByRole("menuitem", { name: label })).toHaveAttribute(
@@ -78,6 +88,38 @@ describe("AppNav", () => {
         href,
       );
     }
+  });
+
+  it("shows the new-activity dot on the mobile More button, and again beside Activity in it", async () => {
+    const user = userEvent.setup();
+    render(<AppNav activeClubId="club-1" hasFreshActivity />);
+    const mobile = screen.getByRole("navigation", { name: "Mobile" });
+
+    const more = within(mobile).getByRole("button", { name: "More navigation" });
+    expect(within(more).getByLabelText("New activity")).toBeInTheDocument();
+
+    await user.click(more);
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(within(menu).getByRole("menuitem", { name: /ACTIVITY/ })).getByLabelText(
+        "New activity",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no new-activity dot on mobile when nothing is new", () => {
+    render(<AppNav activeClubId="club-1" />);
+    const mobile = screen.getByRole("navigation", { name: "Mobile" });
+    expect(within(mobile).queryByLabelText("New activity")).not.toBeInTheDocument();
+  });
+
+  it("highlights More when the current page lives in it", () => {
+    pathname = "/clubs/club-1/activity";
+    render(<AppNav activeClubId="club-1" />);
+    const mobile = screen.getByRole("navigation", { name: "Mobile" });
+    expect(
+      within(mobile).getByRole("button", { name: "More navigation" }),
+    ).toHaveClass("text-primary");
   });
 
   it("marks Matches active for a nested match route in both navs", () => {

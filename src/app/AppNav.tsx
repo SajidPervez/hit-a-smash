@@ -138,19 +138,19 @@ export default function AppNav({
   } else if (pathname.startsWith("/clubs")) {
     current = "clubs";
   }
-  const moreActive =
-    current === "tournaments" || current === "clubs" || current === "profile";
+  const moreActive = current === "activity" || current === "profile";
 
-  // Mobile bottom bar: the four destinations people use constantly. The rest
-  // of the tab set lives behind MORE so every destination stays reachable
-  // without horizontal scrolling.
-  const mobileTabKeys = ["home", "matches", "activity"] as const;
+  // Mobile bottom bar: the destinations people reach for constantly (their
+  // matches and the tournaments, plus Clubs for members and ratings). Activity
+  // and Profile live behind MORE so every destination stays reachable without
+  // horizontal scrolling.
+  const mobileTabKeys = ["home", "matches", "tournaments", "clubs"] as const;
   const mobileTabs = mobileTabKeys
     .map((key) => tabs.find((tab) => tab.key === key))
     .filter((tab): tab is NavTab => Boolean(tab));
-  const moreItems = tabs.filter((tab) =>
-    ["tournaments", "clubs", "profile"].includes(tab.key),
-  );
+  const moreItems = ["activity", "profile"]
+    .map((key) => tabs.find((tab) => tab.key === key))
+    .filter((tab): tab is NavTab => Boolean(tab));
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -302,12 +302,6 @@ export default function AppNav({
             >
               <tab.icon className="size-5" />
               {tab.label}
-              {tab.key === "activity" && hasFreshActivity && (
-                <span
-                  aria-label="New activity"
-                  className="absolute right-4 top-1.5 size-1.5 rounded-full bg-primary"
-                />
-              )}
             </Link>
           ))}
 
@@ -324,6 +318,14 @@ export default function AppNav({
                 >
                   <MenuIcon className="size-5" />
                   MORE
+                  {/* Activity lives in this menu on mobile, so its "new"
+                      dot has to show on the button that opens it. */}
+                  {hasFreshActivity && (
+                    <span
+                      aria-label="New activity"
+                      className="absolute right-4 top-1.5 size-1.5 rounded-full bg-primary"
+                    />
+                  )}
                 </Button>
               }
             />
@@ -335,6 +337,12 @@ export default function AppNav({
                   className={cn(item.key === current && "text-primary")}
                 >
                   {item.label}
+                  {item.key === "activity" && hasFreshActivity && (
+                    <span
+                      aria-label="New activity"
+                      className="ml-1 inline-block size-1.5 rounded-full bg-primary align-middle"
+                    />
+                  )}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
