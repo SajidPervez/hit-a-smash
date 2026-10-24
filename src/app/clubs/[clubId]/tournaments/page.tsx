@@ -137,9 +137,13 @@ export default async function ClubTournamentsPage({
                     {isFinished(t) && (
                       <TrophyIcon className="size-4 text-gold" />
                     )}
-                    <span className="min-w-0 truncate" title={t.title}>
+                    <Link
+                      href={`/clubs/${clubId}/tournaments/${t.id}`}
+                      className="min-w-0 truncate hover:underline"
+                      title={t.title}
+                    >
                       {t.title}
-                    </span>
+                    </Link>
                   </div>
                   <div className="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
                     {t.format}
@@ -156,22 +160,39 @@ export default async function ClubTournamentsPage({
                   {t.status === "ENROLLING" && t.draftDraw && t.draftDrawPublishedAt && (
                     <Badge variant="outline">Draft draw published</Badge>
                   )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    nativeButton={false}
-                    render={
-                      <Link
-                        href={
-                          t.status === "ENROLLING"
-                            ? `/clubs/${clubId}/tournaments/${t.id}`
-                            : `/matches?clubId=${clubId}&tournamentId=${t.id}`
+                  {t.status === "ENROLLING" ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      nativeButton={false}
+                      render={<Link href={`/clubs/${clubId}/tournaments/${t.id}`} />}
+                    >
+                      Enroll / manage
+                    </Button>
+                  ) : (
+                    <>
+                      {/* The full page: entrants and team names, court schedule,
+                          standings, start date and admin controls. */}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        nativeButton={false}
+                        render={<Link href={`/clubs/${clubId}/tournaments/${t.id}`} />}
+                      >
+                        Details
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        nativeButton={false}
+                        render={
+                          <Link href={`/matches?clubId=${clubId}&tournamentId=${t.id}`} />
                         }
-                      />
-                    }
-                  >
-                    {t.status === "ENROLLING" ? "Enroll / manage" : "Matches"}
-                  </Button>
+                      >
+                        Matches
+                      </Button>
+                    </>
+                  )}
                 </div>
               </CardContent>
             </Card>
