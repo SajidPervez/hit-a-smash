@@ -62,6 +62,58 @@ describe("ClubTournamentsPage", () => {
     );
   });
 
+  it("gives live and finished tournaments both a Details link and a Matches link", async () => {
+    mocks.listTournamentsForClub.mockResolvedValue([
+      {
+        id: "live-1",
+        title: "October 2026 Tournament",
+        format: "DOUBLES",
+        teamSize: null,
+        status: "ACTIVE",
+        _count: { entrants: 9 },
+      },
+      {
+        id: "done-1",
+        title: "September 2026 Tournament",
+        format: "SINGLES",
+        teamSize: null,
+        status: "COMPLETED",
+        _count: { entrants: 8 },
+      },
+    ]);
+
+    render(
+      await ClubTournamentsPage({
+        params: Promise.resolve({ clubId: "club-1" }),
+      }),
+    );
+
+    const details = screen.getAllByRole("button", { name: "Details" });
+    const matches = screen.getAllByRole("button", { name: "Matches" });
+    expect(details.map((el) => el.getAttribute("href"))).toEqual([
+      "/clubs/club-1/tournaments/live-1",
+      "/clubs/club-1/tournaments/done-1",
+    ]);
+    expect(matches.map((el) => el.getAttribute("href"))).toEqual([
+      "/matches?clubId=club-1&tournamentId=live-1",
+      "/matches?clubId=club-1&tournamentId=done-1",
+    ]);
+    // Enrolling-only wording doesn't leak onto these.
+    expect(screen.queryByRole("button", { name: "Enroll / manage" })).not.toBeInTheDocument();
+  });
+
+  it("makes each tournament's title a link to its full page", async () => {
+    render(
+      await ClubTournamentsPage({
+        params: Promise.resolve({ clubId: "club-1" }),
+      }),
+    );
+
+    expect(
+      screen.getByRole("link", { name: "August 2026 Tournament" }),
+    ).toHaveAttribute("href", "/clubs/club-1/tournaments/tournament-1");
+  });
+
   it("shows the invite code and how many more members are needed for a small club", async () => {
     mocks.getClubDetail.mockResolvedValue({
       id: "club-1",
