@@ -181,6 +181,27 @@ export async function getCourtSchedule(clubId: string): Promise<{
   return { queues, warnings: findCourtWarnings(queues) };
 }
 
+/**
+ * Every queued match a member plays in, across all courts, soonest first.
+ * Unlike a court's card this is never cut short, so a match deep in a long
+ * queue is still findable.
+ */
+export function findMyMatches(
+  queues: CourtQueue[],
+  membershipId: string | null,
+): { court: string; entry: CourtQueueEntry }[] {
+  if (!membershipId) return [];
+  return queues
+    .flatMap((queue) =>
+      queue.entries
+        .filter((entry) =>
+          [...entry.sideA, ...entry.sideB].some((p) => p.membershipId === membershipId),
+        )
+        .map((entry) => ({ court: queue.label, entry })),
+    )
+    .sort((a, b) => a.entry.position - b.entry.position);
+}
+
 /** Where a match sits in its court's queue, for labelling match cards. */
 export function queuePositions(queues: CourtQueue[]): Map<string, number> {
   const positions = new Map<string, number>();

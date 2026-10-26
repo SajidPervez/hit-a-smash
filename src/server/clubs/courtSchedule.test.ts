@@ -6,6 +6,7 @@ import { addCourt, assignMatchCourt } from "./courtService";
 import {
   describeSides,
   findCourtWarnings,
+  findMyMatches,
   getCourtSchedule,
   queuePositionLabel,
   type CourtQueue,
@@ -83,6 +84,31 @@ describe("findCourtWarnings", () => {
       ]),
     ];
     expect(findCourtWarnings(queues)).toEqual([]);
+  });
+});
+
+describe("findMyMatches", () => {
+  const queues = [
+    queue("Court 1", [
+      entry("m1", 0, ["a"], ["b"]),
+      entry("m2", 1, ["c"], ["d"]),
+      entry("m3", 5, ["a"], ["e"]),
+    ]),
+    queue("Court 2", [entry("m4", 0, ["f"], ["g"]), entry("m5", 2, ["h"], ["a"])]),
+  ];
+
+  it("lists every match the member plays in, soonest first, however deep in the queue", () => {
+    const mine = findMyMatches(queues, "a");
+    expect(mine.map((m) => [m.court, m.entry.matchId])).toEqual([
+      ["Court 1", "m1"],
+      ["Court 2", "m5"],
+      ["Court 1", "m3"],
+    ]);
+  });
+
+  it("is empty for a member with no matches or no membership", () => {
+    expect(findMyMatches(queues, "zz")).toEqual([]);
+    expect(findMyMatches(queues, null)).toEqual([]);
   });
 });
 

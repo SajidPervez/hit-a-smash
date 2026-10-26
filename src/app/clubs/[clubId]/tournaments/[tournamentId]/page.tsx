@@ -13,6 +13,7 @@ import {
   queuePositionLabel,
   queuePositions,
 } from "@/server/clubs/courtSchedule";
+import AutoRefresh from "./AutoRefresh";
 import CourtSchedulePanel from "./CourtSchedulePanel";
 import EntrantNameEditor from "./EntrantNameEditor";
 import TournamentTitleEditor from "./TournamentTitleEditor";
@@ -523,13 +524,16 @@ export default async function TournamentPage({
       )}
 
       {tournament.status === "ACTIVE" && (
-        <CourtSchedulePanel
-          queues={courtSchedule.queues}
-          warnings={courtSchedule.warnings}
-          showWarnings={isAdmin}
-          currentTournamentId={tournament.id}
-          currentMembershipId={currentMembershipId}
-        />
+        <>
+          <AutoRefresh />
+          <CourtSchedulePanel
+            queues={courtSchedule.queues}
+            warnings={courtSchedule.warnings}
+            showWarnings={isAdmin}
+            currentTournamentId={tournament.id}
+            currentMembershipId={currentMembershipId}
+          />
+        </>
       )}
 
       {tournament.structure === "SINGLE_ELIMINATION" &&
