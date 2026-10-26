@@ -2,8 +2,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   describeSides,
+  findMyMatches,
   queuePositionLabel,
   type CourtQueue,
+  type CourtQueueEntry,
   type CourtWarning,
 } from "@/server/clubs/courtSchedule";
 import { cn } from "@/lib/utils";
@@ -37,6 +39,14 @@ export default function CourtSchedulePanel({
   const tournamentCount = new Set(
     scheduled.flatMap((queue) => queue.entries.map((e) => e.tournamentId)),
   ).size;
+  const myMatches = findMyMatches(queues, currentMembershipId);
+
+  const roundLabel = (entry: CourtQueueEntry) =>
+    `${entry.stage === "KNOCKOUT" ? "Knockout" : `Round ${entry.round}`}${
+      tournamentCount > 1 && entry.tournamentId !== currentTournamentId
+        ? ` · ${entry.tournamentTitle}`
+        : ""
+    }`;
 
   return (
     <Card id="court-schedule">
@@ -56,6 +66,37 @@ export default function CourtSchedulePanel({
               </li>
             ))}
           </ul>
+        )}
+        {myMatches.length > 0 && (
+          <section
+            aria-label="Your matches"
+            className="rounded-lg border border-primary/40 bg-primary/5 p-3.5"
+          >
+            <div className="font-mono text-[0.8125rem] font-bold tracking-[0.06em]">
+              YOUR MATCHES
+            </div>
+            <ol className="mt-2 flex flex-col gap-2">
+              {myMatches.map(({ court, entry }) => (
+                <li key={entry.matchId} className="flex flex-col gap-0.5 text-sm">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant={entry.position === 0 ? "default" : "outline"}
+                      className="font-mono text-[0.6875rem] uppercase tracking-[0.08em]"
+                    >
+                      {queuePositionLabel(entry.position)}
+                    </Badge>
+                    <span className="font-mono text-xs font-bold tracking-[0.06em]">
+                      {court.toUpperCase()}
+                    </span>
+                  </span>
+                  <span className="font-medium">{describeSides(entry)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {roundLabel(entry)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {scheduled.map((queue) => (
@@ -77,7 +118,9 @@ export default function CourtSchedulePanel({
                       className={cn(
                         "flex flex-col gap-0.5 rounded-md border border-transparent px-2 py-1.5 text-sm",
                         entry.position === 0 && "border-primary/40 bg-primary/5",
-                        mine && "ring-1 ring-primary/50",
+                        // A bar down the left edge, so "yours" never reads as "now",
+                        // which owns the full blue border.
+                        mine && "shadow-[inset_3px_0_0_0_var(--primary)]",
                       )}
                     >
                       <span className="flex flex-wrap items-center gap-2">
@@ -93,10 +136,7 @@ export default function CourtSchedulePanel({
                         )}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {entry.stage === "KNOCKOUT" ? "Knockout" : `Round ${entry.round}`}
-                        {tournamentCount > 1 && entry.tournamentId !== currentTournamentId
-                          ? ` · ${entry.tournamentTitle}`
-                          : ""}
+                        {roundLabel(entry)}
                       </span>
                     </li>
                   );
