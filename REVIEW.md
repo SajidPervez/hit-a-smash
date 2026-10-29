@@ -12,6 +12,7 @@ Instructions for any reviewer of a PR in this repo: `/code-review`, `/security-r
 
 ## Rules for findings
 
+- Review against the Security Policy in `AGENTS.md`. Code that breaks one of its numbered requirements is Important unless the PR documents the exception.
 - Cite a file and line for every finding. Don't infer a bug from a name.
 - Tag each finding **Important**, **Nit** or **Pre-existing**. Don't blame the author for code that was already there.
 - Cap nits at three. Skip formatting and style that ESLint already enforces.
