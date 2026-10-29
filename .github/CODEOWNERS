@@ -1,0 +1,11 @@
+# Paths that always need a human look. GitHub only enforces CODEOWNERS through branch
+# protection, which a private repo on the free plan doesn't have, so this is a map of risk
+# for reviewers (human or AI) until that changes. See REVIEW.md.
+/.github/            @SajidPervez
+/prisma/             @SajidPervez
+/src/server/         @SajidPervez
+/src/app/api/        @SajidPervez
+/src/lib/dbSafety.ts @SajidPervez
+/vitest.setup.ts     @SajidPervez
+/CLAUDE.md           @SajidPervez
+/.claude/            @SajidPervez

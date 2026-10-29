@@ -1,0 +1,48 @@
+name: CI
+
+# Runs on every PR into main. Tests use a disposable SQLite file (`file:./test.db`, created by
+# the `pretest` script), so CI needs no database secrets and never touches the Neon database.
+#
+# GitHub cannot make this check required on a private repo on the free plan, so merge only
+# when it is green: `gh pr checks --watch && gh pr merge`.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # postinstall runs `prisma generate` for both the Postgres and SQLite clients.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # typegen creates LayoutProps and the image module types that tsc needs.
+      - name: Type check
+        run: npx next typegen && npx tsc --noEmit
+
+      - name: Test
+        run: npm test
+
+      # Placeholder URL: `next build` only needs the variable to exist, nothing connects.
+      - name: Build
+        run: npm run build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
