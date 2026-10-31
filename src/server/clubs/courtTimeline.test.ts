@@ -109,4 +109,14 @@ describe("computeMatchTimings: the court runs on time, not on scores", () => {
     expect(timings.get("b")).toMatchObject({ status: "done", startMs: at(20), endMs: at(20) });
     expect(timings.get("c")?.startMs).toBe(at(20));
   });
+
+  it("doesn't time a match that would start after its session ends", () => {
+    const long = [
+      match("a", 0, { windowEndMs: at(30) }),
+      match("b", 1, { windowEndMs: at(30) }),
+      match("c", 2, { windowEndMs: at(30) }),
+    ];
+    const timings = computeMatchTimings(long, at(5));
+    expect([...timings.keys()]).toEqual(["a", "b"]); // c would start at 40, after the 30-minute session
+  });
 });

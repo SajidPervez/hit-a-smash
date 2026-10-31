@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { TournamentStatus } from "@/generated/prisma/enums";
-import { getMatchTimings } from "./courtTimeline";
+import { getMatchTimings, type MatchTiming } from "./courtTimeline";
 
 /**
  * Court schedule. A court is not "occupied by one match": several unfinished
@@ -128,6 +128,49 @@ export function findCourtWarnings(queues: CourtQueue[]): CourtWarning[] {
   return warnings;
 }
 
+/**
+ * Players booked into two matches whose allotted times overlap, on different
+ * courts. This catches what the on-court-now check can't: two queues that line
+ * up later, and a clash that is already in the past because both matches were
+ * set up before nobody noticed. Only matches that can be timed (see
+ * courtTimeline.ts) are compared.
+ */
+export function findTimeClashes(
+  queues: CourtQueue[],
+  timings: Map<string, MatchTiming>,
+): CourtWarning[] {
+  type Slot = { court: string; entry: CourtQueueEntry; timing: MatchTiming };
+  const slots: Slot[] = [];
+  for (const queue of queues) {
+    for (const entry of queue.entries) {
+      const timing = timings.get(entry.matchId);
+      if (timing) slots.push({ court: queue.label, entry, timing });
+    }
+  }
+
+  const warnings: CourtWarning[] = [];
+  for (let i = 0; i < slots.length; i++) {
+    for (let j = i + 1; j < slots.length; j++) {
+      const a = slots[i];
+      const b = slots[j];
+      if (a.court === b.court) continue; // one court plays its matches in turn
+      if (!(a.timing.startMs < b.timing.endMs && b.timing.startMs < a.timing.endMs)) continue;
+      const inB = new Set([...b.entry.sideA, ...b.entry.sideB].map((p) => p.membershipId));
+      for (const player of [...a.entry.sideA, ...a.entry.sideB]) {
+        if (!inB.has(player.membershipId)) continue;
+        warnings.push({
+          kind: "double-booked",
+          message: `${player.name} is booked in two matches at the same time (${a.court} and ${b.court}).`,
+          matchIds: [a.entry.matchId, b.entry.matchId],
+          playerName: player.name,
+          courts: [a.court, b.court],
+        });
+      }
+    }
+  }
+  return warnings;
+}
+
 /** The client to read with: the shared one, or a transaction's. */
 type ScheduleDb = Pick<Prisma.TransactionClient, "court" | "match">;
 
@@ -215,7 +258,17 @@ export async function getCourtSchedule(
     };
   });
 
-  return { queues, warnings: findCourtWarnings(queues) };
+  // Clashes by time come first. The on-court-now check still covers matches
+  // that can't be timed; where both find the same clash, report it once.
+  const clashes = findTimeClashes(queues, timings);
+  const seen = new Set(clashes.map((w) => `${w.playerName}|${[...w.matchIds].sort().join(",")}`));
+  const warnings = [
+    ...clashes,
+    ...findCourtWarnings(queues).filter(
+      (w) => !(w.kind === "double-booked" && seen.has(`${w.playerName}|${[...w.matchIds].sort().join(",")}`)),
+    ),
+  ];
+  return { queues, warnings };
 }
 
 /**

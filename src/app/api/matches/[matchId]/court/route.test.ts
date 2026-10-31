@@ -79,7 +79,7 @@ describe("PATCH /api/matches/:id/court", () => {
     const response = await assign(m2.id, courtB.id, people[0].token);
 
     expect(response.status).toBe(409);
-    expect((await response.json()).error).toMatch(/already on court now \(Court 1\)/);
+    expect((await response.json()).error).toMatch(/already booked on Court 1 at the same time/);
     const stored = await prisma.match.findUniqueOrThrow({ where: { id: m2.id } });
     expect(stored.courtId).toBeNull();
   });

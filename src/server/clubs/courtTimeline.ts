@@ -20,8 +20,10 @@ import { zonedWallTimeToEpochMs } from "@/lib/zonedTime";
  *    at the end of its allotted time otherwise (a late score entry doesn't push
  *    anything back).
  *
- * Only matches whose tournament has minutes per match and a session under way
- * right now are timed. Others are left alone and behave as before.
+ * Only matches whose tournament has minutes per match and a session are timed:
+ * the session under way now, or else the next one coming up (so a clash can be
+ * caught when courts are set up ahead of time). A match that would start after
+ * its session ends isn't timed. Others are left alone and behave as before.
  */
 
 export type TimingMatch = {
@@ -32,8 +34,10 @@ export type TimingMatch = {
   decided: boolean;
   recordedAtMs: number | null;
   assignedAtMs: number | null;
-  /** Start of the session this match's tournament has under way now; null = not timed. */
+  /** Start of the session this match's tournament has under way now, or next; null = not timed. */
   windowStartMs: number | null;
+  /** End of that session; a match that would start at or after it isn't timed. */
+  windowEndMs?: number | null;
   /** Its allotted time. */
   slotMs: number;
 };
@@ -63,6 +67,7 @@ export function computeMatchTimings(
     let cursor = Number.NEGATIVE_INFINITY;
     for (const match of queue) {
       if (match.windowStartMs === null || !(match.slotMs > 0)) continue;
+      const windowEndMs = match.windowEndMs ?? Number.POSITIVE_INFINITY;
 
       if (match.decided) {
         // Scored before this session began: nothing to do with this one.
@@ -75,6 +80,8 @@ export function computeMatchTimings(
       }
 
       const startMs = Math.max(cursor, match.windowStartMs, match.assignedAtMs ?? Number.NEGATIVE_INFINITY);
+      // Would start after its session is over: not part of this session's plan.
+      if (startMs >= windowEndMs) continue;
       const endMs = startMs + match.slotMs;
       timings.set(match.id, {
         startMs,
@@ -126,21 +133,27 @@ export async function getMatchTimings(
     },
   });
 
-  // Each tournament's session under way right now, if any.
-  const windowStart = new Map<string, number | null>();
-  const windowOf = (tournament: (typeof matches)[number]["tournament"]) => {
-    if (windowStart.has(tournament.id)) return windowStart.get(tournament.id)!;
+  // Each tournament's session under way right now or, failing that, its next.
+  type Window = { startMs: number; endMs: number } | null;
+  const windows = new Map<string, Window>();
+  const windowOf = (tournament: (typeof matches)[number]["tournament"]): Window => {
+    if (windows.has(tournament.id)) return windows.get(tournament.id)!;
     const zone = tournament.timeZone ?? "UTC";
-    let start: number | null = null;
+    let found: Window = null;
     if (tournament.matchMinutes) {
       for (const session of tournament.sessions) {
-        const from = zonedWallTimeToEpochMs(session.date, session.startTime, zone);
-        const to = zonedWallTimeToEpochMs(session.date, session.endTime, zone);
-        if (from <= nowMs && nowMs < to) start = from;
+        const startMs = zonedWallTimeToEpochMs(session.date, session.startTime, zone);
+        const endMs = zonedWallTimeToEpochMs(session.date, session.endTime, zone);
+        if (endMs <= nowMs) continue; // over
+        const underWay = startMs <= nowMs;
+        const foundUnderWay = found !== null && found.startMs <= nowMs;
+        if (!found || (underWay && !foundUnderWay) || (underWay === foundUnderWay && startMs < found.startMs)) {
+          found = { startMs, endMs };
+        }
       }
     }
-    windowStart.set(tournament.id, start);
-    return start;
+    windows.set(tournament.id, found);
+    return found;
   };
 
   return computeMatchTimings(
@@ -151,7 +164,8 @@ export async function getMatchTimings(
       decided: match.winnerId !== null,
       recordedAtMs: match.resultRecordedAt?.getTime() ?? null,
       assignedAtMs: match.courtAssignedAt?.getTime() ?? null,
-      windowStartMs: windowOf(match.tournament),
+      windowStartMs: windowOf(match.tournament)?.startMs ?? null,
+      windowEndMs: windowOf(match.tournament)?.endMs ?? null,
       slotMs: (match.tournament.matchMinutes ?? 0) * 60_000,
     })),
     nowMs,

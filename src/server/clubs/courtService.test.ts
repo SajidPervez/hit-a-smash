@@ -265,8 +265,8 @@ describe("assignMatchCourt: one player, one match at a time", () => {
       courtId: courtB.id,
     });
     await expect(attempt).rejects.toBeInstanceOf(PlayerDoubleBookedError);
-    await expect(attempt).rejects.toThrow(/is already on court now \(Court 1\)/);
-    await expect(attempt).rejects.toThrow(/can't go on Court 2 right now/);
+    await expect(attempt).rejects.toThrow(/is already booked on Court 1 at the same time/);
+    await expect(attempt).rejects.toThrow(/can't go on Court 2\./);
   });
 
   it("leaves the match unassigned when it refuses", async () => {

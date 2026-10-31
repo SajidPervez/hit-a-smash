@@ -5,6 +5,7 @@ import { signUp } from "@/server/auth/authService";
 import { addCourt, assignMatchCourt } from "./courtService";
 import {
   describeSides,
+  findTimeClashes,
   findCourtWarnings,
   findMyMatches,
   getCourtSchedule,
@@ -301,5 +302,65 @@ describe("getCourtSchedule", () => {
         [m2.id, 1, false],
       ]);
     });
+  });
+});
+
+describe("findTimeClashes", () => {
+  const MIN = 60_000;
+  const t = (startMin: number, endMin: number) => ({
+    startMs: startMin * MIN,
+    endMs: endMin * MIN,
+    status: "upcoming" as const,
+  });
+
+  it("flags a player booked into two matches whose times overlap on different courts", () => {
+    const queues = [
+      queue("Court 1", [entry("m1", 1, ["a"], ["b"])]),
+      queue("Court 2", [entry("m2", 1, ["c"], ["a"])]),
+    ];
+    const warnings = findTimeClashes(
+      queues,
+      new Map([
+        ["m1", t(10, 30)],
+        ["m2", t(20, 40)],
+      ]),
+    );
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({
+      kind: "double-booked",
+      playerName: "A",
+      courts: ["Court 1", "Court 2"],
+      matchIds: ["m1", "m2"],
+    });
+    expect(warnings[0].message).toBe("A is booked in two matches at the same time (Court 1 and Court 2).");
+  });
+
+  it("is quiet for matches that follow each other, or share no player", () => {
+    const queues = [
+      queue("Court 1", [entry("m1", 0, ["a"], ["b"])]),
+      queue("Court 2", [entry("m2", 0, ["a"], ["c"]), entry("m3", 1, ["d"], ["e"])]),
+    ];
+    // m1 and m2 share A but m2 starts as m1 ends; m3 overlaps m1 but shares nobody.
+    const timings = new Map([
+      ["m1", t(0, 20)],
+      ["m2", t(20, 40)],
+      ["m3", t(10, 30)],
+    ]);
+    expect(findTimeClashes(queues, timings)).toEqual([]);
+  });
+
+  it("never compares matches on the same court: it plays them in turn", () => {
+    const queues = [queue("Court 1", [entry("m1", 0, ["a"], ["b"]), entry("m2", 1, ["a"], ["c"])])];
+    expect(
+      findTimeClashes(queues, new Map([["m1", t(0, 20)], ["m2", t(10, 30)]])),
+    ).toEqual([]);
+  });
+
+  it("ignores matches that can't be timed", () => {
+    const queues = [
+      queue("Court 1", [entry("m1", 0, ["a"], ["b"])]),
+      queue("Court 2", [entry("m2", 0, ["a"], ["c"])]),
+    ];
+    expect(findTimeClashes(queues, new Map([["m1", t(0, 20)]]))).toEqual([]);
   });
 });
