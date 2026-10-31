@@ -126,13 +126,13 @@ export default function CourtSchedulePanel({
                   <span className="font-medium">{describeSides(entry)}</span>
                   <span className="text-xs text-muted-foreground">
                     {roundLabel(entry)}
+                    {entry.overdue && (
+                      <span className="font-medium text-amber-500"> · enter the score</span>
+                    )}
                   </span>
-                  {entry.overdue && (
-                    <span className="text-xs font-medium text-amber-500">
-                      Overdue · enter the score
-                    </span>
-                  )}
-                  {holds[entry.matchId] && (
+                  {/* An overdue match says what to do; the reason it can't be
+                      scored yet is on its match card, where it matters. */}
+                  {!entry.overdue && holds[entry.matchId] && (
                     <span className="text-xs text-amber-500">
                       Waiting: {holds[entry.matchId]}
                     </span>
@@ -192,13 +192,11 @@ export default function CourtSchedulePanel({
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {roundLabel(entry)}
+                        {entry.overdue && (mine || showWarnings) && (
+                          <span className="font-medium text-amber-500"> · enter the score</span>
+                        )}
                       </span>
-                      {entry.overdue && (mine || showWarnings) && (
-                        <span className="text-xs font-medium text-amber-500">
-                          Overdue · enter the score
-                        </span>
-                      )}
-                      {holds[entry.matchId] && (
+                      {!entry.overdue && holds[entry.matchId] && (
                         <span className="text-xs text-amber-500">
                           Waiting: {holds[entry.matchId]}
                         </span>

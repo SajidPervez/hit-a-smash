@@ -166,23 +166,35 @@ describe("CourtSchedulePanel overdue matches", () => {
 
   it("tells a player in the match, and an admin, to enter the score", () => {
     const { unmount } = render(panel({ queues: overdueQueues, currentMembershipId: "m1a" }));
-    expect(screen.getAllByText("Overdue · enter the score").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("· enter the score", { exact: false }).length).toBeGreaterThan(0);
     unmount();
 
     render(panel({ queues: overdueQueues, showWarnings: true }));
-    expect(screen.getByText("Overdue · enter the score")).toBeInTheDocument();
+    expect(screen.getByText("· enter the score", { exact: false })).toBeInTheDocument();
   });
 
   it("only marks it overdue for everyone else, with no instruction", () => {
     render(panel({ queues: overdueQueues, currentMembershipId: "someone-else" }));
     expect(screen.getByText("overdue")).toBeInTheDocument();
-    expect(screen.queryByText("Overdue · enter the score")).not.toBeInTheDocument();
+    expect(screen.queryByText("· enter the score", { exact: false })).not.toBeInTheDocument();
   });
 
   it("lists an overdue match first in your own matches", () => {
     render(panel({ queues: overdueQueues, currentMembershipId: "m1a" }));
     const mine = screen.getByRole("region", { name: "Your matches" });
     expect(within(mine).getByText("overdue")).toBeInTheDocument();
-    expect(within(mine).getByText("Overdue · enter the score")).toBeInTheDocument();
+    expect(within(mine).getByText("· enter the score", { exact: false })).toBeInTheDocument();
+  });
+
+  it("keeps an overdue card short: the hold reason belongs on the match, not here", () => {
+    render(
+      panel({
+        queues: overdueQueues,
+        currentMembershipId: "m1a",
+        holds: { m1: "Gray's other match (Court 2) hasn't been scored yet." },
+      }),
+    );
+    expect(screen.queryByText(/Waiting:/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("overdue").length).toBeGreaterThan(0);
   });
 });
