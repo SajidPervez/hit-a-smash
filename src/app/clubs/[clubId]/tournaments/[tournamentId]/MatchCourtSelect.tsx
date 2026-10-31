@@ -20,9 +20,10 @@ export type CourtOption = {
 /**
  * Admin control assigning a court to one undecided match. Any court can be
  * chosen, including one that already has matches: matches queue on a court in
- * play order, so the schedule can be planned ahead. If the assignment puts a
- * player in two places at once, or straight into another match, the server
- * says so and the warning is shown here; it never blocks the assignment.
+ * play order, so the schedule can be planned ahead. The server refuses an
+ * assignment that would put a player on court now in two matches, and says
+ * why (shown here). Putting a player straight into another match is allowed
+ * with a warning.
  */
 export default function MatchCourtSelect({
   matchId,

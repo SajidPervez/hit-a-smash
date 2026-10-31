@@ -8,6 +8,7 @@ import {
   CourtNotFoundError,
   MatchNotFoundError,
   MatchAlreadyDecidedError,
+  PlayerDoubleBookedError,
 } from "@/server/clubs/courtService";
 import { getCourtSchedule } from "@/server/clubs/courtSchedule";
 
@@ -37,8 +38,8 @@ export async function PATCH(
       courtId: parsed.data.courtId,
     });
 
-    // Warn-only: tell the admin right away if this assignment puts a player in
-    // two places at once or straight into another match. Never blocks.
+    // A player on court now in two matches was refused above. What is left to
+    // warn about is a player going straight into another match.
     const tournament = await prisma.tournament.findUnique({
       where: { id: match.tournamentId },
       select: { clubId: true },
@@ -65,7 +66,10 @@ export async function PATCH(
     if (err instanceof MatchNotFoundError || err instanceof CourtNotFoundError) {
       return NextResponse.json({ error: err.message }, { status: 404 });
     }
-    if (err instanceof MatchAlreadyDecidedError) {
+    if (
+      err instanceof MatchAlreadyDecidedError ||
+      err instanceof PlayerDoubleBookedError
+    ) {
       return NextResponse.json({ error: err.message }, { status: 409 });
     }
     throw err;

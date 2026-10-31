@@ -163,12 +163,28 @@ model Tournament {
   draftDraw            String?
   draftDrawPublishedAt DateTime?
   draftDrawNotifiedAt  DateTime?
+  matchMinutes   Int?
+  timeZone       String?
+  repeatWeekdays String?
   createdAt      DateTime @default(now())
 
   entrants      Entrant[]
   matches       Match[]
   enrollments   Enrollment[]
   reshuffleLogs PairingReshuffleLog[]
+  sessions      TournamentSession[]
+}
+
+model TournamentSession {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  date         String
+  startTime    String
+  endTime      String
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId, date, startTime])
 }
 
 model PairingReshuffleLog {
@@ -238,6 +254,7 @@ model Match {
   // frees its court.
   courtId      String?
   court        Court?   @relation(fields: [courtId], references: [id])
+  courtAssignedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
   resultRecordedAt DateTime?

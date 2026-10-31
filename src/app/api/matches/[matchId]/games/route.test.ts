@@ -3,6 +3,7 @@ import { POST } from "./route";
 import { jsonRequest, signUpAndLogin } from "@/test/requestHelpers";
 import { prisma } from "@/lib/prisma";
 import { createAndFinalizeTournament } from "@/server/tournaments/testHelpers";
+import { addCourt, assignMatchCourt } from "@/server/clubs/courtService";
 
 function gameResultRequest(
   matchId: string,
@@ -232,5 +233,66 @@ describe("POST /api/matches/:matchId/games", () => {
 
     expect(responses.map((response) => response.status)).toEqual([201, 201]);
     expect(nextRoundCount).toBe(1);
+  });
+});
+
+describe("POST /api/matches/:matchId/games: a player busy in another match", () => {
+  /** `first` is on court now; `second` shares a player with it and is held. */
+  async function heldPair() {
+    const { tournament, memberships } = await buildGroupKnockoutTournament();
+    const first = tournament.matches[0];
+    const second = tournament.matches.find(
+      (m) => m.id !== first.id && [m.entrantAId, m.entrantBId].includes(first.entrantAId),
+    )!;
+    const court = await addCourt({ clubId: tournament.clubId, requestedByUserId: memberships[0].userId });
+    await assignMatchCourt({
+      matchId: first.id,
+      requestedByUserId: memberships[0].userId,
+      courtId: court.id,
+    });
+    return { second, memberships };
+  }
+
+  const post = (matchId: string, token: string, extra: object = {}) => {
+    const { request, context } = gameResultRequest(matchId, {
+      body: { scoreA: 21, scoreB: 10, ...extra },
+      token,
+    });
+    return POST(request, context);
+  };
+
+  it("refuses with the reason (409) and records nothing", async () => {
+    const { second, memberships } = await heldPair();
+
+    const response = await post(second.id, memberships[0].token);
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatch(/other match \(Court 1\) hasn't been scored yet/);
+    expect(await prisma.game.count({ where: { matchId: second.id } })).toBe(0);
+  });
+
+  it("lets a club admin score it anyway with overrideHold", async () => {
+    const { second, memberships } = await heldPair();
+
+    const response = await post(second.id, memberships[0].token, { overrideHold: true });
+
+    expect(response.status).toBe(201);
+    expect(await prisma.game.count({ where: { matchId: second.id } })).toBe(1);
+  });
+
+  it("turns away a player who asks to override (403)", async () => {
+    const { second, memberships } = await heldPair();
+    const secondMembers = await prisma.entrantMember.findMany({
+      where: { entrantId: { in: [second.entrantAId, second.entrantBId!] } },
+      include: { membership: true },
+    });
+    const player = memberships.find((m) =>
+      secondMembers.some((x) => x.membershipId === m.id && m.role === "MEMBER"),
+    )!;
+
+    const response = await post(second.id, player.token, { overrideHold: true });
+
+    expect(response.status).toBe(403);
+    expect(await prisma.game.count({ where: { matchId: second.id } })).toBe(0);
   });
 });

@@ -56,7 +56,22 @@ An admin can delete a club. If the club has never had a tournament created in it
 The code a club's admins share so new members can join. Regenerable by any admin — regenerating immediately invalidates the old code for new joins, but has no effect on people who already joined with it.
 
 **Court**:
-A physical court a club admin adds to the club (e.g. "Court 1"). While a tournament is active, an admin can assign courts to its undecided matches; a court can host at most one undecided match at a time across the whole club — assigning it elsewhere is rejected until the first match is decided (which frees the court). Removing a court clears any match assignments pointing at it.
+A physical court a club admin adds to the club (e.g. "Court 1"). While a tournament is active, an admin can assign courts to its undecided matches. Several undecided matches can be assigned to one court: they queue on it in play order (tournament, round, then creation order), the first being on court now, the next being next, and so on; deciding a match moves the queue along. An assignment that would put a player on court now in two matches (first in two courts' queues) is refused with the reason; the same player's next match can still queue behind their current one, and being straight into another match only warns. Removing a court clears any match assignments pointing at it.
+
+**Overdue match**:
+A match whose allotted time (the tournament's minutes per match) has run out with no score entered. Nobody marks a match as started or finished: a player enters the score afterwards, so the court doesn't wait for it. Each match is given the court one after another from the start of the session (and not before it was put on that court); once its time is up it is assumed finished or running over, the next match on that court is on court now, and the match is marked OVERDUE with "enter the score" for its players and admins. A score entered before the time is up pulls the next match forward; a late one pushes nothing back. Overdue matches are left out of the time plan. Only matches whose tournament has minutes per match and a session under way are timed; others queue as before.
+
+**Held match**:
+An undecided match that can't have a score started because one of its players has another match with the right of way that hasn't been scored yet: one that already has a game recorded, one that is overdue, or one that is on court now (the first on a court whose time hasn't run out). If two matches on court now share a player, the later one in play order is the held one. A held match shows as HELD, not NOW, in the court schedule, with who it is waiting on, and its score entry is replaced by that reason ("Gray's other match (Court 1) hasn't been scored yet. Score that match first.") until the other match is scored. A match that has already started is never held, so it can always be finished. Forfeiting is not scoring and is never held. A club admin can score a held match anyway ("Enter score anyway", `overrideHold`) for catching up on paper scores; live point-by-point scoring has no override.
+
+**Session**:
+A block of court time an admin makes available to one tournament: a date, a start time and an end time (wall-clock, in the tournament's timezone). A tournament has any number of sessions, on different dates and with different hours. Stored as `TournamentSession`; named that because `Session` is the login table. If the sessions set up aren't enough, the time plan projects more, repeating the last session's hours on the weekdays the admin chose (say, every Wednesday); with no choice it uses the last session's weekday.
+
+**Slot**:
+One match-length stretch of a session (the tournament's average minutes per match). A session holds as many whole slots as fit, and a match never straddles the end of a session. A row of slots across the club's courts is the unit the planner fills.
+
+**Planned time (estimate)**:
+When the planner expects a match to start, from the sessions, the average minutes per match and what is left to play. It is computed on every read, never stored, so it moves as matches finish early or late. Later rounds that aren't drawn yet are projected from the bracket's shape and counted in the session total, but get a time only once they exist. The planner keeps a player out of two matches in one slot and leaves a rest slot between their matches when it can (see ADR 0005).
 
 **Tournament start date**:
 An optional date an admin sets on a tournament while it's still changeable (ENROLLING, ACTIVE, or PAUSED). Saving a new or changed date emails every active member of the club with the date and a link to the tournament; re-saving the identical date sends nothing. Clearing the date also emails no one.

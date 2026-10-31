@@ -63,21 +63,35 @@ describe("PATCH /api/matches/:id/court", () => {
     expect((await response.json()).warnings).toEqual([]);
   });
 
-  it("warns, without blocking, when a player would be on court twice at once", async () => {
-    const { people, tournament, club, assign } = await setup();
-    const courtB = await addCourt({ clubId: club.id, requestedByUserId: people[0].user.id });
-    const courtA = await prisma.court.findFirstOrThrow({ where: { clubId: club.id, id: { not: courtB.id } } });
-    const [m1, m2] = tournament.matches;
+  async function setupSharedPlayer() {
+    const ctx = await setup();
+    const courtB = await addCourt({ clubId: ctx.club.id, requestedByUserId: ctx.people[0].user.id });
+    const [m1, m2] = ctx.tournament.matches;
     // Force the same entrant into both round-1 matches.
     await prisma.match.update({ where: { id: m2.id }, data: { entrantAId: m1.entrantAId } });
+    return { ...ctx, courtA: ctx.court, courtB, m1, m2 };
+  }
+
+  it("refuses, with the reason, to put a player on court twice at once", async () => {
+    const { people, courtA, courtB, m1, m2, assign } = await setupSharedPlayer();
+
+    expect((await assign(m1.id, courtA.id, people[0].token)).status).toBe(200);
+    const response = await assign(m2.id, courtB.id, people[0].token);
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatch(/already on court now \(Court 1\)/);
+    const stored = await prisma.match.findUniqueOrThrow({ where: { id: m2.id } });
+    expect(stored.courtId).toBeNull();
+  });
+
+  it("still lets that player's second match queue behind their first", async () => {
+    const { people, courtA, m1, m2, assign } = await setupSharedPlayer();
 
     await assign(m1.id, courtA.id, people[0].token);
-    const response = await assign(m2.id, courtB.id, people[0].token);
-    const body = await response.json();
+    const response = await assign(m2.id, courtA.id, people[0].token);
 
     expect(response.status).toBe(200);
-    expect(body.match.courtId).toBe(courtB.id);
-    expect(body.warnings.join(" ")).toMatch(/on court now/i);
+    expect((await response.json()).match.courtId).toBe(courtA.id);
   });
 
   it("is still admin-only", async () => {

@@ -227,13 +227,79 @@ describe("getCourtSchedule", () => {
     const courtA = await addCourt({ clubId: club.id, requestedByUserId: adminId });
     const courtB = await addCourt({ clubId: club.id, requestedByUserId: adminId });
     const [m1, m2] = tournament.matches;
-    // Two different round-1 matches have different players, so force a clash by
-    // pointing both matches at the same entrant.
-    await prisma.match.update({ where: { id: m2.id }, data: { entrantAId: m1.entrantAId } });
+    // Assigning a clash is refused (see courtService), so build one the way it
+    // arises for real: two matches on two courts that later share a player,
+    // e.g. because a queue advanced into it.
     await assignMatchCourt({ matchId: m1.id, requestedByUserId: adminId, courtId: courtA.id });
     await assignMatchCourt({ matchId: m2.id, requestedByUserId: adminId, courtId: courtB.id });
+    await prisma.match.update({ where: { id: m2.id }, data: { entrantAId: m1.entrantAId } });
 
     const { warnings } = await getCourtSchedule(club.id);
     expect(warnings.map((w) => w.kind)).toContain("double-booked");
+    const clash = warnings.find((w) => w.kind === "double-booked");
+    expect(clash?.playerName).toBeTruthy();
+    expect(clash?.courts).toEqual(["Court 1", "Court 2"]);
+  });
+
+  describe("matches whose time has run out", () => {
+    /** Both round-1 matches on one court, a session 18:00-21:00 with 20-minute matches. */
+    async function timed() {
+      const { club, adminId, tournament } = await setup();
+      const court = await addCourt({ clubId: club.id, requestedByUserId: adminId });
+      const [m1, m2] = tournament.matches;
+      await assignMatchCourt({ matchId: m1.id, requestedByUserId: adminId, courtId: court.id });
+      await assignMatchCourt({ matchId: m2.id, requestedByUserId: adminId, courtId: court.id });
+      // Put on the court the day before the session, so it opens the court at 18:00.
+      await prisma.match.updateMany({
+        where: { id: { in: [m1.id, m2.id] } },
+        data: { courtAssignedAt: new Date("2030-01-01T09:00:00Z") },
+      });
+      await prisma.tournament.update({
+        where: { id: tournament.id },
+        data: {
+          matchMinutes: 20,
+          timeZone: "UTC",
+          sessions: { create: [{ date: "2030-01-02", startTime: "18:00", endTime: "21:00" }] },
+        },
+      });
+      return { club, adminId, court, m1, m2, tournament };
+    }
+    const at = (time: string) => Date.parse(`2030-01-02T${time}:00Z`);
+
+    it("keeps the first match on court while its allotted time lasts", async () => {
+      const { club, m1, m2 } = await timed();
+      const [queue] = (await getCourtSchedule(club.id, undefined, at("18:10"))).queues;
+      expect(queue.entries.map((e) => [e.matchId, e.position, !!e.overdue])).toEqual([
+        [m1.id, 0, false],
+        [m2.id, 1, false],
+      ]);
+    });
+
+    it("moves on to the next match when the time is up, scored or not", async () => {
+      const { club, m1, m2 } = await timed();
+      const [queue] = (await getCourtSchedule(club.id, undefined, at("18:25"))).queues;
+      expect(queue.entries.map((e) => [e.matchId, e.position, !!e.overdue])).toEqual([
+        [m1.id, -1, true],
+        [m2.id, 0, false],
+      ]);
+      expect(queuePositionLabel(-1)).toBe("overdue");
+    });
+
+    it("keeps an overdue match out of the warnings: the court has moved on", async () => {
+      const { club, m1, m2 } = await timed();
+      // The same player is in the overdue match and the one now on court.
+      await prisma.match.update({ where: { id: m2.id }, data: { entrantAId: m1.entrantAId } });
+      const { warnings } = await getCourtSchedule(club.id, undefined, at("18:25"));
+      expect(warnings).toEqual([]);
+    });
+
+    it("behaves as before when the tournament has no session under way", async () => {
+      const { club, m1, m2 } = await timed();
+      const [queue] = (await getCourtSchedule(club.id, undefined, at("22:00"))).queues;
+      expect(queue.entries.map((e) => [e.matchId, e.position, !!e.overdue])).toEqual([
+        [m1.id, 0, false],
+        [m2.id, 1, false],
+      ]);
+    });
   });
 });

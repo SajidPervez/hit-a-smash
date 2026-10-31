@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fireWinConfetti } from "@/lib/confetti";
+import { useHoldOverride } from "./HeldScoreGate";
 import {
   Collapsible,
   CollapsibleContent,
@@ -116,6 +117,7 @@ function RecordGameForm({
   const [scoreB, setScoreB] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const overrideHold = useHoldOverride();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -125,7 +127,11 @@ function RecordGameForm({
     const response = await fetch(`/api/matches/${matchId}/games`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ scoreA: Number(scoreA), scoreB: Number(scoreB) }),
+      body: JSON.stringify({
+        scoreA: Number(scoreA),
+        scoreB: Number(scoreB),
+        ...(overrideHold ? { overrideHold: true } : {}),
+      }),
     });
 
     setSubmitting(false);

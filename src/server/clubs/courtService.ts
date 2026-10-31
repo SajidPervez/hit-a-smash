@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getCourtSchedule } from "./courtSchedule";
 import { MembershipRole, MembershipStatus } from "@/generated/prisma/enums";
 import {
   isUniqueConstraintConflict,
@@ -37,6 +38,16 @@ export class MatchAlreadyDecidedError extends Error {
   constructor() {
     super("A decided match can't get a court assignment");
     this.name = "MatchAlreadyDecidedError";
+  }
+}
+
+/** A player can't be on court now in two matches; the assignment is refused. */
+export class PlayerDoubleBookedError extends Error {
+  constructor(playerName: string, otherCourts: string[], courtLabel: string) {
+    super(
+      `${playerName} is already on court now (${otherCourts.join(" and ")}), so this match can't go on ${courtLabel} right now. Put it behind another match, or pick a different court.`,
+    );
+    this.name = "PlayerDoubleBookedError";
   }
 }
 
@@ -107,7 +118,10 @@ export async function removeCourt(input: {
   }
 
   await prisma.$transaction([
-    prisma.match.updateMany({ where: { courtId: court.id }, data: { courtId: null } }),
+    prisma.match.updateMany({
+      where: { courtId: court.id },
+      data: { courtId: null, courtAssignedAt: null },
+    }),
     prisma.court.delete({ where: { id: court.id } }),
   ]);
 }
@@ -141,7 +155,7 @@ export async function assignMatchCourt(input: {
     if (input.courtId === null) {
       return tx.match.update({
         where: { id: match.id },
-        data: { courtId: null },
+        data: { courtId: null, courtAssignedAt: null },
       });
     }
 
@@ -150,9 +164,33 @@ export async function assignMatchCourt(input: {
       throw new CourtNotFoundError();
     }
 
-    return tx.match.update({
+    const updated = await tx.match.update({
       where: { id: match.id },
-      data: { courtId: court.id },
+      // Keep the original time when it is already on this court, so choosing
+      // the same court again doesn't restart its allotted time.
+      data: {
+        courtId: court.id,
+        courtAssignedAt: match.courtId === court.id ? undefined : new Date(),
+      },
     });
+
+    // The same player on court now in two matches can't happen. Judged on the
+    // queues as they would be after this assignment, and only when this match
+    // is part of it, so an unrelated assignment is never held up by an old
+    // clash. (Back-to-back matches are only warned about.) A throw rolls the
+    // assignment back.
+    const { warnings } = await getCourtSchedule(match.tournament.clubId, tx);
+    const clash = warnings.find(
+      (warning) =>
+        warning.kind === "double-booked" && warning.matchIds.includes(match.id),
+    );
+    if (clash?.playerName && clash.courts) {
+      throw new PlayerDoubleBookedError(
+        clash.playerName,
+        clash.courts.filter((label) => label !== court.label),
+        court.label,
+      );
+    }
+    return updated;
   });
 }

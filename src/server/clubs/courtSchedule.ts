@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import { TournamentStatus } from "@/generated/prisma/enums";
+import { getMatchTimings } from "./courtTimeline";
 
 /**
  * Court schedule. A court is not "occupied by one match": several unfinished
@@ -20,8 +22,16 @@ export type CourtQueueEntry = {
   tournamentTitle: string;
   round: number;
   stage: string | null;
-  /** 0 = on court now, 1 = next, 2+ = later. */
+  /**
+   * 0 = on court now, 1 = next, 2+ = later, counting only matches whose time
+   * hasn't run out. -1 = overdue (see `overdue`).
+   */
   position: number;
+  /**
+   * The match's allotted time has run out and no score is in: it is assumed
+   * finished (or running over), the court has moved on, and the score is owed.
+   */
+  overdue?: boolean;
   sideA: QueuePlayer[];
   sideB: QueuePlayer[];
   /** Team names, when the entrants have been named. */
@@ -40,6 +50,9 @@ export type CourtWarning = {
   message: string;
   /** Matches the warning is about, so it can be shown next to them. */
   matchIds: string[];
+  /** Double-booked only: who is in two places, and on which courts. */
+  playerName?: string;
+  courts?: string[];
 };
 
 const nameOf = (players: QueuePlayer[], teamName?: string | null) => {
@@ -52,8 +65,9 @@ export const describeSides = (entry: CourtQueueEntry) =>
 /**
  * Warnings about players who would be asked to be in two places or play with
  * no rest, looking only at what is about to be played: the match on court now
- * and the one next, on every court. Warn-only; nothing here blocks an
- * assignment.
+ * and the one next, on every court. A player on court now in two matches
+ * ("double-booked") is not allowed to happen: assignMatchCourt refuses an
+ * assignment that would cause it. Back-to-back is only a warning.
  */
 export function findCourtWarnings(queues: CourtQueue[]): CourtWarning[] {
   type Slot = { court: string; entry: CourtQueueEntry };
@@ -62,7 +76,8 @@ export function findCourtWarnings(queues: CourtQueue[]): CourtWarning[] {
   const now: Slot[] = [];
   const next: Slot[] = [];
   for (const queue of queues) {
-    const [first, second] = queue.entries;
+    // A match whose time has run out is assumed over: the court has moved on.
+    const [first, second] = queue.entries.filter((entry) => !entry.overdue);
     if (first) now.push({ court: queue.label, entry: first });
     if (second) next.push({ court: queue.label, entry: second });
   }
@@ -89,6 +104,8 @@ export function findCourtWarnings(queues: CourtQueue[]): CourtWarning[] {
         .map((s) => s.court)
         .join(" and ")}).`,
       matchIds: slots.map((s) => s.entry.matchId),
+      playerName: name,
+      courts: slots.map((s) => s.court),
     });
   }
 
@@ -111,14 +128,24 @@ export function findCourtWarnings(queues: CourtQueue[]): CourtWarning[] {
   return warnings;
 }
 
+/** The client to read with: the shared one, or a transaction's. */
+type ScheduleDb = Pick<Prisma.TransactionClient, "court" | "match">;
+
 /** Every court's queue plus the warnings for what is about to be played. */
-export async function getCourtSchedule(clubId: string): Promise<{
+export async function getCourtSchedule(
+  clubId: string,
+  db: ScheduleDb = prisma,
+  nowMs: number = Date.now(),
+): Promise<{
   queues: CourtQueue[];
   warnings: CourtWarning[];
 }> {
-  const [courts, matches] = await Promise.all([
-    prisma.court.findMany({ where: { clubId }, orderBy: { createdAt: "asc" } }),
-    prisma.match.findMany({
+  // One after the other: a transaction's client runs one query at a time.
+  const courts = await db.court.findMany({
+    where: { clubId },
+    orderBy: { createdAt: "asc" },
+  });
+  const matches = await db.match.findMany({
       where: {
         tournament: { clubId, status: TournamentStatus.ACTIVE },
         courtId: { not: null },
@@ -138,8 +165,11 @@ export async function getCourtSchedule(clubId: string): Promise<{
           include: { membership: { include: { user: { select: { name: true } } } } },
         },
       },
-    }),
-  ]);
+  });
+
+  // Matches whose allotted time has run out are overdue and no longer hold
+  // the court: the next one is on now, whether or not the score is in.
+  const timings = await getMatchTimings(clubId, nowMs, db);
 
   type MatchRow = (typeof matches)[number];
   /** Who actually plays for a side: the recorded lineup, else the whole entrant. */
@@ -159,24 +189,31 @@ export async function getCourtSchedule(clubId: string): Promise<{
         }));
   };
 
-  const queues: CourtQueue[] = courts.map((court) => ({
-    courtId: court.id,
-    label: court.label,
-    entries: matches
-      .filter((match) => match.courtId === court.id)
-      .map((match, position) => ({
-        matchId: match.id,
-        tournamentId: match.tournament.id,
-        tournamentTitle: match.tournament.title,
-        round: match.round,
-        stage: match.stage,
-        position,
-        sideA: sidePlayers(match, "A"),
-        sideB: sidePlayers(match, "B"),
-        teamA: match.entrantA.name,
-        teamB: match.entrantB?.name ?? null,
-      })),
-  }));
+  const queues: CourtQueue[] = courts.map((court) => {
+    let place = 0;
+    return {
+      courtId: court.id,
+      label: court.label,
+      entries: matches
+        .filter((match) => match.courtId === court.id)
+        .map((match) => {
+          const overdue = timings.get(match.id)?.status === "overdue";
+          return {
+            matchId: match.id,
+            tournamentId: match.tournament.id,
+            tournamentTitle: match.tournament.title,
+            round: match.round,
+            stage: match.stage,
+            position: overdue ? -1 : place++,
+            overdue,
+            sideA: sidePlayers(match, "A"),
+            sideB: sidePlayers(match, "B"),
+            teamA: match.entrantA.name,
+            teamB: match.entrantB?.name ?? null,
+          };
+        }),
+    };
+  });
 
   return { queues, warnings: findCourtWarnings(queues) };
 }
@@ -211,8 +248,9 @@ export function queuePositions(queues: CourtQueue[]): Map<string, number> {
   return positions;
 }
 
-/** "now", "next", or "#3 in line". */
+/** "overdue", "now", "next", or "#3 in line". */
 export function queuePositionLabel(position: number): string {
+  if (position < 0) return "overdue";
   if (position === 0) return "now";
   if (position === 1) return "next";
   return `#${position + 1} in line`;

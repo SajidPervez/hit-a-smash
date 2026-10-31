@@ -11,6 +11,7 @@ import {
   CourtLabelTakenError,
   CourtNotFoundError,
   MatchAlreadyDecidedError,
+  PlayerDoubleBookedError,
 } from "./courtService";
 import { createAndFinalizeTournament } from "@/server/tournaments/testHelpers";
 
@@ -234,6 +235,88 @@ describe("assignMatchCourt", () => {
         courtId: null,
       }),
     ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe("assignMatchCourt: one player, one match at a time", () => {
+  /**
+   * Two round-1 matches sharing a player (a real tournament only does this
+   * across rounds, which is the same situation once a round advances).
+   */
+  async function setupSharedPlayer() {
+    const ctx = await createClubWithActiveTournament();
+    const courtA = await addCourt({ clubId: ctx.club.id, requestedByUserId: ctx.admin.id });
+    const courtB = await addCourt({ clubId: ctx.club.id, requestedByUserId: ctx.admin.id });
+    const [first, second] = ctx.tournament.matches;
+    await prisma.match.update({
+      where: { id: second.id },
+      data: { entrantAId: first.entrantAId },
+    });
+    return { ...ctx, courtA, courtB, first, second };
+  }
+
+  it("refuses to put a player on court now in two matches, and says who and where", async () => {
+    const { admin, courtA, courtB, first, second } = await setupSharedPlayer();
+    await assignMatchCourt({ matchId: first.id, requestedByUserId: admin.id, courtId: courtA.id });
+
+    const attempt = assignMatchCourt({
+      matchId: second.id,
+      requestedByUserId: admin.id,
+      courtId: courtB.id,
+    });
+    await expect(attempt).rejects.toBeInstanceOf(PlayerDoubleBookedError);
+    await expect(attempt).rejects.toThrow(/is already on court now \(Court 1\)/);
+    await expect(attempt).rejects.toThrow(/can't go on Court 2 right now/);
+  });
+
+  it("leaves the match unassigned when it refuses", async () => {
+    const { admin, courtA, courtB, first, second } = await setupSharedPlayer();
+    await assignMatchCourt({ matchId: first.id, requestedByUserId: admin.id, courtId: courtA.id });
+    await assignMatchCourt({
+      matchId: second.id,
+      requestedByUserId: admin.id,
+      courtId: courtB.id,
+    }).catch(() => undefined);
+
+    const stored = await prisma.match.findUniqueOrThrow({ where: { id: second.id } });
+    expect(stored.courtId).toBeNull();
+  });
+
+  it("allows the same player's next match to queue behind their current one", async () => {
+    const { admin, courtA, first, second } = await setupSharedPlayer();
+    await assignMatchCourt({ matchId: first.id, requestedByUserId: admin.id, courtId: courtA.id });
+    const queued = await assignMatchCourt({
+      matchId: second.id,
+      requestedByUserId: admin.id,
+      courtId: courtA.id,
+    });
+    expect(queued.courtId).toBe(courtA.id);
+  });
+
+  it("allows it once the other match is off court, or the clashing one is cleared", async () => {
+    const { admin, courtA, courtB, first, second } = await setupSharedPlayer();
+    await assignMatchCourt({ matchId: first.id, requestedByUserId: admin.id, courtId: courtA.id });
+    await assignMatchCourt({ matchId: first.id, requestedByUserId: admin.id, courtId: null });
+    const assigned = await assignMatchCourt({
+      matchId: second.id,
+      requestedByUserId: admin.id,
+      courtId: courtB.id,
+    });
+    expect(assigned.courtId).toBe(courtB.id);
+  });
+
+  it("never blocks taking a court away", async () => {
+    const { admin, courtA, courtB, first, second } = await setupSharedPlayer();
+    // A clash that already exists (say, a queue that advanced into it).
+    await prisma.match.update({ where: { id: first.id }, data: { courtId: courtA.id } });
+    await prisma.match.update({ where: { id: second.id }, data: { courtId: courtB.id } });
+
+    const cleared = await assignMatchCourt({
+      matchId: second.id,
+      requestedByUserId: admin.id,
+      courtId: null,
+    });
+    expect(cleared.courtId).toBeNull();
   });
 });
 

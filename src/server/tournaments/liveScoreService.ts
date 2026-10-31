@@ -6,6 +6,7 @@ import {
 } from "@/generated/prisma/enums";
 import { isValidBadmintonScore } from "./scoreValidation";
 import { recordMatchResult } from "./matchService";
+import { assertMatchNotHeld } from "@/server/clubs/matchHolds";
 import {
   canRecordResult,
   matchWithParticipantsInclude,
@@ -134,6 +135,13 @@ export async function awardPoint(input: {
   if (!(await canRecordResult(input.userId, match))) {
     throw new ForbiddenError();
   }
+  // Starting a match while a player is still in another one isn't allowed.
+  // (A match with points already on it has started, so it is never held.)
+  await assertMatchNotHeld(prisma, {
+    clubId: match.tournament.clubId,
+    matchId: input.matchId,
+    userId: input.userId,
+  });
 
   const lastPoint = match.points[match.points.length - 1];
   const scoreA = (lastPoint?.scoreA ?? 0) + (input.side === "A" ? 1 : 0);
