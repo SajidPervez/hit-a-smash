@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import TournamentPlanSummary from "./TournamentPlanSummary";
 import type { TournamentPlan } from "@/server/tournaments/tournamentPlan";
 
@@ -18,6 +18,7 @@ const planned = (overrides: Partial<Extract<TournamentPlan, { status: "planned" 
     endsAtMs: Date.parse("2026-11-08T20:40:00Z"),
     byMatchId: {},
     restWarningMatchIds: [],
+    sessions: [],
     ...overrides,
   }) as TournamentPlan;
 
@@ -97,5 +98,60 @@ describe("TournamentPlanSummary", () => {
     expect(screen.getByText(/Add the club's courts/)).toBeInTheDocument();
     rerender(<TournamentPlanSummary plan={plan} isAdmin={false} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  describe("per-session table", () => {
+    const at = (iso: string) => Date.parse(iso);
+    const session = (day: number, slotsLeft: number, planned: number, projected = false) => ({
+      startMs: at(`2026-11-0${day}T18:00:00Z`),
+      endMs: at(`2026-11-0${day}T20:00:00Z`),
+      projected,
+      slotsLeft,
+      planned,
+    });
+
+    it("lists each session with its room and the matches planned in it", () => {
+      render(
+        <TournamentPlanSummary
+          plan={planned({ sessions: [session(2, 12, 12), session(3, 12, 5)] })}
+          isAdmin={false}
+        />,
+      );
+      const table = screen.getByRole("table", { name: "Sessions in the time plan" });
+      const rows = within(table).getAllByRole("row");
+      expect(rows).toHaveLength(3); // header + two sessions
+      expect(rows[1]).toHaveTextContent("Mon, Nov 2, 6:00 PM to 8:00 PM");
+      expect(rows[1]).toHaveTextContent("1212");
+      expect(rows[2]).toHaveTextContent("Tue, Nov 3, 6:00 PM to 8:00 PM");
+      expect(rows[2]).toHaveTextContent("125");
+      expect(within(table).getByRole("columnheader", { name: "Slots left" })).toBeInTheDocument();
+      expect(within(table).getByRole("columnheader", { name: "Matches planned" })).toBeInTheDocument();
+    });
+
+    it("tags a projected session", () => {
+      render(
+        <TournamentPlanSummary
+          plan={planned({ sessions: [session(2, 12, 12), session(4, 12, 3, true)] })}
+          isAdmin={false}
+        />,
+      );
+      expect(screen.getAllByText("projected")).toHaveLength(1);
+    });
+
+    it("folds sessions beyond eight into 'and N more'", () => {
+      const many = Array.from({ length: 11 }, (_, i) => ({
+        ...session(2, 12, 1),
+        startMs: at("2026-11-02T18:00:00Z") + i * 86_400_000,
+        endMs: at("2026-11-02T20:00:00Z") + i * 86_400_000,
+      }));
+      render(<TournamentPlanSummary plan={planned({ sessions: many })} isAdmin={false} />);
+      expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(9); // header + 8
+      expect(screen.getByText("and 3 more sessions")).toBeInTheDocument();
+    });
+
+    it("shows no table when there are no sessions to list", () => {
+      render(<TournamentPlanSummary plan={planned()} isAdmin={false} />);
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    });
   });
 });

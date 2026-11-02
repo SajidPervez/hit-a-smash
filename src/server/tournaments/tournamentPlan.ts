@@ -73,6 +73,18 @@ export type PlannedMatch = {
   restWarning: boolean;
 };
 
+/** One session's room and what the plan puts in it. */
+export type PlanSessionSummary = {
+  startMs: number;
+  endMs: number;
+  /** Beyond the sessions the admin set up: the plan adds it to fit everything. */
+  projected: boolean;
+  /** Match slots still available across all courts (from now, if under way). */
+  slotsLeft: number;
+  /** Matches the plan puts here, including rounds not drawn yet. */
+  planned: number;
+};
+
 export type TournamentPlan =
   | { status: "unplanned" }
   | { status: "no-courts"; timeZone: string; matchMinutes: number }
@@ -97,6 +109,8 @@ export type TournamentPlan =
       byMatchId: Record<string, PlannedMatch>;
       /** Drawn matches placed straight after one of their players' matches. */
       restWarningMatchIds: string[];
+      /** Each session still ahead, in time order. */
+      sessions: PlanSessionSummary[];
     };
 
 /**
@@ -280,6 +294,13 @@ export function computeTournamentPlan(input: {
     endsAtMs: result.endsAtMs,
     byMatchId,
     restWarningMatchIds,
+    sessions: result.sessions.map((session) => ({
+      startMs: session.startMs,
+      endMs: session.endMs,
+      projected: session.projected,
+      slotsLeft: session.capacitySlots * courts.length,
+      planned: session.placed,
+    })),
   };
 }
 
@@ -298,6 +319,17 @@ export function formatPlannedTime(
     return time;
   }
   return `${formatInZone(ms, timeZone, { weekday: "short" })} ${time}`;
+}
+
+/** "Sat 31 Oct, 8:30 to 11:30 PM": a session's day and hours in the tournament's timezone. */
+export function formatPlannedSessionRange(
+  startMs: number,
+  endMs: number,
+  timeZone: string,
+): string {
+  const day = formatInZone(startMs, timeZone, { weekday: "short", day: "numeric", month: "short" });
+  const time = (ms: number) => formatInZone(ms, timeZone, { hour: "numeric", minute: "2-digit" });
+  return `${day}, ${time(startMs)} to ${time(endMs)}`;
 }
 
 /** "Sat 8 Nov, ~7:20 PM": for places with no day context. */

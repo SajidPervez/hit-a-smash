@@ -5,6 +5,7 @@ import { addCourt } from "@/server/clubs/courtService";
 import {
   computeTournamentPlan,
   formatPlannedDateTime,
+  formatPlannedSessionRange,
   formatPlannedTime,
   getTournamentPlan,
   type PlanMatchRow,
@@ -221,6 +222,53 @@ describe("computeTournamentPlan: times", () => {
     );
     if (plan.status !== "planned") throw new Error("expected a plan");
     expect(plan.restWarningMatchIds).toHaveLength(1);
+  });
+});
+
+describe("computeTournamentPlan: sessions", () => {
+  it("gives each session's slots across all courts and the matches planned in it", () => {
+    // 8 players: 4 quarterfinals drawn, then 2 semis and a final to come.
+    const quarters = Array.from({ length: 4 }, () => match({ round: 1 }));
+    const plan = compute(quarters);
+    if (plan.status !== "planned") throw new Error("expected a plan");
+
+    // 3 slots x 2 courts = 6 here: 4 quarters + 2 semis. The final needs a projected session.
+    expect(plan.sessions).toEqual([
+      { startMs: Date.parse("2026-11-02T18:00:00Z"), endMs: Date.parse("2026-11-02T19:00:00Z"), projected: false, slotsLeft: 6, planned: 6 },
+      { startMs: Date.parse("2026-11-03T18:00:00Z"), endMs: Date.parse("2026-11-03T19:00:00Z"), projected: true, slotsLeft: 6, planned: 1 },
+    ]);
+  });
+
+  it("doesn't count an overdue match: it is assumed finished", () => {
+    const plan = compute([match({ round: 1, stage: "GROUP", timing: "overdue" }), match({ round: 1, stage: "GROUP" })], {
+      structure: "GROUP_KNOCKOUT",
+    });
+    if (plan.status !== "planned") throw new Error("expected a plan");
+    expect(plan.sessions.map((s) => s.planned)).toEqual([1]);
+  });
+
+  it("puts projected sessions on the club's weekdays", () => {
+    const group = Array.from({ length: 15 }, () => match({ round: 1, stage: "GROUP" }));
+    const plan = compute(group, { structure: "GROUP_KNOCKOUT", repeatWeekdays: [3] }, {
+      sessions: [{ ...SESSION, date: "2026-11-04" }],
+      nowMs: Date.parse("2026-11-03T12:00:00Z"),
+    });
+    if (plan.status !== "planned") throw new Error("expected a plan");
+    expect(plan.sessions.map((s) => [new Date(s.startMs).toISOString().slice(0, 10), s.projected])).toEqual([
+      ["2026-11-04", false],
+      ["2026-11-11", true],
+      ["2026-11-18", true],
+    ]);
+  });
+
+  it("labels a session's day and hours in the tournament's timezone", () => {
+    expect(
+      formatPlannedSessionRange(
+        Date.parse("2026-10-31T09:30:00Z"),
+        Date.parse("2026-10-31T12:30:00Z"),
+        "Australia/Melbourne",
+      ),
+    ).toBe("Sat, Oct 31, 8:30 PM to 11:30 PM");
   });
 });
 

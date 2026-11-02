@@ -1,8 +1,12 @@
 import { describeWeekdays } from "@/lib/weekdays";
 import {
   formatPlannedDateTime,
+  formatPlannedSessionRange,
   type TournamentPlan,
 } from "@/server/tournaments/tournamentPlan";
+
+/** Sessions listed before the rest fold into "and N more". */
+const MAX_SESSION_ROWS = 8;
 
 const plural = (count: number, noun: string, many = `${noun}s`) =>
   `${count} ${count === 1 ? noun : many}`;
@@ -46,6 +50,49 @@ export default function TournamentPlanSummary({
           <strong>{plural(plan.daysNeeded, "day")}</strong>, finishing around{" "}
           <strong>{formatPlannedDateTime(endsAtMs, plan.timeZone)}</strong>.
         </p>
+      )}
+      {plan.sessions.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[20rem] text-left text-sm">
+            <caption className="sr-only">Sessions in the time plan</caption>
+            <thead>
+              <tr className="text-xs text-muted-foreground">
+                <th scope="col" className="py-1 pr-3 font-normal">
+                  Session
+                </th>
+                <th scope="col" className="px-3 py-1 text-right font-normal">
+                  Slots left
+                </th>
+                <th scope="col" className="py-1 pl-3 text-right font-normal">
+                  Matches planned
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {plan.sessions.slice(0, MAX_SESSION_ROWS).map((session) => (
+                <tr key={session.startMs} className="border-t border-border/60">
+                  <th scope="row" className="py-1.5 pr-3 text-left font-normal">
+                    {formatPlannedSessionRange(session.startMs, session.endMs, plan.timeZone)}
+                    {session.projected && (
+                      <span className="ml-2 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                        projected
+                      </span>
+                    )}
+                  </th>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{session.slotsLeft}</td>
+                  <td className="py-1.5 pl-3 text-right font-medium tabular-nums">
+                    {session.planned}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {plan.sessions.length > MAX_SESSION_ROWS && (
+            <p className="pt-1 text-xs text-muted-foreground">
+              and {plural(plan.sessions.length - MAX_SESSION_ROWS, "more session")}
+            </p>
+          )}
+        </div>
       )}
       {extraSessions > 0 && (
         <p

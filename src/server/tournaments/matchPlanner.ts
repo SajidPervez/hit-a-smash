@@ -50,6 +50,19 @@ export type Placement = {
   restWarning: boolean;
 };
 
+/** How full one session is in the plan. */
+export type SessionUsage = {
+  /** Null for a projected session beyond the ones the admin set up. */
+  sessionId: string | null;
+  startMs: number;
+  endMs: number;
+  projected: boolean;
+  /** Whole match slots left per court (from now, if it is under way). */
+  capacitySlots: number;
+  /** Matches the plan puts in this session, drawn or projected. */
+  placed: number;
+};
+
 export type PlanResult = {
   placements: Placement[];
   /** Items that could not be placed (no courts, or no sessions at all). */
@@ -64,6 +77,11 @@ export type PlanResult = {
   extraSessions: number;
   /** End of the last placed match; null when nothing was placed. */
   endsAtMs: number | null;
+  /**
+   * Every session still ahead (or under way) with its room and what the plan
+   * puts in it, in time order. Projected sessions appear only if used.
+   */
+  sessions: SessionUsage[];
 };
 
 export type PlanInput = {
@@ -130,6 +148,7 @@ export function planSchedule(input: PlanInput): PlanResult {
     daysNeeded: 0,
     extraSessions: 0,
     endsAtMs: null,
+    sessions: [],
   };
   if (input.items.length === 0) return { ...empty, unplacedIds: [] };
   if (courtIds.length === 0 || input.sessions.length === 0 || !(matchMs > 0)) {
@@ -145,6 +164,22 @@ export function planSchedule(input: PlanInput): PlanResult {
   let projectedDay = 0;
   const slots: Slot[] = [];
 
+  // Room in each session, by key. Configured sessions are known up front, so
+  // one the plan never needed to open still reports its spare room.
+  const capacityOf = (startMs: number, endMs: number) =>
+    Math.max(0, Math.floor((endMs - Math.max(startMs, nowMs)) / matchMs));
+  const usage = new Map<string, SessionUsage>();
+  for (const session of upcoming) {
+    usage.set(session.id, {
+      sessionId: session.id,
+      startMs: session.startMs,
+      endMs: session.endMs,
+      projected: false,
+      capacitySlots: capacityOf(session.startMs, session.endMs),
+      placed: 0,
+    });
+  }
+
   const addSlots = (
     key: string,
     id: string | null,
@@ -155,6 +190,16 @@ export function planSchedule(input: PlanInput): PlanResult {
     // The session already under way starts from now, not from its opening.
     const first = Math.max(startMs, nowMs);
     const count = Math.floor((endMs - first) / matchMs);
+    if (projected && !usage.has(key)) {
+      usage.set(key, {
+        sessionId: null,
+        startMs,
+        endMs,
+        projected: true,
+        capacitySlots: capacityOf(startMs, endMs),
+        placed: 0,
+      });
+    }
     for (let i = 0; i < count; i++) {
       slots.push({
         sessionKey: key,
@@ -344,6 +389,8 @@ export function planSchedule(input: PlanInput): PlanResult {
   for (const [at, placement] of placements.entries()) {
     const key = slots[placementSlots[at]].sessionKey;
     sessionKeys.add(key);
+    const used = usage.get(key);
+    if (used) used.placed++;
     days.add(dayKey(placement.startMs));
     if (placement.sessionId) placedInConfigured++;
     else projectedKeys.add(key);
@@ -358,5 +405,10 @@ export function planSchedule(input: PlanInput): PlanResult {
     daysNeeded: days.size,
     extraSessions: projectedKeys.size,
     endsAtMs,
+    sessions: [...usage.values()]
+      .filter((session) =>
+        session.projected ? session.placed > 0 : session.capacitySlots > 0 || session.placed > 0,
+      )
+      .sort((a, b) => a.startMs - b.startMs),
   };
 }

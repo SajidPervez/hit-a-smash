@@ -306,3 +306,60 @@ describe("planSchedule determinism", () => {
     expect(plan({ items })).toEqual(plan({ items }));
   });
 });
+
+describe("planSchedule: how full each session is", () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => item({ id: `m${i}` }));
+  const summary = (result: ReturnType<typeof plan>) =>
+    result.sessions.map((s) => [s.sessionId, s.projected, s.capacitySlots, s.placed]);
+
+  it("reports each session's room per court and how many matches it gets", () => {
+    // 3 slots x 2 courts = 6 matches in the real session; the other 2 spill over.
+    const result = plan({ items: many(8) });
+    expect(summary(result)).toEqual([
+      ["s1", false, 3, 6],
+      [null, true, 3, 2],
+    ]);
+  });
+
+  it("shows a session the plan never needed to open, with all of its room left", () => {
+    const result = plan({
+      sessions: [session("s1", T0, 60), session("s2", T0 + DAY, 60)],
+      items: many(2),
+    });
+    expect(summary(result)).toEqual([
+      ["s1", false, 3, 2],
+      ["s2", false, 3, 0],
+    ]);
+  });
+
+  it("counts the room left in a session that is under way from now", () => {
+    // 25 minutes in: 35 minutes left holds one more 20-minute slot.
+    const result = plan({ nowMs: T0 + 25 * MIN, items: many(1) });
+    expect(summary(result)).toEqual([["s1", false, 1, 1]]);
+  });
+
+  it("leaves out sessions that are already over, and a projected one nothing uses", () => {
+    const result = plan({
+      nowMs: T0 + 2 * HOUR,
+      sessions: [session("past", T0, 60)],
+      items: many(1),
+    });
+    expect(summary(result)).toEqual([[null, true, 3, 1]]);
+    // Plenty of room: no projected session at all.
+    const roomy = plan({ items: many(2) });
+    expect(roomy.sessions.every((s) => !s.projected)).toBe(true);
+  });
+
+  it("is empty when nothing could be planned", () => {
+    expect(plan({ items: many(2), courtIds: [] }).sessions).toEqual([]);
+    expect(plan({ items: many(2), sessions: [] }).sessions).toEqual([]);
+    expect(plan({ items: [] }).sessions).toEqual([]);
+  });
+
+  it("totals the sessions' matches to everything placed", () => {
+    const result = plan({ items: many(8) });
+    expect(result.sessions.reduce((sum, s) => sum + s.placed, 0)).toBe(
+      result.placements.length,
+    );
+  });
+});
