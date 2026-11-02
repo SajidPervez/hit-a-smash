@@ -58,6 +58,18 @@ export function describeHold(hold: MatchHold): string {
     : `${hold.playerName}'s other match${where} hasn't been scored yet.`;
 }
 
+/** The first word of a name, for short hints. */
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+
+/**
+ * A few words for a court card: what to do first. The full sentence is for the
+ * match's own score entry, where there is room.
+ */
+export function shortHold(hold: MatchHold): string {
+  const who = `${firstName(hold.playerName)}'s ${hold.courtLabel ?? "other"} match`;
+  return hold.underway ? `Finish ${who} first` : `Score ${who} first`;
+}
+
 export function computeMatchHolds(
   matches: HoldMatchInput[],
   courts: { id: string; label: string }[],
@@ -161,7 +173,7 @@ export async function getMatchHolds(
       const fielded = match.lineups.filter((row) => row.entrantId === entrantId);
       return (fielded.length > 0 ? fielded : members).map((row) => ({
         membershipId: row.membershipId,
-        name: row.membership.user.name,
+        name: row.membership.user.name.trim(),
       }));
     };
     return {

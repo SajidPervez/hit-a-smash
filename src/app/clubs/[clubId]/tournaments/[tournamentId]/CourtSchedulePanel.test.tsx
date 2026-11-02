@@ -117,7 +117,7 @@ describe("CourtSchedulePanel summary slot", () => {
 });
 
 describe("CourtSchedulePanel held matches", () => {
-  const holds = { m1: "Ann is on court now in another match (Court 2)." };
+  const holds = { m1: "Score Ann's Court 2 match first" };
 
   it("shows a held match as HELD with the reason, not as NOW", () => {
     render(panel({ holds }));
@@ -126,7 +126,7 @@ describe("CourtSchedulePanel held matches", () => {
     expect(within(first).getByText("held")).toBeInTheDocument();
     expect(within(first).queryByText("now")).not.toBeInTheDocument();
     expect(
-      within(first).getByText("Waiting: Ann is on court now in another match (Court 2)."),
+      within(first).getByText("Score Ann's Court 2 match first"),
     ).toBeInTheDocument();
   });
 
@@ -191,10 +191,51 @@ describe("CourtSchedulePanel overdue matches", () => {
       panel({
         queues: overdueQueues,
         currentMembershipId: "m1a",
-        holds: { m1: "Gray's other match (Court 2) hasn't been scored yet." },
+        holds: { m1: "Score Gray's Court 2 match first" },
       }),
     );
-    expect(screen.queryByText(/Waiting:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Score Gray's Court 2 match first/)).not.toBeInTheDocument();
     expect(screen.getAllByText("overdue").length).toBeGreaterThan(0);
+  });
+
+  it("only shouts HELD for a match that is on now or next; further back it looks normal", () => {
+    const longQueue: CourtQueue[] = [
+      {
+        courtId: "c1",
+        label: "Court 1",
+        entries: [entry("m1", 0), entry("m2", 1), entry("m3", 2), entry("m4", 3)],
+      },
+    ];
+    render(
+      panel({
+        queues: longQueue,
+        holds: {
+          m2: "Score Ann's Court 2 match first",
+          m3: "Score Ann's Court 2 match first",
+          m4: "Score Ann's Court 2 match first",
+        },
+      }),
+    );
+    // m2 is next: held. m3 and m4 are further back: ordinary queue entries.
+    expect(screen.getAllByText("held")).toHaveLength(1);
+    expect(screen.getAllByText("Score Ann's Court 2 match first")).toHaveLength(1);
+    expect(screen.getByText("#3 in line")).toBeInTheDocument();
+    expect(screen.getByText("#4 in line")).toBeInTheDocument();
+  });
+
+  it("counts positions without overdue matches, so a held match behind one is next", () => {
+    const withOverdue: CourtQueue[] = [
+      {
+        courtId: "c1",
+        label: "Court 1",
+        entries: [
+          entry("m1", -1, { overdue: true }),
+          entry("m2", 0),
+          entry("m3", 1),
+        ],
+      },
+    ];
+    render(panel({ queues: withOverdue, holds: { m3: "Score Ann's Court 2 match first" } }));
+    expect(screen.getAllByText("held")).toHaveLength(1);
   });
 });

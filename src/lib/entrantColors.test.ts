@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { formatEntrantLabel } from "./entrantColors";
 
+describe("formatEntrantLabel: stray spaces in stored names", () => {
+  it("trims names, so a trailing space doesn't show up in a label", () => {
+    expect(
+      formatEntrantLabel([
+        { name: "Misbah Sabir ", skillLevel: null },
+        { name: " Waqas Sarwar", skillLevel: 3 },
+      ]),
+    ).toBe("Misbah Sabir & Waqas Sarwar (3.0)");
+    expect(formatEntrantLabel([{ name: "Misbah Sabir ", skillLevel: null }], "Thunder")).toBe(
+      "Thunder (Misbah Sabir)",
+    );
+  });
+});
+
 describe("formatEntrantLabel", () => {
   const members = [
     { name: "Imran Arshad", skillLevel: 4 },

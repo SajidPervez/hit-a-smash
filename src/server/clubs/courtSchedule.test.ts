@@ -167,6 +167,28 @@ async function setup() {
   return { club, adminId, tournament };
 }
 
+describe("getCourtSchedule: stray spaces in stored names", () => {
+  it("trims player names, so labels have no space before an apostrophe or ampersand", async () => {
+    const { club, adminId, tournament } = await setup();
+    const court = await addCourt({ clubId: club.id, requestedByUserId: adminId });
+    const [m1] = tournament.matches;
+    await assignMatchCourt({ matchId: m1.id, requestedByUserId: adminId, courtId: court.id });
+    const entrant = await prisma.entrantMember.findFirstOrThrow({
+      where: { entrantId: m1.entrantAId },
+      include: { membership: true },
+    });
+    await prisma.user.update({
+      where: { id: entrant.membership.userId },
+      data: { name: "Misbah Sabir " },
+    });
+
+    const { queues } = await getCourtSchedule(club.id);
+    const names = queues[0].entries[0].sideA.map((p) => p.name);
+    expect(names).toEqual(["Misbah Sabir"]);
+    expect(describeSides(queues[0].entries[0])).toMatch(/^Misbah Sabir vs /);
+  });
+});
+
 describe("getCourtSchedule", () => {
   it("queues matches on a court in play order and moves along as matches finish", async () => {
     const { club, adminId, tournament } = await setup();

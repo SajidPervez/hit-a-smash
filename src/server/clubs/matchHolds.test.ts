@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeMatchHolds,
   describeHold,
+  shortHold,
   type HoldMatchInput,
 } from "./matchHolds";
 
@@ -202,5 +203,39 @@ describe("describeHold", () => {
     expect(
       describeHold({ byMatchId: "x", playerName: "Gray", courtLabel: null, underway: true }),
     ).toBe("Gray's other match has a game recorded but isn't finished.");
+  });
+});
+
+describe("shortHold", () => {
+  const base = { byMatchId: "x", underway: false };
+
+  it("says what to do first, in a few words", () => {
+    expect(shortHold({ ...base, playerName: "Imran Arshad", courtLabel: "Court 2" })).toBe(
+      "Score Imran's Court 2 match first",
+    );
+  });
+
+  it("asks for the match to be finished when a game is already recorded", () => {
+    expect(
+      shortHold({ ...base, underway: true, playerName: "Gray Whitfield", courtLabel: "Court 1" }),
+    ).toBe("Finish Gray's Court 1 match first");
+  });
+
+  it("falls back to 'other' when the match has no court", () => {
+    expect(shortHold({ ...base, playerName: "Gray Whitfield", courtLabel: null })).toBe(
+      "Score Gray's other match first",
+    );
+  });
+
+  it("uses the first name even when the stored name has stray spaces", () => {
+    expect(shortHold({ ...base, playerName: "  Misbah Sabir ", courtLabel: "Court 3" })).toBe(
+      "Score Misbah's Court 3 match first",
+    );
+  });
+
+  it("has no stray space before the apostrophe from a name with trailing space", () => {
+    expect(shortHold({ ...base, playerName: "Misbah ", courtLabel: null })).toBe(
+      "Score Misbah's other match first",
+    );
   });
 });

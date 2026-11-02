@@ -13,7 +13,7 @@ import {
   queuePositionLabel,
   queuePositions,
 } from "@/server/clubs/courtSchedule";
-import { describeHold, getMatchHolds } from "@/server/clubs/matchHolds";
+import { describeHold, getMatchHolds, shortHold } from "@/server/clubs/matchHolds";
 import AutoRefresh from "./AutoRefresh";
 import CollapsibleCard from "./CollapsibleCard";
 import HeldScoreGate from "./HeldScoreGate";
@@ -142,15 +142,15 @@ export default async function TournamentPage({
   const courtSchedule = await getCourtSchedule(club.id);
   const courtPositions = queuePositions(courtSchedule.queues);
   // Matches waiting on another match of one of their players, and why.
-  const holdReasonByMatchId: Record<string, string> =
-    tournament.status === "ACTIVE"
-      ? Object.fromEntries(
-          [...(await getMatchHolds(club.id)).entries()].map(([matchId, hold]) => [
-            matchId,
-            describeHold(hold),
-          ]),
-        )
-      : {};
+  const matchHolds =
+    tournament.status === "ACTIVE" ? await getMatchHolds(club.id) : new Map();
+  // The full sentence for a match's own score entry; a few words for court cards.
+  const holdReasonByMatchId: Record<string, string> = Object.fromEntries(
+    [...matchHolds.entries()].map(([matchId, hold]) => [matchId, describeHold(hold)]),
+  );
+  const holdHintByMatchId: Record<string, string> = Object.fromEntries(
+    [...matchHolds.entries()].map(([matchId, hold]) => [matchId, shortHold(hold)]),
+  );
   const courtLabelById = new Map(courts.map((c) => [c.id, c.label]));
   const courtBadgeText = (m: { id: string; courtId: string | null }) => {
     if (!m.courtId) return null;
@@ -648,7 +648,7 @@ export default async function TournamentPage({
             planned={plannedByMatchId}
             timeZone={planTimeZone}
             nowMs={planNowMs}
-            holds={holdReasonByMatchId}
+            holds={holdHintByMatchId}
           />
         </>
       )}

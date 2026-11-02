@@ -78,6 +78,18 @@ describe("scoring a match while a player is busy in another", () => {
     expect(await prisma.game.count({ where: { matchId: second.id } })).toBe(0);
   });
 
+  it("names the player without stray spaces from the stored name", async () => {
+    const { adminId, first, second, secondPlayer, court } = await setup();
+    await assignMatchCourt({ matchId: first.id, requestedByUserId: adminId, courtId: court.id });
+    // Every player is in two of these matches, so any name in the message will do:
+    // give them all a trailing space and check none survives.
+    await prisma.user.updateMany({ data: { name: "Misbah Sabir " } });
+
+    await expect(game(second.id, secondPlayer.userId)).rejects.toThrow(
+      /^Misbah Sabir's other match/,
+    );
+  });
+
   it("is refused while the player's other match has a score started, even off court", async () => {
     const { adminId, first, second, secondPlayer } = await setup();
     await game(first.id, adminId);

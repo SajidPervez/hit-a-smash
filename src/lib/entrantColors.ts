@@ -82,11 +82,11 @@ export function formatEntrantLabel(
   teamName?: string | null,
 ): string {
   if (teamName) {
-    return `${teamName} (${members.map((m) => m.name).join(" & ")})`;
+    return `${teamName} (${members.map((m) => m.name.trim()).join(" & ")})`;
   }
   return members
     .map((m) =>
-      m.skillLevel != null ? `${m.name} (${m.skillLevel.toFixed(1)})` : m.name,
+      m.skillLevel != null ? `${m.name.trim()} (${m.skillLevel.toFixed(1)})` : m.name.trim(),
     )
     .join(" & ");
 }

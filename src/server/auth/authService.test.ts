@@ -27,6 +27,18 @@ describe("signUp", () => {
     ).rejects.toThrow(DuplicateEmailError);
   });
 
+  it("keeps stray spaces out of the stored name", async () => {
+    const user = await signUp({
+      email: "spaces@example.com",
+      password: "correct horse battery staple",
+      name: "  Misbah Sabir ",
+    });
+
+    expect(user.name).toBe("Misbah Sabir");
+    const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(stored.name).toBe("Misbah Sabir");
+  });
+
   it("creates a new user and returns their public profile", async () => {
     const user = await signUp({
       email: "ana@example.com",

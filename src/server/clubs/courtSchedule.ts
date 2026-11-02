@@ -224,11 +224,11 @@ export async function getCourtSchedule(
     return fielded.length > 0
       ? fielded.map((row) => ({
           membershipId: row.membershipId,
-          name: row.membership.user.name,
+          name: row.membership.user.name.trim(),
         }))
       : entrant.members.map((m) => ({
           membershipId: m.membershipId,
-          name: m.membership.user.name,
+          name: m.membership.user.name.trim(),
         }));
   };
 

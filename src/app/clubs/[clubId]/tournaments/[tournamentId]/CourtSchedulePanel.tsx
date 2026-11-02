@@ -51,7 +51,9 @@ export default function CourtSchedulePanel({
   summary?: React.ReactNode;
   /**
    * Matches waiting on another match of one of their players, by match id,
-   * with the reason. They show as HELD, not NOW, and can't be scored yet.
+   * with a short hint ("Score Imran's Court 2 match first"). A held match that
+   * is on now or next shows as HELD; further back in the queue it looks like
+   * any other, since it obviously can't be scored yet.
    */
   holds?: Record<string, string>;
 }) {
@@ -62,6 +64,10 @@ export default function CourtSchedulePanel({
     scheduled.flatMap((queue) => queue.entries.map((e) => e.tournamentId)),
   ).size;
   const myMatches = findMyMatches(queues, currentMembershipId);
+
+  /** The hint for a held match that is about to play, else nothing. */
+  const heldHint = (entry: CourtQueueEntry) =>
+    !entry.overdue && entry.position <= 1 ? holds[entry.matchId] : undefined;
 
   const roundLabel = (entry: CourtQueueEntry) => {
     const slot = planned[entry.matchId];
@@ -107,7 +113,7 @@ export default function CourtSchedulePanel({
                 <li key={entry.matchId} className="flex flex-col gap-0.5 text-sm">
                   <span className="flex flex-wrap items-center gap-2">
                     <Badge
-                      variant={entry.position === 0 && !holds[entry.matchId] ? "default" : "outline"}
+                      variant={entry.position === 0 && !heldHint(entry) ? "default" : "outline"}
                       className={cn(
                         "font-mono text-[0.6875rem] uppercase tracking-[0.08em]",
                         entry.overdue && "border-amber-500/50 text-amber-500",
@@ -115,7 +121,7 @@ export default function CourtSchedulePanel({
                     >
                       {entry.overdue
                         ? "overdue"
-                        : holds[entry.matchId]
+                        : heldHint(entry)
                           ? "held"
                           : queuePositionLabel(entry.position)}
                     </Badge>
@@ -132,10 +138,8 @@ export default function CourtSchedulePanel({
                   </span>
                   {/* An overdue match says what to do; the reason it can't be
                       scored yet is on its match card, where it matters. */}
-                  {!entry.overdue && holds[entry.matchId] && (
-                    <span className="text-xs text-amber-500">
-                      Waiting: {holds[entry.matchId]}
-                    </span>
+                  {heldHint(entry) && (
+                    <span className="text-xs text-amber-500">{heldHint(entry)}</span>
                   )}
                 </li>
               ))}
@@ -162,9 +166,9 @@ export default function CourtSchedulePanel({
                       className={cn(
                         "flex flex-col gap-0.5 rounded-md border border-transparent px-2 py-1.5 text-sm",
                         entry.position === 0 &&
-                          !holds[entry.matchId] &&
+                          !heldHint(entry) &&
                           "border-primary/40 bg-primary/5",
-                        (holds[entry.matchId] || entry.overdue) &&
+                        (heldHint(entry) || entry.overdue) &&
                           "border-amber-500/40 bg-amber-500/5",
                         // A bar down the left edge, so "yours" never reads as "now",
                         // which owns the full blue border.
@@ -173,7 +177,7 @@ export default function CourtSchedulePanel({
                     >
                       <span className="flex flex-wrap items-center gap-2">
                         <Badge
-                          variant={entry.position === 0 && !holds[entry.matchId] ? "default" : "outline"}
+                          variant={entry.position === 0 && !heldHint(entry) ? "default" : "outline"}
                           className={cn(
                             "font-mono text-[0.6875rem] uppercase tracking-[0.08em]",
                             entry.overdue && "border-amber-500/50 text-amber-500",
@@ -181,7 +185,7 @@ export default function CourtSchedulePanel({
                         >
                           {entry.overdue
                             ? "overdue"
-                            : holds[entry.matchId]
+                            : heldHint(entry)
                               ? "held"
                               : queuePositionLabel(entry.position)}
                         </Badge>
@@ -196,10 +200,8 @@ export default function CourtSchedulePanel({
                           <span className="font-medium text-amber-500"> · enter the score</span>
                         )}
                       </span>
-                      {!entry.overdue && holds[entry.matchId] && (
-                        <span className="text-xs text-amber-500">
-                          Waiting: {holds[entry.matchId]}
-                        </span>
+                      {heldHint(entry) && (
+                        <span className="text-xs text-amber-500">{heldHint(entry)}</span>
                       )}
                     </li>
                   );

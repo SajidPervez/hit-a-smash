@@ -72,7 +72,7 @@ export async function signUp(input: {
   const user = await prisma.user.create({
     data: {
       email,
-      name: input.name,
+      name: input.name.trim(),
       passwordHash,
     },
   });
