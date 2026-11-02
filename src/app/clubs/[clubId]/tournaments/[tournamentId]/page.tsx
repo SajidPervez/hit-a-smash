@@ -13,8 +13,19 @@ import {
   queuePositionLabel,
   queuePositions,
 } from "@/server/clubs/courtSchedule";
+import { describeHold, getMatchHolds, shortHold } from "@/server/clubs/matchHolds";
 import AutoRefresh from "./AutoRefresh";
+import CollapsibleCard from "./CollapsibleCard";
+import HeldScoreGate from "./HeldScoreGate";
 import CourtSchedulePanel from "./CourtSchedulePanel";
+import ScheduleConfigForm from "./ScheduleConfigForm";
+import { parseWeekdays } from "@/lib/weekdays";
+import TournamentPlanSummary from "./TournamentPlanSummary";
+import {
+  formatPlannedTime,
+  getTournamentPlan,
+  type TournamentPlan,
+} from "@/server/tournaments/tournamentPlan";
 import EntrantNameEditor from "./EntrantNameEditor";
 import TournamentTitleEditor from "./TournamentTitleEditor";
 import {
@@ -130,6 +141,16 @@ export default async function TournamentPage({
   const courts = await listCourts(club.id);
   const courtSchedule = await getCourtSchedule(club.id);
   const courtPositions = queuePositions(courtSchedule.queues);
+  // Matches waiting on another match of one of their players, and why.
+  const matchHolds =
+    tournament.status === "ACTIVE" ? await getMatchHolds(club.id) : new Map();
+  // The full sentence for a match's own score entry; a few words for court cards.
+  const holdReasonByMatchId: Record<string, string> = Object.fromEntries(
+    [...matchHolds.entries()].map(([matchId, hold]) => [matchId, describeHold(hold)]),
+  );
+  const holdHintByMatchId: Record<string, string> = Object.fromEntries(
+    [...matchHolds.entries()].map(([matchId, hold]) => [matchId, shortHold(hold)]),
+  );
   const courtLabelById = new Map(courts.map((c) => [c.id, c.label]));
   const courtBadgeText = (m: { id: string; courtId: string | null }) => {
     if (!m.courtId) return null;
@@ -141,6 +162,25 @@ export default async function TournamentPage({
       : `${label} · ${queuePositionLabel(position)}`;
   };
   const courtOptions = courts.map((c) => ({ id: c.id, label: c.label }));
+
+  // Estimated times, from the court hours the admin set. Only an active
+  // tournament is played, so only then is there anything to plan.
+  const timePlan: TournamentPlan =
+    tournament.status === "ACTIVE"
+      ? await getTournamentPlan(tournamentId)
+      : { status: "unplanned" };
+  const plannedByMatchId = timePlan.status === "planned" ? timePlan.byMatchId : {};
+  const planTimeZone = timePlan.status === "unplanned" ? null : timePlan.timeZone;
+  const planNowMs = timePlan.status === "planned" ? timePlan.nowMs : undefined;
+  const plannedBadgeText = (m: { id: string }) => {
+    const planned = plannedByMatchId[m.id];
+    if (!planned || !planTimeZone) return null;
+    const time = formatPlannedTime(planned.startMs, planTimeZone, planNowMs);
+    // Only say which court when the admin hasn't already put it on one.
+    return planned.suggestedCourt && planned.courtLabel
+      ? `${time} · ${planned.courtLabel} (suggested)`
+      : time;
+  };
 
   const entrantName = (entrantId: string | null) => {
     if (!entrantId) return "Bye";
@@ -211,10 +251,57 @@ export default async function TournamentPage({
   const userSideOf = (m: (typeof tournament.matches)[number]) =>
     isParticipant(m.entrantAId) ? "A" : isParticipant(m.entrantBId) ? "B" : null;
 
+  /**
+   * The match's allotted time has run out and no score is in. Its players and
+   * admins are told it is owed; everyone else just sees it marked overdue.
+   */
+  const needsScore = (m: PageMatch) =>
+    courtPositions.get(m.id) === -1 &&
+    !m.winnerId &&
+    (isAdmin || isParticipant(m.entrantAId) || isParticipant(m.entrantBId));
+
   const userIsEntrant = tournament.entrants.some((e) =>
     e.members.some((m) => m.userId === user.id),
   );
   const mode = userIsEntrant && view !== "all" ? "mine" : "all";
+  const userEntrant = tournament.entrants.find((e) =>
+    e.members.some((m) => m.userId === user.id),
+  );
+  const canManage =
+    isAdmin &&
+    (tournament.status === "ENROLLING" ||
+      tournament.status === "ACTIVE" ||
+      tournament.status === "PAUSED");
+
+  /** Matches of a round that the current view lists. */
+  const visibleMatches = (round: number, stage?: "GROUP" | "KNOCKOUT") =>
+    tournament.matches.filter(
+      (m) =>
+        m.round === round &&
+        (stage === undefined || m.stage === stage) &&
+        (mode === "all" ||
+          isParticipant(m.entrantAId) ||
+          isParticipant(m.entrantBId)),
+    );
+  const hasUndecided = (ms: { entrantBId: string | null; winnerId: string | null }[]) =>
+    ms.some((m) => m.entrantBId !== null && !m.winnerId);
+  /**
+   * Which round starts unfolded: the one being played (in "My matches", your
+   * next match). Every other round is a click away with its status still
+   * visible, so a long tournament isn't a long page. When nothing is left to
+   * play, the last round.
+   */
+  const openRoundsFor = (roundList: number[], stage?: "GROUP" | "KNOCKOUT") => {
+    const withMatches = roundList.filter((r) => visibleMatches(r, stage).length > 0);
+    const undecided = withMatches.filter((r) => hasUndecided(visibleMatches(r, stage)));
+    return new Set(undecided.length > 0 ? undecided.slice(0, 1) : withMatches.slice(-1));
+  };
+  const playedMeta = (ms: { entrantBId: string | null; winnerId: string | null }[]) => {
+    const real = ms.filter((m) => m.entrantBId !== null);
+    return real.length > 0
+      ? `${real.filter((m) => m.winnerId).length}/${real.length} played`
+      : undefined;
+  };
 
   const rounds = [...new Set(tournament.matches.map((m) => m.round))].sort(
     (a, b) => a - b,
@@ -252,6 +339,29 @@ export default async function TournamentPage({
           ),
         )
       : 4;
+
+  /**
+   * What a folded round says about itself. In "My matches" a round is your one
+   * match, so it names the opponent and when you play (an agenda you can scan);
+   * otherwise it is how many matches have been played.
+   */
+  const roundMeta = (ms: PageMatch[]) => {
+    const [only] = ms;
+    if (mode === "mine" && ms.length === 1 && only.entrantBId !== null && !only.winnerId) {
+      const opponentId = userSideOf(only) === "A" ? only.entrantBId : only.entrantAId;
+      const slot = plannedByMatchId[only.id];
+      return [
+        `vs ${sideName(only, opponentId)}`,
+        slot && planTimeZone ? formatPlannedTime(slot.startMs, planTimeZone, planNowMs) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+    return playedMeta(ms);
+  };
+  const singleEliminationOpen = openRoundsFor(rounds);
+  const groupOpen = openRoundsFor(groupRounds, "GROUP");
+  const knockoutOpen = openRoundsFor(knockoutRounds, "KNOCKOUT");
 
   /** Broadcast-style match card: rows with big score numerals on the right. */
   const renderScoreRow = (
@@ -331,6 +441,8 @@ export default async function TournamentPage({
                 : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance. Matches are ${tournament.bestOf3 ? "best of 3 games — first to win 2 games takes the match" : "a single game to 21"}.`}
             </p>
           </CardHeader>
+          {((tournament.status === "COMPLETED" && finalMatch?.winnerId) ||
+            tournament.startsAt) && (
           <CardContent className="flex flex-col gap-4 pt-6">
             {tournament.status === "COMPLETED" && finalMatch?.winnerId && (
               <p className="flex items-center gap-2 rounded-lg border border-gold/40 bg-gold/10 px-4 py-2.5 text-sm text-gold">
@@ -342,33 +454,6 @@ export default async function TournamentPage({
               </p>
             )}
 
-            {isAdmin &&
-              (tournament.status === "ACTIVE" || tournament.status === "ENROLLING") && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {tournament.status === "ENROLLING" && (
-                    <Link
-                      href={`/clubs/${clubId}/tournaments/${tournament.id}/edit`}
-                      className={buttonVariants({ variant: "outline" })}
-                    >
-                      Edit settings
-                    </Link>
-                  )}
-                  <PauseTournamentButton tournamentId={tournament.id} />
-                  <CancelTournamentButton
-                    tournamentId={tournament.id}
-                    label="Archive tournament"
-                  />
-                </div>
-              )}
-            {isAdmin && tournament.status === "PAUSED" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <CancelTournamentButton
-                  tournamentId={tournament.id}
-                  label="Archive tournament"
-                />
-              </div>
-            )}
-
             {tournament.startsAt && (
               <p className="flex w-fit items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-sm text-primary">
                 <span className="eyebrow">STARTS</span>
@@ -377,100 +462,78 @@ export default async function TournamentPage({
                 </strong>
               </p>
             )}
-            {isAdmin &&
-              (tournament.status === "ENROLLING" ||
-                tournament.status === "ACTIVE" ||
-                tournament.status === "PAUSED") && (
-                <TournamentStartDateForm
-                  tournamentId={tournament.id}
-                  currentStartsAt={
-                    tournament.startsAt
-                      ? tournament.startsAt.toISOString().slice(0, 10)
-                      : null
-                  }
-                />
-              )}
-
-            {userIsEntrant && (
-              <div className="inline-flex w-fit items-center gap-1 rounded-lg border border-white/5 bg-black/25 p-1">
-                <Link
-                  href={`/clubs/${clubId}/tournaments/${tournamentId}?view=mine`}
-                  className={cn(
-                    "rounded-md px-3.5 py-1.5 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:text-foreground",
-                    mode === "mine" && "bg-elevated text-foreground",
-                  )}
-                >
-                  My matches
-                </Link>
-                <Link
-                  href={`/clubs/${clubId}/tournaments/${tournamentId}?view=all`}
-                  className={cn(
-                    "rounded-md px-3.5 py-1.5 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:text-foreground",
-                    mode === "all" && "bg-elevated text-foreground",
-                  )}
-                >
-                  All matches
-                </Link>
-              </div>
-            )}
           </CardContent>
+          )}
         </Card>
       </div>
 
-      {tournament.status === "ENROLLING" ? (
-        <>
-          {draftDraw && tournament.draftDrawPublishedAt && (
-            <DraftDrawCard
-              groups={draftDraw.groups.map((group) =>
-                group.map((id) => ({
-                  membershipId: id,
-                  name: clubMemberById.get(id)?.name ?? "Unknown",
-                })),
-              )}
-              reserveName={
-                draftDraw.reserveMembershipId
-                  ? (clubMemberById.get(draftDraw.reserveMembershipId)?.name ??
-                    "Unknown")
-                  : null
-              }
-              publishedAt={tournament.draftDrawPublishedAt}
-              currentMembershipId={currentMembershipId}
-              isTrio={draftDraw.oddPlayerStrategy === "TRIO"}
-            />
-          )}
-          <EnrollmentPanel
-            tournamentId={tournament.id}
-            enrolled={enrolledMembers}
-            notEnrolled={notEnrolledActiveMembers}
-            isAdmin={isAdmin}
-            currentMembershipId={currentMembershipId}
-            minimumEnrollmentCount={minimumEnrollmentCount}
-          />
-          {isAdmin && (
-            <FinalizePanel
+      {canManage && (
+        <CollapsibleCard
+          id="manage"
+          title="MANAGE TOURNAMENT"
+          meta={
+            tournament.sessions.length > 0
+              ? `${tournament.sessions.length} session${tournament.sessions.length === 1 ? "" : "s"} · ${tournament.matchMinutes} min per match`
+              : "Court hours not set"
+          }
+        >
+          <div className="flex flex-col gap-5">
+            <TournamentStartDateForm
               tournamentId={tournament.id}
-              enrolledRosterKey={enrolledMembers
-                .map((member) => member.membershipId)
-                .join(",")}
-              draftPublishedAt={
-                draftDraw
-                  ? (tournament.draftDrawPublishedAt?.toISOString() ?? null)
+              currentStartsAt={
+                tournament.startsAt
+                  ? tournament.startsAt.toISOString().slice(0, 10)
                   : null
               }
-              // Published earlier but no longer current: the roster, settings
-              // or odd-player choice changed, which withdraws it.
-              draftWithdrawn={
-                !draftDraw && tournament.draftDrawPublishedAt !== null
+            />
+            <ScheduleConfigForm
+              tournamentId={tournament.id}
+              initial={{
+                matchMinutes: tournament.matchMinutes,
+                timeZone: tournament.timeZone,
+                repeatWeekdays: parseWeekdays(tournament.repeatWeekdays),
+                sessions: tournament.sessions.map((s) => ({
+                  date: s.date,
+                  startTime: s.startTime,
+                  endTime: s.endTime,
+                })),
+              }}
+              defaultDate={
+                (tournament.startsAt ?? new Date()).toISOString().slice(0, 10)
               }
             />
-          )}
-        </>
-      ) : (
-        <Card>
-          <CardHeader>
-            <span className="eyebrow">ENTRANTS ({tournament.entrants.length})</span>
-          </CardHeader>
-          <CardContent>
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+              {tournament.status === "ENROLLING" && (
+                <Link
+                  href={`/clubs/${clubId}/tournaments/${tournament.id}/edit`}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Edit settings
+                </Link>
+              )}
+              {tournament.status !== "PAUSED" && (
+                <PauseTournamentButton tournamentId={tournament.id} />
+              )}
+              <CancelTournamentButton
+                tournamentId={tournament.id}
+                label="Archive tournament"
+              />
+            </div>
+          </div>
+        </CollapsibleCard>
+      )}
+
+      {tournament.status !== "ENROLLING" && (
+        <CollapsibleCard
+          title={`ENTRANTS (${tournament.entrants.length})`}
+          meta={
+            userEntrant &&
+            !userEntrant.name &&
+            (tournament.status === "ACTIVE" || tournament.status === "PAUSED")
+              ? "Name your team"
+              : undefined
+          }
+        >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {tournament.entrants.map((e) => {
                 const badge = badgesByEntrant.get(e.id);
@@ -519,22 +582,111 @@ export default async function TournamentPage({
                 );
               })}
             </div>
-          </CardContent>
-        </Card>
+        </CollapsibleCard>
+      )}
+
+      {tournament.status === "ENROLLING" && (
+        <>
+          {draftDraw && tournament.draftDrawPublishedAt && (
+            <DraftDrawCard
+              groups={draftDraw.groups.map((group) =>
+                group.map((id) => ({
+                  membershipId: id,
+                  name: clubMemberById.get(id)?.name ?? "Unknown",
+                })),
+              )}
+              reserveName={
+                draftDraw.reserveMembershipId
+                  ? (clubMemberById.get(draftDraw.reserveMembershipId)?.name ??
+                    "Unknown")
+                  : null
+              }
+              publishedAt={tournament.draftDrawPublishedAt}
+              currentMembershipId={currentMembershipId}
+              isTrio={draftDraw.oddPlayerStrategy === "TRIO"}
+            />
+          )}
+          <EnrollmentPanel
+            tournamentId={tournament.id}
+            enrolled={enrolledMembers}
+            notEnrolled={notEnrolledActiveMembers}
+            isAdmin={isAdmin}
+            currentMembershipId={currentMembershipId}
+            minimumEnrollmentCount={minimumEnrollmentCount}
+          />
+          {isAdmin && (
+            <FinalizePanel
+              tournamentId={tournament.id}
+              enrolledRosterKey={enrolledMembers
+                .map((member) => member.membershipId)
+                .join(",")}
+              draftPublishedAt={
+                draftDraw
+                  ? (tournament.draftDrawPublishedAt?.toISOString() ?? null)
+                  : null
+              }
+              // Published earlier but no longer current: the roster, settings
+              // or odd-player choice changed, which withdraws it.
+              draftWithdrawn={
+                !draftDraw && tournament.draftDrawPublishedAt !== null
+              }
+            />
+          )}
+        </>
       )}
 
       {tournament.status === "ACTIVE" && (
         <>
           <AutoRefresh />
           <CourtSchedulePanel
+            summary={<TournamentPlanSummary plan={timePlan} isAdmin={isAdmin} />}
             queues={courtSchedule.queues}
             warnings={courtSchedule.warnings}
             showWarnings={isAdmin}
             currentTournamentId={tournament.id}
             currentMembershipId={currentMembershipId}
+            planned={plannedByMatchId}
+            timeZone={planTimeZone}
+            nowMs={planNowMs}
+            holds={holdHintByMatchId}
           />
         </>
       )}
+
+      {tournament.status !== "ENROLLING" && tournament.matches.length > 0 && (
+      <section aria-labelledby="matches-heading" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="matches-heading" className="eyebrow">
+          MATCHES
+        </h2>
+        {userIsEntrant && (
+          <nav
+            aria-label="Which matches to show"
+            className="inline-flex w-fit items-center gap-1 rounded-lg border border-white/5 bg-black/25 p-1"
+          >
+            <Link
+              href={`/clubs/${clubId}/tournaments/${tournamentId}?view=mine`}
+              aria-current={mode === "mine" ? "page" : undefined}
+              className={cn(
+                "rounded-md px-3.5 py-1.5 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:text-foreground",
+                mode === "mine" && "bg-elevated text-foreground",
+              )}
+            >
+              My matches
+            </Link>
+            <Link
+              href={`/clubs/${clubId}/tournaments/${tournamentId}?view=all`}
+              aria-current={mode === "all" ? "page" : undefined}
+              className={cn(
+                "rounded-md px-3.5 py-1.5 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:text-foreground",
+                mode === "all" && "bg-elevated text-foreground",
+              )}
+            >
+              All matches
+            </Link>
+          </nav>
+        )}
+      </div>
 
       {tournament.structure === "SINGLE_ELIMINATION" &&
         rounds.map((round) => {
@@ -548,15 +700,14 @@ export default async function TournamentPage({
         if (roundMatches.length === 0) return null;
 
         return (
-        <Card key={round}>
-          <CardHeader>
-            <span className="eyebrow">
-              {roundLabel(
-                tournament.matches.filter((m) => m.round === round).length,
-              )}
-            </span>
-          </CardHeader>
-          <CardContent>
+        <CollapsibleCard
+          key={round}
+          title={roundLabel(
+            tournament.matches.filter((m) => m.round === round).length,
+          )}
+          meta={roundMeta(roundMatches)}
+          defaultOpen={singleEliminationOpen.has(round)}
+        >
             <div className="flex flex-col gap-3">
               {roundMatches
                 .map((m) => {
@@ -618,14 +769,32 @@ export default async function TournamentPage({
                           <Badge>WINNER: {sideName(m, m.winnerId).toUpperCase()}</Badge>
                         </div>
                       )}
-                      {courtBadgeText(m) && (
-                        <div className="mt-2.5">
-                          <Badge
-                            variant="outline"
-                            className="font-mono text-[0.6875rem] tracking-[0.08em]"
-                          >
-                            COURT: {courtBadgeText(m)}
-                          </Badge>
+                      {(courtBadgeText(m) || plannedBadgeText(m) || needsScore(m)) && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {courtBadgeText(m) && (
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-[0.6875rem] tracking-[0.08em]"
+                            >
+                              COURT: {courtBadgeText(m)}
+                            </Badge>
+                          )}
+                          {needsScore(m) && (
+                            <Badge
+                              variant="outline"
+                              className="border-amber-500/50 font-mono text-[0.6875rem] tracking-[0.08em] text-amber-500"
+                            >
+                              OVERDUE · ENTER THE SCORE
+                            </Badge>
+                          )}
+                          {plannedBadgeText(m) && (
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-[0.6875rem] tracking-[0.08em]"
+                            >
+                              {plannedBadgeText(m)}
+                            </Badge>
+                          )}
                         </div>
                       )}
                       {isAdmin && isActive && !isBye && (
@@ -646,18 +815,34 @@ export default async function TournamentPage({
                       )}
 {canRecord && (
                         <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
-                          <ScoreEntryForm
-                            matchId={m.id}
-                            entrantAName={sideName(m, m.entrantAId)}
-                            entrantBName={sideName(m, m.entrantBId)}
-                            userSide={userSideOf(m)}
-                          />
-                          <Link
-                            href={`/clubs/${clubId}/tournaments/${tournament.id}/matches/${m.id}/live`}
-                            className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold tracking-[0.06em] text-primary hover:underline"
-                          >
-                            LIVE SCORE →
-                          </Link>
+                          {holdReasonByMatchId[m.id] ? (
+                            <HeldScoreGate
+                              reason={holdReasonByMatchId[m.id]}
+                              canOverride={isAdmin}
+                            >
+                              <ScoreEntryForm
+                                matchId={m.id}
+                                entrantAName={sideName(m, m.entrantAId)}
+                                entrantBName={sideName(m, m.entrantBId)}
+                                userSide={userSideOf(m)}
+                              />
+                            </HeldScoreGate>
+                          ) : (
+                            <>
+                              <ScoreEntryForm
+                                matchId={m.id}
+                                entrantAName={sideName(m, m.entrantAId)}
+                                entrantBName={sideName(m, m.entrantBId)}
+                                userSide={userSideOf(m)}
+                              />
+                              <Link
+                                href={`/clubs/${clubId}/tournaments/${tournament.id}/matches/${m.id}/live`}
+                                className="inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold tracking-[0.06em] text-primary hover:underline"
+                              >
+                                LIVE SCORE →
+                              </Link>
+                            </>
+                          )}
                         </div>
                       )}
                       {canCorrect && (
@@ -681,19 +866,16 @@ export default async function TournamentPage({
                   );
                 })}
             </div>
-          </CardContent>
-        </Card>
+        </CollapsibleCard>
         );
       })}
       {mode === "all" &&
         pendingBracketRounds.map(({ round, matchCount }) => (
-          <Card key={`pending-round-${round}`}>
-            <CardHeader>
-              <span className="eyebrow">
-                {roundLabel(matchCount)} · PENDING
-              </span>
-            </CardHeader>
-            <CardContent>
+          <CollapsibleCard
+            key={`pending-round-${round}`}
+            title={`${roundLabel(matchCount)} · PENDING`}
+            meta={`${matchCount} match${matchCount === 1 ? "" : "es"}`}
+          >
               <div className="flex flex-col gap-3">
                 {Array.from({ length: matchCount }, (_, matchIndex) => {
                   const firstSlot = matchIndex * 2 + 1;
@@ -712,11 +894,10 @@ export default async function TournamentPage({
                   );
                 })}
               </div>
-            </CardContent>
-          </Card>
+          </CollapsibleCard>
         ))}
 
-      {tournament.structure === "GROUP_KNOCKOUT" && tournament.status !== "ENROLLING" && (() => {
+      {tournament.structure === "GROUP_KNOCKOUT" && (() => {
         const isActive = tournament.status === "ACTIVE";
 
         const renderMatch = (m: (typeof tournament.matches)[number]) => {
@@ -769,14 +950,32 @@ export default async function TournamentPage({
                   <Badge>WINNER: {sideName(m, m.winnerId).toUpperCase()}</Badge>
                 </div>
               )}
-              {courtBadgeText(m) && (
-                <div className="mt-2.5">
-                  <Badge
-                    variant="outline"
-                    className="font-mono text-[0.6875rem] tracking-[0.08em]"
-                  >
-                    COURT: {courtBadgeText(m)}
-                  </Badge>
+              {(courtBadgeText(m) || plannedBadgeText(m) || needsScore(m)) && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {courtBadgeText(m) && (
+                    <Badge
+                      variant="outline"
+                      className="font-mono text-[0.6875rem] tracking-[0.08em]"
+                    >
+                      COURT: {courtBadgeText(m)}
+                    </Badge>
+                  )}
+                  {needsScore(m) && (
+                    <Badge
+                      variant="outline"
+                      className="border-amber-500/50 font-mono text-[0.6875rem] tracking-[0.08em] text-amber-500"
+                    >
+                      OVERDUE · ENTER THE SCORE
+                    </Badge>
+                  )}
+                  {plannedBadgeText(m) && (
+                    <Badge
+                      variant="outline"
+                      className="font-mono text-[0.6875rem] tracking-[0.08em]"
+                    >
+                      {plannedBadgeText(m)}
+                    </Badge>
+                  )}
                 </div>
               )}
               {isAdmin && isActive && !m.winnerId && m.entrantBId && (
@@ -797,17 +996,31 @@ export default async function TournamentPage({
               )}
 {(canRecord || canCorrect) && (
                 <div className="mt-3 border-t border-border pt-3">
-                  <MatchGamesPanel
-                    matchId={m.id}
-                    entrantAName={sideName(m, m.entrantAId)}
-                    entrantBName={sideName(m, m.entrantBId)}
-                    games={m.games}
-                    winnerId={m.winnerId}
-                    canRecord={canRecord}
-                    canCorrect={canCorrect}
-                    bestOf3={tournament.bestOf3}
-                    userSide={userSideOf(m)}
-                  />
+                  {(() => {
+                    const panel = (
+                      <MatchGamesPanel
+                        matchId={m.id}
+                        entrantAName={sideName(m, m.entrantAId)}
+                        entrantBName={sideName(m, m.entrantBId)}
+                        games={m.games}
+                        winnerId={m.winnerId}
+                        canRecord={canRecord}
+                        canCorrect={canCorrect}
+                        bestOf3={tournament.bestOf3}
+                        userSide={userSideOf(m)}
+                      />
+                    );
+                    return holdReasonByMatchId[m.id] ? (
+                      <HeldScoreGate
+                        reason={holdReasonByMatchId[m.id]}
+                        canOverride={isAdmin}
+                      >
+                        {panel}
+                      </HeldScoreGate>
+                    ) : (
+                      panel
+                    );
+                  })()}
                 </div>
               )}
               {canRecord && !m.winnerId && m.entrantBId && (
@@ -848,11 +1061,12 @@ export default async function TournamentPage({
               );
               if (roundMatches.length === 0) return null;
               return (
-                <Card key={`group-${round}`}>
-                  <CardHeader>
-                    <span className="eyebrow">GROUP · ROUND {round}</span>
-                  </CardHeader>
-                  <CardContent>
+                <CollapsibleCard
+                  key={`group-${round}`}
+                  title={`GROUP · ROUND ${round}`}
+                  meta={roundMeta(roundMatches)}
+                  defaultOpen={groupOpen.has(round)}
+                >
                     <div className="flex flex-col gap-3">
                       {roundMatches.map(renderMatch)}
                       {mode === "all" && restingEntrants.length > 0 && (
@@ -864,8 +1078,7 @@ export default async function TournamentPage({
                         </p>
                       )}
                     </div>
-                  </CardContent>
-                </Card>
+                </CollapsibleCard>
               );
             })}
 
@@ -893,26 +1106,25 @@ export default async function TournamentPage({
               );
               if (roundMatches.length === 0) return null;
               return (
-                <Card key={`knockout-${round}`}>
-                  <CardHeader>
-                    <span className="eyebrow">
-                      Knockout ·{" "}
-                      {roundLabel(
-                        knockoutMatches.filter((m) => m.round === round).length,
-                      )}
-                    </span>
-                  </CardHeader>
-                  <CardContent>
+                <CollapsibleCard
+                  key={`knockout-${round}`}
+                  title={`Knockout · ${roundLabel(
+                    knockoutMatches.filter((m) => m.round === round).length,
+                  )}`}
+                  meta={roundMeta(roundMatches)}
+                  defaultOpen={knockoutOpen.has(round)}
+                >
                     <div className="flex flex-col gap-3">
                       {roundMatches.map(renderMatch)}
                     </div>
-                  </CardContent>
-                </Card>
+                </CollapsibleCard>
               );
             })}
           </>
         );
       })()}
+      </section>
+      )}
     </main>
   );
 }

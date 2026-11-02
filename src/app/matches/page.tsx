@@ -23,6 +23,8 @@ import {
   queuePositionLabel,
   queuePositions,
 } from "@/server/clubs/courtSchedule";
+import { describeHold, getMatchHolds } from "@/server/clubs/matchHolds";
+import HeldScoreGate from "../clubs/[clubId]/tournaments/[tournamentId]/HeldScoreGate";
 import MatchGamesPanel from "../clubs/[clubId]/tournaments/[tournamentId]/MatchGamesPanel";
 import ScoreEntryForm from "../clubs/[clubId]/tournaments/[tournamentId]/ScoreEntryForm";
 import { cn } from "@/lib/utils";
@@ -241,6 +243,13 @@ export default async function MatchesPage({
   // Where each unfinished match is scheduled: its court and place in that
   // court's queue ("now", "next", "#3 in line").
   const courtSchedule = await getCourtSchedule(club.id);
+  // A match can't be scored while one of its players is still in another one.
+  const holds =
+    tournament.status === "ACTIVE" ? await getMatchHolds(club.id) : new Map();
+  const holdReason = (matchId: string) => {
+    const hold = holds.get(matchId);
+    return hold ? describeHold(hold) : null;
+  };
   const courtPositions = queuePositions(courtSchedule.queues);
   const courtLabels = new Map(
     courtSchedule.queues.map((queue) => [queue.courtId, queue.label]),
@@ -471,17 +480,29 @@ export default async function MatchesPage({
                       )}
                       <div className={cn(match.winnerId || canRecord ? "mt-3" : "mt-3")}>
                         {match.stage === "GROUP" || match.stage === "KNOCKOUT" ? (
-                          <MatchGamesPanel
-                            matchId={match.id}
-                            entrantAName={entrantName(match.entrantAId)}
-                            entrantBName={entrantName(match.entrantBId)}
-                            games={match.games}
-                            winnerId={match.winnerId}
-                            canRecord={canRecord}
-                            canCorrect={canCorrect}
-                            bestOf3={tournament.bestOf3}
-                            userSide={userSideOf(match)}
-                          />
+                          (() => {
+                            const panel = (
+                              <MatchGamesPanel
+                                matchId={match.id}
+                                entrantAName={entrantName(match.entrantAId)}
+                                entrantBName={entrantName(match.entrantBId)}
+                                games={match.games}
+                                winnerId={match.winnerId}
+                                canRecord={canRecord}
+                                canCorrect={canCorrect}
+                                bestOf3={tournament.bestOf3}
+                                userSide={userSideOf(match)}
+                              />
+                            );
+                            const reason = canRecord ? holdReason(match.id) : null;
+                            return reason ? (
+                              <HeldScoreGate reason={reason} canOverride={userIsAdmin}>
+                                {panel}
+                              </HeldScoreGate>
+                            ) : (
+                              panel
+                            );
+                          })()
                         ) : (
                           canRecord &&
                           match.entrantBId &&
@@ -494,6 +515,18 @@ export default async function MatchesPage({
                               initialScoreA={match.scoreA ?? undefined}
                               initialScoreB={match.scoreB ?? undefined}
                             />
+                          ) : holdReason(match.id) ? (
+                            <HeldScoreGate
+                              reason={holdReason(match.id)!}
+                              canOverride={userIsAdmin}
+                            >
+                              <ScoreEntryForm
+                                matchId={match.id}
+                                entrantAName={entrantName(match.entrantAId)}
+                                entrantBName={entrantName(match.entrantBId)}
+                                userSide={userSideOf(match)}
+                              />
+                            </HeldScoreGate>
                           ) : (
                             <ScoreEntryForm
                               matchId={match.id}
@@ -512,6 +545,14 @@ export default async function MatchesPage({
                           >
                             Court: {courtBadgeText(match)}
                           </Badge>
+                          {canRecord && courtPositions.get(match.id) === -1 && (
+                            <Badge
+                              variant="outline"
+                              className="ml-1.5 border-amber-500/50 font-mono text-[0.6875rem] tracking-[0.08em] text-amber-500"
+                            >
+                              OVERDUE · ENTER THE SCORE
+                            </Badge>
+                          )}
                         </div>
                       )}
                       {isWaiting && (

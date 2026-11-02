@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, UnauthorizedError } from "@/server/auth/requestAuth";
 import {
+  HoldOverrideForbiddenError,
+  MatchHeldError,
+} from "@/server/clubs/matchHolds";
+import {
   recordGameResult,
   MatchNotFoundError,
   NotGroupKnockoutMatchError,
@@ -15,6 +19,8 @@ import {
 const recordGameSchema = z.object({
   scoreA: z.number().int().min(0),
   scoreB: z.number().int().min(0),
+  /** Club admins only: score a match that is waiting on another of a player's. */
+  overrideHold: z.boolean().optional(),
 });
 
 export async function POST(
@@ -38,6 +44,7 @@ export async function POST(
       userId: user.id,
       scoreA: parsed.data.scoreA,
       scoreB: parsed.data.scoreB,
+      overrideHold: parsed.data.overrideHold,
     });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
@@ -46,6 +53,12 @@ export async function POST(
     }
     if (err instanceof ForbiddenError) {
       return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    if (err instanceof HoldOverrideForbiddenError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    if (err instanceof MatchHeldError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
     }
     if (err instanceof MatchNotFoundError) {
       return NextResponse.json({ error: err.message }, { status: 404 });

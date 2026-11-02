@@ -32,6 +32,7 @@ async function upsertTournamentCompletedIfJustFinished(
   }
 }
 import { isValidBadmintonScore } from "./scoreValidation";
+import { assertMatchNotHeld } from "@/server/clubs/matchHolds";
 import { runSerializableTransaction } from "@/server/db/serializableTransaction";
 
 type MatchDb = Pick<typeof prisma, "membership">;
@@ -148,6 +149,8 @@ export async function recordMatchResult(input: {
   userId: string;
   scoreA: number;
   scoreB: number;
+  /** A club admin may score a match that is waiting on another of a player's. */
+  overrideHold?: boolean;
 }) {
   assertValidScore(input.scoreA, input.scoreB);
 
@@ -177,6 +180,12 @@ export async function recordMatchResult(input: {
     if (!(await canRecordResult(input.userId, match, tx))) {
       throw new ForbiddenError();
     }
+    await assertMatchNotHeld(tx, {
+      clubId: match.tournament.clubId,
+      matchId: input.matchId,
+      userId: input.userId,
+      override: input.overrideHold,
+    });
 
     const winnerId =
       input.scoreA > input.scoreB ? match.entrantAId : match.entrantBId!;

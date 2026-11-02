@@ -29,11 +29,13 @@ export type AggregateTournament = {
 export type TournamentAvgAggregateOutputType = {
   teamSize: number | null
   knockoutCutoff: number | null
+  matchMinutes: number | null
 }
 
 export type TournamentSumAggregateOutputType = {
   teamSize: number | null
   knockoutCutoff: number | null
+  matchMinutes: number | null
 }
 
 export type TournamentMinAggregateOutputType = {
@@ -52,6 +54,9 @@ export type TournamentMinAggregateOutputType = {
   draftDraw: string | null
   draftDrawPublishedAt: Date | null
   draftDrawNotifiedAt: Date | null
+  matchMinutes: number | null
+  timeZone: string | null
+  repeatWeekdays: string | null
   createdAt: Date | null
 }
 
@@ -71,6 +76,9 @@ export type TournamentMaxAggregateOutputType = {
   draftDraw: string | null
   draftDrawPublishedAt: Date | null
   draftDrawNotifiedAt: Date | null
+  matchMinutes: number | null
+  timeZone: string | null
+  repeatWeekdays: string | null
   createdAt: Date | null
 }
 
@@ -90,6 +98,9 @@ export type TournamentCountAggregateOutputType = {
   draftDraw: number
   draftDrawPublishedAt: number
   draftDrawNotifiedAt: number
+  matchMinutes: number
+  timeZone: number
+  repeatWeekdays: number
   createdAt: number
   _all: number
 }
@@ -98,11 +109,13 @@ export type TournamentCountAggregateOutputType = {
 export type TournamentAvgAggregateInputType = {
   teamSize?: true
   knockoutCutoff?: true
+  matchMinutes?: true
 }
 
 export type TournamentSumAggregateInputType = {
   teamSize?: true
   knockoutCutoff?: true
+  matchMinutes?: true
 }
 
 export type TournamentMinAggregateInputType = {
@@ -121,6 +134,9 @@ export type TournamentMinAggregateInputType = {
   draftDraw?: true
   draftDrawPublishedAt?: true
   draftDrawNotifiedAt?: true
+  matchMinutes?: true
+  timeZone?: true
+  repeatWeekdays?: true
   createdAt?: true
 }
 
@@ -140,6 +156,9 @@ export type TournamentMaxAggregateInputType = {
   draftDraw?: true
   draftDrawPublishedAt?: true
   draftDrawNotifiedAt?: true
+  matchMinutes?: true
+  timeZone?: true
+  repeatWeekdays?: true
   createdAt?: true
 }
 
@@ -159,6 +178,9 @@ export type TournamentCountAggregateInputType = {
   draftDraw?: true
   draftDrawPublishedAt?: true
   draftDrawNotifiedAt?: true
+  matchMinutes?: true
+  timeZone?: true
+  repeatWeekdays?: true
   createdAt?: true
   _all?: true
 }
@@ -265,6 +287,9 @@ export type TournamentGroupByOutputType = {
   draftDraw: string | null
   draftDrawPublishedAt: Date | null
   draftDrawNotifiedAt: Date | null
+  matchMinutes: number | null
+  timeZone: string | null
+  repeatWeekdays: string | null
   createdAt: Date
   _count: TournamentCountAggregateOutputType | null
   _avg: TournamentAvgAggregateOutputType | null
@@ -307,12 +332,16 @@ export type TournamentWhereInput = {
   draftDraw?: Prisma.StringNullableFilter<"Tournament"> | string | null
   draftDrawPublishedAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
   draftDrawNotifiedAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
+  matchMinutes?: Prisma.IntNullableFilter<"Tournament"> | number | null
+  timeZone?: Prisma.StringNullableFilter<"Tournament"> | string | null
+  repeatWeekdays?: Prisma.StringNullableFilter<"Tournament"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tournament"> | Date | string
   club?: Prisma.XOR<Prisma.ClubScalarRelationFilter, Prisma.ClubWhereInput>
   entrants?: Prisma.EntrantListRelationFilter
   matches?: Prisma.MatchListRelationFilter
   enrollments?: Prisma.EnrollmentListRelationFilter
   reshuffleLogs?: Prisma.PairingReshuffleLogListRelationFilter
+  sessions?: Prisma.TournamentSessionListRelationFilter
 }
 
 export type TournamentOrderByWithRelationInput = {
@@ -331,12 +360,16 @@ export type TournamentOrderByWithRelationInput = {
   draftDraw?: Prisma.SortOrderInput | Prisma.SortOrder
   draftDrawPublishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   draftDrawNotifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  matchMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  timeZone?: Prisma.SortOrderInput | Prisma.SortOrder
+  repeatWeekdays?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   club?: Prisma.ClubOrderByWithRelationInput
   entrants?: Prisma.EntrantOrderByRelationAggregateInput
   matches?: Prisma.MatchOrderByRelationAggregateInput
   enrollments?: Prisma.EnrollmentOrderByRelationAggregateInput
   reshuffleLogs?: Prisma.PairingReshuffleLogOrderByRelationAggregateInput
+  sessions?: Prisma.TournamentSessionOrderByRelationAggregateInput
 }
 
 export type TournamentWhereUniqueInput = Prisma.AtLeast<{
@@ -358,12 +391,16 @@ export type TournamentWhereUniqueInput = Prisma.AtLeast<{
   draftDraw?: Prisma.StringNullableFilter<"Tournament"> | string | null
   draftDrawPublishedAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
   draftDrawNotifiedAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
+  matchMinutes?: Prisma.IntNullableFilter<"Tournament"> | number | null
+  timeZone?: Prisma.StringNullableFilter<"Tournament"> | string | null
+  repeatWeekdays?: Prisma.StringNullableFilter<"Tournament"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tournament"> | Date | string
   club?: Prisma.XOR<Prisma.ClubScalarRelationFilter, Prisma.ClubWhereInput>
   entrants?: Prisma.EntrantListRelationFilter
   matches?: Prisma.MatchListRelationFilter
   enrollments?: Prisma.EnrollmentListRelationFilter
   reshuffleLogs?: Prisma.PairingReshuffleLogListRelationFilter
+  sessions?: Prisma.TournamentSessionListRelationFilter
 }, "id">
 
 export type TournamentOrderByWithAggregationInput = {
@@ -382,6 +419,9 @@ export type TournamentOrderByWithAggregationInput = {
   draftDraw?: Prisma.SortOrderInput | Prisma.SortOrder
   draftDrawPublishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   draftDrawNotifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  matchMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  timeZone?: Prisma.SortOrderInput | Prisma.SortOrder
+  repeatWeekdays?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.TournamentCountOrderByAggregateInput
   _avg?: Prisma.TournamentAvgOrderByAggregateInput
@@ -409,6 +449,9 @@ export type TournamentScalarWhereWithAggregatesInput = {
   draftDraw?: Prisma.StringNullableWithAggregatesFilter<"Tournament"> | string | null
   draftDrawPublishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Tournament"> | Date | string | null
   draftDrawNotifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Tournament"> | Date | string | null
+  matchMinutes?: Prisma.IntNullableWithAggregatesFilter<"Tournament"> | number | null
+  timeZone?: Prisma.StringNullableWithAggregatesFilter<"Tournament"> | string | null
+  repeatWeekdays?: Prisma.StringNullableWithAggregatesFilter<"Tournament"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Tournament"> | Date | string
 }
 
@@ -427,12 +470,16 @@ export type TournamentCreateInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateInput = {
@@ -451,11 +498,15 @@ export type TournamentUncheckedCreateInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUpdateInput = {
@@ -473,12 +524,16 @@ export type TournamentUpdateInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateInput = {
@@ -497,11 +552,15 @@ export type TournamentUncheckedUpdateInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateManyInput = {
@@ -520,6 +579,9 @@ export type TournamentCreateManyInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
 }
 
@@ -538,6 +600,9 @@ export type TournamentUpdateManyMutationInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -557,6 +622,9 @@ export type TournamentUncheckedUpdateManyInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -586,12 +654,16 @@ export type TournamentCountOrderByAggregateInput = {
   draftDraw?: Prisma.SortOrder
   draftDrawPublishedAt?: Prisma.SortOrder
   draftDrawNotifiedAt?: Prisma.SortOrder
+  matchMinutes?: Prisma.SortOrder
+  timeZone?: Prisma.SortOrder
+  repeatWeekdays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type TournamentAvgOrderByAggregateInput = {
   teamSize?: Prisma.SortOrder
   knockoutCutoff?: Prisma.SortOrder
+  matchMinutes?: Prisma.SortOrder
 }
 
 export type TournamentMaxOrderByAggregateInput = {
@@ -610,6 +682,9 @@ export type TournamentMaxOrderByAggregateInput = {
   draftDraw?: Prisma.SortOrder
   draftDrawPublishedAt?: Prisma.SortOrder
   draftDrawNotifiedAt?: Prisma.SortOrder
+  matchMinutes?: Prisma.SortOrder
+  timeZone?: Prisma.SortOrder
+  repeatWeekdays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -629,12 +704,16 @@ export type TournamentMinOrderByAggregateInput = {
   draftDraw?: Prisma.SortOrder
   draftDrawPublishedAt?: Prisma.SortOrder
   draftDrawNotifiedAt?: Prisma.SortOrder
+  matchMinutes?: Prisma.SortOrder
+  timeZone?: Prisma.SortOrder
+  repeatWeekdays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type TournamentSumOrderByAggregateInput = {
   teamSize?: Prisma.SortOrder
   knockoutCutoff?: Prisma.SortOrder
+  matchMinutes?: Prisma.SortOrder
 }
 
 export type TournamentScalarRelationFilter = {
@@ -686,6 +765,20 @@ export type TournamentUncheckedUpdateManyWithoutClubNestedInput = {
 
 export type BoolFieldUpdateOperationsInput = {
   set?: boolean
+}
+
+export type TournamentCreateNestedOneWithoutSessionsInput = {
+  create?: Prisma.XOR<Prisma.TournamentCreateWithoutSessionsInput, Prisma.TournamentUncheckedCreateWithoutSessionsInput>
+  connectOrCreate?: Prisma.TournamentCreateOrConnectWithoutSessionsInput
+  connect?: Prisma.TournamentWhereUniqueInput
+}
+
+export type TournamentUpdateOneRequiredWithoutSessionsNestedInput = {
+  create?: Prisma.XOR<Prisma.TournamentCreateWithoutSessionsInput, Prisma.TournamentUncheckedCreateWithoutSessionsInput>
+  connectOrCreate?: Prisma.TournamentCreateOrConnectWithoutSessionsInput
+  upsert?: Prisma.TournamentUpsertWithoutSessionsInput
+  connect?: Prisma.TournamentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TournamentUpdateToOneWithWhereWithoutSessionsInput, Prisma.TournamentUpdateWithoutSessionsInput>, Prisma.TournamentUncheckedUpdateWithoutSessionsInput>
 }
 
 export type TournamentCreateNestedOneWithoutReshuffleLogsInput = {
@@ -759,11 +852,15 @@ export type TournamentCreateWithoutClubInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutClubInput = {
@@ -781,11 +878,15 @@ export type TournamentUncheckedCreateWithoutClubInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutClubInput = {
@@ -832,7 +933,130 @@ export type TournamentScalarWhereInput = {
   draftDraw?: Prisma.StringNullableFilter<"Tournament"> | string | null
   draftDrawPublishedAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
   draftDrawNotifiedAt?: Prisma.DateTimeNullableFilter<"Tournament"> | Date | string | null
+  matchMinutes?: Prisma.IntNullableFilter<"Tournament"> | number | null
+  timeZone?: Prisma.StringNullableFilter<"Tournament"> | string | null
+  repeatWeekdays?: Prisma.StringNullableFilter<"Tournament"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Tournament"> | Date | string
+}
+
+export type TournamentCreateWithoutSessionsInput = {
+  id?: string
+  title?: string
+  format: string
+  teamSize?: number | null
+  status?: string
+  structure?: string
+  knockoutCutoff?: number | null
+  bestOf3?: boolean
+  startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
+  draftDraw?: string | null
+  draftDrawPublishedAt?: Date | string | null
+  draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
+  createdAt?: Date | string
+  club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
+  entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
+  matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
+  enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
+}
+
+export type TournamentUncheckedCreateWithoutSessionsInput = {
+  id?: string
+  title?: string
+  clubId: string
+  format: string
+  teamSize?: number | null
+  status?: string
+  structure?: string
+  knockoutCutoff?: number | null
+  bestOf3?: boolean
+  startsAt?: Date | string | null
+  oddPlayerStrategy?: string | null
+  reserveMembershipId?: string | null
+  draftDraw?: string | null
+  draftDrawPublishedAt?: Date | string | null
+  draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
+  createdAt?: Date | string
+  entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
+  matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
+  enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
+}
+
+export type TournamentCreateOrConnectWithoutSessionsInput = {
+  where: Prisma.TournamentWhereUniqueInput
+  create: Prisma.XOR<Prisma.TournamentCreateWithoutSessionsInput, Prisma.TournamentUncheckedCreateWithoutSessionsInput>
+}
+
+export type TournamentUpsertWithoutSessionsInput = {
+  update: Prisma.XOR<Prisma.TournamentUpdateWithoutSessionsInput, Prisma.TournamentUncheckedUpdateWithoutSessionsInput>
+  create: Prisma.XOR<Prisma.TournamentCreateWithoutSessionsInput, Prisma.TournamentUncheckedCreateWithoutSessionsInput>
+  where?: Prisma.TournamentWhereInput
+}
+
+export type TournamentUpdateToOneWithWhereWithoutSessionsInput = {
+  where?: Prisma.TournamentWhereInput
+  data: Prisma.XOR<Prisma.TournamentUpdateWithoutSessionsInput, Prisma.TournamentUncheckedUpdateWithoutSessionsInput>
+}
+
+export type TournamentUpdateWithoutSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.StringFieldUpdateOperationsInput | string
+  teamSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  structure?: Prisma.StringFieldUpdateOperationsInput | string
+  knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
+  entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
+  matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
+  enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
+}
+
+export type TournamentUncheckedUpdateWithoutSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  clubId?: Prisma.StringFieldUpdateOperationsInput | string
+  format?: Prisma.StringFieldUpdateOperationsInput | string
+  teamSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  structure?: Prisma.StringFieldUpdateOperationsInput | string
+  knockoutCutoff?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  bestOf3?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  oddPlayerStrategy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reserveMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
+  matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
+  enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
+  reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateWithoutReshuffleLogsInput = {
@@ -850,11 +1074,15 @@ export type TournamentCreateWithoutReshuffleLogsInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutReshuffleLogsInput = {
@@ -873,10 +1101,14 @@ export type TournamentUncheckedCreateWithoutReshuffleLogsInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutReshuffleLogsInput = {
@@ -910,11 +1142,15 @@ export type TournamentUpdateWithoutReshuffleLogsInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutReshuffleLogsInput = {
@@ -933,10 +1169,14 @@ export type TournamentUncheckedUpdateWithoutReshuffleLogsInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateWithoutEnrollmentsInput = {
@@ -954,11 +1194,15 @@ export type TournamentCreateWithoutEnrollmentsInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutEnrollmentsInput = {
@@ -977,10 +1221,14 @@ export type TournamentUncheckedCreateWithoutEnrollmentsInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutEnrollmentsInput = {
@@ -1014,11 +1262,15 @@ export type TournamentUpdateWithoutEnrollmentsInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutEnrollmentsInput = {
@@ -1037,10 +1289,14 @@ export type TournamentUncheckedUpdateWithoutEnrollmentsInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateWithoutEntrantsInput = {
@@ -1058,11 +1314,15 @@ export type TournamentCreateWithoutEntrantsInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   matches?: Prisma.MatchCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutEntrantsInput = {
@@ -1081,10 +1341,14 @@ export type TournamentUncheckedCreateWithoutEntrantsInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   matches?: Prisma.MatchUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutEntrantsInput = {
@@ -1118,11 +1382,15 @@ export type TournamentUpdateWithoutEntrantsInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutEntrantsInput = {
@@ -1141,10 +1409,14 @@ export type TournamentUncheckedUpdateWithoutEntrantsInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateWithoutMatchesInput = {
@@ -1162,11 +1434,15 @@ export type TournamentCreateWithoutMatchesInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   club: Prisma.ClubCreateNestedOneWithoutTournamentsInput
   entrants?: Prisma.EntrantCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentUncheckedCreateWithoutMatchesInput = {
@@ -1185,10 +1461,14 @@ export type TournamentUncheckedCreateWithoutMatchesInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
   entrants?: Prisma.EntrantUncheckedCreateNestedManyWithoutTournamentInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutTournamentInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedCreateNestedManyWithoutTournamentInput
+  sessions?: Prisma.TournamentSessionUncheckedCreateNestedManyWithoutTournamentInput
 }
 
 export type TournamentCreateOrConnectWithoutMatchesInput = {
@@ -1222,11 +1502,15 @@ export type TournamentUpdateWithoutMatchesInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   club?: Prisma.ClubUpdateOneRequiredWithoutTournamentsNestedInput
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutMatchesInput = {
@@ -1245,10 +1529,14 @@ export type TournamentUncheckedUpdateWithoutMatchesInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentCreateManyClubInput = {
@@ -1266,6 +1554,9 @@ export type TournamentCreateManyClubInput = {
   draftDraw?: string | null
   draftDrawPublishedAt?: Date | string | null
   draftDrawNotifiedAt?: Date | string | null
+  matchMinutes?: number | null
+  timeZone?: string | null
+  repeatWeekdays?: string | null
   createdAt?: Date | string
 }
 
@@ -1284,11 +1575,15 @@ export type TournamentUpdateWithoutClubInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateWithoutClubInput = {
@@ -1306,11 +1601,15 @@ export type TournamentUncheckedUpdateWithoutClubInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entrants?: Prisma.EntrantUncheckedUpdateManyWithoutTournamentNestedInput
   matches?: Prisma.MatchUncheckedUpdateManyWithoutTournamentNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutTournamentNestedInput
   reshuffleLogs?: Prisma.PairingReshuffleLogUncheckedUpdateManyWithoutTournamentNestedInput
+  sessions?: Prisma.TournamentSessionUncheckedUpdateManyWithoutTournamentNestedInput
 }
 
 export type TournamentUncheckedUpdateManyWithoutClubInput = {
@@ -1328,6 +1627,9 @@ export type TournamentUncheckedUpdateManyWithoutClubInput = {
   draftDraw?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   draftDrawPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   draftDrawNotifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  matchMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeZone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repeatWeekdays?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -1341,6 +1643,7 @@ export type TournamentCountOutputType = {
   matches: number
   enrollments: number
   reshuffleLogs: number
+  sessions: number
 }
 
 export type TournamentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1348,6 +1651,7 @@ export type TournamentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extens
   matches?: boolean | TournamentCountOutputTypeCountMatchesArgs
   enrollments?: boolean | TournamentCountOutputTypeCountEnrollmentsArgs
   reshuffleLogs?: boolean | TournamentCountOutputTypeCountReshuffleLogsArgs
+  sessions?: boolean | TournamentCountOutputTypeCountSessionsArgs
 }
 
 /**
@@ -1388,6 +1692,13 @@ export type TournamentCountOutputTypeCountReshuffleLogsArgs<ExtArgs extends runt
   where?: Prisma.PairingReshuffleLogWhereInput
 }
 
+/**
+ * TournamentCountOutputType without action
+ */
+export type TournamentCountOutputTypeCountSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TournamentSessionWhereInput
+}
+
 
 export type TournamentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1405,12 +1716,16 @@ export type TournamentSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   draftDraw?: boolean
   draftDrawPublishedAt?: boolean
   draftDrawNotifiedAt?: boolean
+  matchMinutes?: boolean
+  timeZone?: boolean
+  repeatWeekdays?: boolean
   createdAt?: boolean
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
   entrants?: boolean | Prisma.Tournament$entrantsArgs<ExtArgs>
   matches?: boolean | Prisma.Tournament$matchesArgs<ExtArgs>
   enrollments?: boolean | Prisma.Tournament$enrollmentsArgs<ExtArgs>
   reshuffleLogs?: boolean | Prisma.Tournament$reshuffleLogsArgs<ExtArgs>
+  sessions?: boolean | Prisma.Tournament$sessionsArgs<ExtArgs>
   _count?: boolean | Prisma.TournamentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tournament"]>
 
@@ -1430,6 +1745,9 @@ export type TournamentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   draftDraw?: boolean
   draftDrawPublishedAt?: boolean
   draftDrawNotifiedAt?: boolean
+  matchMinutes?: boolean
+  timeZone?: boolean
+  repeatWeekdays?: boolean
   createdAt?: boolean
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tournament"]>
@@ -1450,6 +1768,9 @@ export type TournamentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   draftDraw?: boolean
   draftDrawPublishedAt?: boolean
   draftDrawNotifiedAt?: boolean
+  matchMinutes?: boolean
+  timeZone?: boolean
+  repeatWeekdays?: boolean
   createdAt?: boolean
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tournament"]>
@@ -1470,16 +1791,20 @@ export type TournamentSelectScalar = {
   draftDraw?: boolean
   draftDrawPublishedAt?: boolean
   draftDrawNotifiedAt?: boolean
+  matchMinutes?: boolean
+  timeZone?: boolean
+  repeatWeekdays?: boolean
   createdAt?: boolean
 }
 
-export type TournamentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "clubId" | "format" | "teamSize" | "status" | "structure" | "knockoutCutoff" | "bestOf3" | "startsAt" | "oddPlayerStrategy" | "reserveMembershipId" | "draftDraw" | "draftDrawPublishedAt" | "draftDrawNotifiedAt" | "createdAt", ExtArgs["result"]["tournament"]>
+export type TournamentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "clubId" | "format" | "teamSize" | "status" | "structure" | "knockoutCutoff" | "bestOf3" | "startsAt" | "oddPlayerStrategy" | "reserveMembershipId" | "draftDraw" | "draftDrawPublishedAt" | "draftDrawNotifiedAt" | "matchMinutes" | "timeZone" | "repeatWeekdays" | "createdAt", ExtArgs["result"]["tournament"]>
 export type TournamentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   club?: boolean | Prisma.ClubDefaultArgs<ExtArgs>
   entrants?: boolean | Prisma.Tournament$entrantsArgs<ExtArgs>
   matches?: boolean | Prisma.Tournament$matchesArgs<ExtArgs>
   enrollments?: boolean | Prisma.Tournament$enrollmentsArgs<ExtArgs>
   reshuffleLogs?: boolean | Prisma.Tournament$reshuffleLogsArgs<ExtArgs>
+  sessions?: boolean | Prisma.Tournament$sessionsArgs<ExtArgs>
   _count?: boolean | Prisma.TournamentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TournamentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1497,6 +1822,7 @@ export type $TournamentPayload<ExtArgs extends runtime.Types.Extensions.Internal
     matches: Prisma.$MatchPayload<ExtArgs>[]
     enrollments: Prisma.$EnrollmentPayload<ExtArgs>[]
     reshuffleLogs: Prisma.$PairingReshuffleLogPayload<ExtArgs>[]
+    sessions: Prisma.$TournamentSessionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1514,6 +1840,9 @@ export type $TournamentPayload<ExtArgs extends runtime.Types.Extensions.Internal
     draftDraw: string | null
     draftDrawPublishedAt: Date | null
     draftDrawNotifiedAt: Date | null
+    matchMinutes: number | null
+    timeZone: string | null
+    repeatWeekdays: string | null
     createdAt: Date
   }, ExtArgs["result"]["tournament"]>
   composites: {}
@@ -1914,6 +2243,7 @@ export interface Prisma__TournamentClient<T, Null = never, ExtArgs extends runti
   matches<T extends Prisma.Tournament$matchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tournament$matchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   enrollments<T extends Prisma.Tournament$enrollmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tournament$enrollmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EnrollmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reshuffleLogs<T extends Prisma.Tournament$reshuffleLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tournament$reshuffleLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PairingReshuffleLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  sessions<T extends Prisma.Tournament$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tournament$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TournamentSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1958,6 +2288,9 @@ export interface TournamentFieldRefs {
   readonly draftDraw: Prisma.FieldRef<"Tournament", 'String'>
   readonly draftDrawPublishedAt: Prisma.FieldRef<"Tournament", 'DateTime'>
   readonly draftDrawNotifiedAt: Prisma.FieldRef<"Tournament", 'DateTime'>
+  readonly matchMinutes: Prisma.FieldRef<"Tournament", 'Int'>
+  readonly timeZone: Prisma.FieldRef<"Tournament", 'String'>
+  readonly repeatWeekdays: Prisma.FieldRef<"Tournament", 'String'>
   readonly createdAt: Prisma.FieldRef<"Tournament", 'DateTime'>
 }
     
@@ -2451,6 +2784,30 @@ export type Tournament$reshuffleLogsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.PairingReshuffleLogScalarFieldEnum | Prisma.PairingReshuffleLogScalarFieldEnum[]
+}
+
+/**
+ * Tournament.sessions
+ */
+export type Tournament$sessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TournamentSession
+   */
+  select?: Prisma.TournamentSessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TournamentSession
+   */
+  omit?: Prisma.TournamentSessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TournamentSessionInclude<ExtArgs> | null
+  where?: Prisma.TournamentSessionWhereInput
+  orderBy?: Prisma.TournamentSessionOrderByWithRelationInput | Prisma.TournamentSessionOrderByWithRelationInput[]
+  cursor?: Prisma.TournamentSessionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TournamentSessionScalarFieldEnum | Prisma.TournamentSessionScalarFieldEnum[]
 }
 
 /**

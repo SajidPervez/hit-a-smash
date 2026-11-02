@@ -60,6 +60,7 @@ export const ModelName = {
   Membership: 'Membership',
   SkillRating: 'SkillRating',
   Tournament: 'Tournament',
+  TournamentSession: 'TournamentSession',
   PairingReshuffleLog: 'PairingReshuffleLog',
   Enrollment: 'Enrollment',
   Entrant: 'Entrant',
@@ -205,10 +206,25 @@ export const TournamentScalarFieldEnum = {
   draftDraw: 'draftDraw',
   draftDrawPublishedAt: 'draftDrawPublishedAt',
   draftDrawNotifiedAt: 'draftDrawNotifiedAt',
+  matchMinutes: 'matchMinutes',
+  timeZone: 'timeZone',
+  repeatWeekdays: 'repeatWeekdays',
   createdAt: 'createdAt'
 } as const
 
 export type TournamentScalarFieldEnum = (typeof TournamentScalarFieldEnum)[keyof typeof TournamentScalarFieldEnum]
+
+
+export const TournamentSessionScalarFieldEnum = {
+  id: 'id',
+  tournamentId: 'tournamentId',
+  date: 'date',
+  startTime: 'startTime',
+  endTime: 'endTime',
+  createdAt: 'createdAt'
+} as const
+
+export type TournamentSessionScalarFieldEnum = (typeof TournamentSessionScalarFieldEnum)[keyof typeof TournamentSessionScalarFieldEnum]
 
 
 export const PairingReshuffleLogScalarFieldEnum = {
@@ -265,6 +281,7 @@ export const MatchScalarFieldEnum = {
   scoreA: 'scoreA',
   scoreB: 'scoreB',
   courtId: 'courtId',
+  courtAssignedAt: 'courtAssignedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   resultRecordedAt: 'resultRecordedAt'

@@ -7,6 +7,7 @@ import {
 } from "@/generated/prisma/enums";
 import { isValidBadmintonScore } from "./scoreValidation";
 import { canRecordResult, matchWithParticipantsInclude } from "./matchService";
+import { assertMatchNotHeld } from "@/server/clubs/matchHolds";
 import { createRoundMatches } from "./tournamentService";
 import {
   scheduleMatchResultNotice,
@@ -300,6 +301,8 @@ export async function recordGameResult(input: {
   userId: string;
   scoreA: number;
   scoreB: number;
+  /** A club admin may score a match that is waiting on another of a player's. */
+  overrideHold?: boolean;
 }) {
   assertValidScore(input.scoreA, input.scoreB);
 
@@ -318,6 +321,12 @@ export async function recordGameResult(input: {
       if (!(await canRecordResult(input.userId, match, tx))) {
         throw new ForbiddenError();
       }
+      await assertMatchNotHeld(tx, {
+        clubId: match.tournament.clubId,
+        matchId: input.matchId,
+        userId: input.userId,
+        override: input.overrideHold,
+      });
 
       const winnerSide =
         input.scoreA > input.scoreB ? MatchSide.A : MatchSide.B;

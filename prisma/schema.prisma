@@ -205,12 +205,37 @@ model Tournament {
   // Set the first time members were emailed about a draft; never cleared, so
   // republishing doesn't email again.
   draftDrawNotifiedAt  DateTime?
+  // Time planning: average minutes per match and the IANA timezone the
+  // sessions' wall-clock times are in. Planned match times are computed on
+  // read from these plus the sessions; nothing is stored per match.
+  matchMinutes   Int?
+  timeZone       String?
+  // Weekdays extra (projected) sessions fall on, as comma-separated numbers
+  // 0-6 with 0 = Sunday ("3" = Wednesdays, "3,6" = Wed and Sat). Null means
+  // every day. Only used to estimate sessions beyond the configured ones.
+  repeatWeekdays String?
   createdAt      DateTime            @default(now())
 
   entrants        Entrant[]
   matches         Match[]
   enrollments     Enrollment[]
   reshuffleLogs   PairingReshuffleLog[]
+  sessions        TournamentSession[]
+}
+
+/// A block of court time an admin made available to a tournament: a date plus
+/// wall-clock start and end ("YYYY-MM-DD", "HH:mm") in the tournament's
+/// timeZone. Named TournamentSession because Session is the login table.
+model TournamentSession {
+  id           String     @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  date         String
+  startTime    String
+  endTime      String
+  createdAt    DateTime   @default(now())
+
+  @@index([tournamentId, date, startTime])
 }
 
 enum OddPlayerStrategy {
@@ -322,11 +347,14 @@ model Match {
   winner       Entrant? @relation("Winner", fields: [winnerId], references: [id])
   scoreA       Int?
   scoreB       Int?
-  // Court assigned by an admin. A court can only sit on one undecided match
-  // at a time across the club (enforced by courtService); deciding a match
-  // frees its court.
+  // Court assigned by an admin. Several undecided matches can queue on a
+  // court; deciding a match moves its queue along.
   courtId      String?
   court        Court?  @relation(fields: [courtId], references: [id])
+  // When the match was put on that court. Together with the session start and
+  // the matches ahead of it, it says when the match's allotted time began, so a
+  // match whose time has run out can be treated as over (see courtTimeline.ts).
+  courtAssignedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
   resultRecordedAt DateTime?

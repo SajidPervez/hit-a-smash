@@ -155,7 +155,7 @@ export class TournamentArchivedError extends Error {
   }
 }
 
-async function requireAdminMembership(clubId: string, userId: string) {
+export async function requireAdminMembership(clubId: string, userId: string) {
   const membership = await prisma.membership.findUnique({
     where: { userId_clubId: { userId, clubId } },
   });
@@ -1072,6 +1072,7 @@ export async function getTournamentById(tournamentId: string) {
   const tournament = await prisma.tournament.findUnique({
     where: { id: tournamentId },
     include: {
+      sessions: { orderBy: [{ date: "asc" }, { startTime: "asc" }] },
       entrants: {
         // Stable order: entrant colors/numbers are assigned by list position.
         orderBy: { id: "asc" },

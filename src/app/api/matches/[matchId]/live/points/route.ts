@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, UnauthorizedError } from "@/server/auth/requestAuth";
 import {
+  HoldOverrideForbiddenError,
+  MatchHeldError,
+} from "@/server/clubs/matchHolds";
+import {
   awardPoint,
   MatchNotFoundError,
   ForbiddenError,
@@ -43,6 +47,12 @@ export async function POST(
     }
     if (err instanceof ForbiddenError) {
       return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    if (err instanceof HoldOverrideForbiddenError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    if (err instanceof MatchHeldError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
     }
     if (err instanceof MatchNotFoundError) {
       return NextResponse.json({ error: err.message }, { status: 404 });
