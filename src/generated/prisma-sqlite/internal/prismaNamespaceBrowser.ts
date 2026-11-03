@@ -200,6 +200,7 @@ export const TournamentScalarFieldEnum = {
   structure: 'structure',
   knockoutCutoff: 'knockoutCutoff',
   bestOf3: 'bestOf3',
+  knockoutBestOf3: 'knockoutBestOf3',
   startsAt: 'startsAt',
   oddPlayerStrategy: 'oddPlayerStrategy',
   reserveMembershipId: 'reserveMembershipId',

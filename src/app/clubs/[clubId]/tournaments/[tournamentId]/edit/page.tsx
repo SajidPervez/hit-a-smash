@@ -43,6 +43,7 @@ export default async function EditTournamentPage({
         structure: tournament.structure,
         knockoutCutoff: tournament.knockoutCutoff,
         bestOf3: tournament.bestOf3,
+        knockoutBestOf3: tournament.knockoutBestOf3,
       }}
     />
   );

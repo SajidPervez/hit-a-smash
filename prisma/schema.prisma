@@ -186,6 +186,10 @@ model Tournament {
   structure      TournamentStructure @default(SINGLE_ELIMINATION)
   knockoutCutoff Int?
   bestOf3        Boolean             @default(false)
+  // Knockout-stage override of bestOf3 (final included). Null means the
+  // knockout follows bestOf3, which is how tournaments from before this
+  // column behave. See matchFormat.ts.
+  knockoutBestOf3 Boolean?
   // Optional tournament start date set by an admin. Setting or changing it
   // emails the club's active members (see emailService).
   startsAt       DateTime?

@@ -46,6 +46,60 @@ async function getCreateTournamentError(response: Response): Promise<string> {
     : "Could not create tournament.";
 }
 
+function MatchFormatField({
+  labelId,
+  label,
+  bestOf3,
+  onChange,
+}: {
+  labelId: string;
+  label: string;
+  bestOf3: boolean;
+  onChange: (bestOf3: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label className="eyebrow" id={labelId}>
+        {label}
+      </Label>
+      <RadioGroup
+        aria-labelledby={labelId}
+        className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+        value={bestOf3 ? "BEST_OF_3" : "SINGLE_GAME"}
+        onValueChange={(value) => onChange(value === "BEST_OF_3")}
+      >
+        {(
+          [
+            {
+              value: "SINGLE_GAME",
+              label: "SINGLE GAME",
+              hint: "One game to 21 decides each match",
+            },
+            {
+              value: "BEST_OF_3",
+              label: "BEST OF 3",
+              hint: "First to win 2 games takes the match",
+            },
+          ] as const
+        ).map((o) => (
+          <label
+            key={o.value}
+            className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-elevated p-3.5 transition-colors hover:border-primary/40 has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/10"
+          >
+            <RadioGroupItem value={o.value} />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-mono text-[0.8125rem] font-bold tracking-[0.06em]">
+                {o.label}
+              </span>
+              <span className="text-xs text-muted-foreground">{o.hint}</span>
+            </span>
+          </label>
+        ))}
+      </RadioGroup>
+    </div>
+  );
+}
+
 export type TournamentSettings = {
   id: string;
   title: string;
@@ -54,6 +108,7 @@ export type TournamentSettings = {
   structure: Structure;
   knockoutCutoff: number | null;
   bestOf3: boolean;
+  knockoutBestOf3: boolean | null;
 };
 
 export default function NewTournamentForm({
@@ -87,6 +142,11 @@ export default function NewTournamentForm({
       2,
   );
   const [bestOf3, setBestOf3] = useState(tournament?.bestOf3 ?? false);
+  // A tournament from before the knockout had its own setting follows the
+  // group stage, so that is what the form shows for it.
+  const [knockoutBestOf3, setKnockoutBestOf3] = useState(
+    tournament?.knockoutBestOf3 ?? tournament?.bestOf3 ?? false,
+  );
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -127,6 +187,7 @@ export default function NewTournamentForm({
                 structure: effectiveStructure,
                 knockoutCutoff: selectedKnockoutCutoff,
                 bestOf3,
+                knockoutBestOf3,
               }
             : {}),
         }),
@@ -289,47 +350,19 @@ export default function NewTournamentForm({
 
             {effectiveStructure === "GROUP_KNOCKOUT" && (
               <>
-                <div className="flex flex-col gap-2">
-                  <Label className="eyebrow" id="match-format-label">
-                    Match format
-                  </Label>
-                  <RadioGroup
-                    aria-labelledby="match-format-label"
-                    className="grid grid-cols-1 gap-2 sm:grid-cols-2"
-                    value={bestOf3 ? "BEST_OF_3" : "SINGLE_GAME"}
-                    onValueChange={(value) => setBestOf3(value === "BEST_OF_3")}
-                  >
-                    {(
-                      [
-                        {
-                          value: "SINGLE_GAME",
-                          label: "SINGLE GAME",
-                          hint: "One game to 21 decides each match",
-                        },
-                        {
-                          value: "BEST_OF_3",
-                          label: "BEST OF 3",
-                          hint: "First to win 2 games takes the match",
-                        },
-                      ] as const
-                    ).map((o) => (
-                      <label
-                        key={o.value}
-                        className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-elevated p-3.5 transition-colors hover:border-primary/40 has-[[data-checked]]:border-primary has-[[data-checked]]:bg-primary/10"
-                      >
-                        <RadioGroupItem value={o.value} />
-                        <span className="flex flex-col gap-0.5">
-                          <span className="font-mono text-[0.8125rem] font-bold tracking-[0.06em]">
-                            {o.label}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {o.hint}
-                          </span>
-                        </span>
-                      </label>
-                    ))}
-                  </RadioGroup>
-                </div>
+                <MatchFormatField
+                  labelId="group-format-label"
+                  label="Group stage format"
+                  bestOf3={bestOf3}
+                  onChange={setBestOf3}
+                />
+
+                <MatchFormatField
+                  labelId="knockout-format-label"
+                  label="Knockout format (final included)"
+                  bestOf3={knockoutBestOf3}
+                  onChange={setKnockoutBestOf3}
+                />
 
                 <div className="flex flex-col gap-2">
                   <Label className="eyebrow" id="cutoff-label">
@@ -369,7 +402,7 @@ export default function NewTournamentForm({
               You finalize it when the roster&apos;s ready — Round 1 is
               generated at that point, not before.
               {effectiveStructure === "GROUP_KNOCKOUT" &&
-                ` Entrants play a round-robin group stage first; the top ${selectedKnockoutCutoff} finishers then move into a seeded knockout bracket. Matches are ${bestOf3 ? "best of 3 games" : "a single game to 21"}.`}
+                ` Entrants play a round-robin group stage first; the top ${selectedKnockoutCutoff} finishers then move into a seeded knockout bracket. Group matches are ${bestOf3 ? "best of 3 games" : "a single game to 21"}; knockout matches, final included, are ${knockoutBestOf3 ? "best of 3 games" : "a single game to 21"}.`}
             </p>
 
             {error && <p className="text-sm text-destructive">{error}</p>}
