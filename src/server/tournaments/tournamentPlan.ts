@@ -305,9 +305,10 @@ export function computeTournamentPlan(input: {
 }
 
 /**
- * "~7:20 PM" in the tournament's timezone. Pass `nowMs` to put the weekday in
- * front ("Sun ~7:20 PM") when the time is not today, so a match tomorrow
- * never reads as one tonight.
+ * "~7:20 PM" in the tournament's timezone. Pass `nowMs` to put the day in
+ * front ("Sun, Nov 8 ~7:20 PM") when the time is not today, so a match tomorrow
+ * never reads as one tonight, and the same weekday a week later never reads as
+ * the same slot.
  */
 export function formatPlannedTime(
   ms: number,
@@ -318,7 +319,8 @@ export function formatPlannedTime(
   if (nowMs === undefined || zonedDateString(ms, timeZone) === zonedDateString(nowMs, timeZone)) {
     return time;
   }
-  return `${formatInZone(ms, timeZone, { weekday: "short" })} ${time}`;
+  const day = formatInZone(ms, timeZone, { weekday: "short", month: "short", day: "numeric" });
+  return `${day} ${time}`;
 }
 
 /** "Sat 31 Oct, 8:30 to 11:30 PM": a session's day and hours in the tournament's timezone. */
