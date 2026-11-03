@@ -183,17 +183,17 @@ describe("computeTournamentPlan: times", () => {
     );
   });
 
-  it("shows the weekday only when the time is not today", () => {
+  it("shows the day only when the time is not today", () => {
     const ms = Date.parse("2026-07-01T17:00:00Z"); // 6 PM Wednesday in London
     const sameDay = Date.parse("2026-07-01T09:00:00Z");
     const dayBefore = Date.parse("2026-06-30T09:00:00Z");
     expect(formatPlannedTime(ms, "Europe/London", sameDay)).toBe("~6:00 PM");
-    expect(formatPlannedTime(ms, "Europe/London", dayBefore)).toBe("Wed ~6:00 PM");
+    expect(formatPlannedTime(ms, "Europe/London", dayBefore)).toBe("Wed, Jul 1 ~6:00 PM");
     expect(formatPlannedTime(ms, "Europe/London")).toBe("~6:00 PM");
     // Late evening UTC is already tomorrow in Singapore.
     const lateUtc = Date.parse("2026-07-01T17:30:00Z");
     expect(formatPlannedTime(ms, "Asia/Singapore", lateUtc)).toBe("~1:00 AM");
-    expect(formatPlannedTime(ms, "Asia/Singapore", dayBefore)).toBe("Thu ~1:00 AM");
+    expect(formatPlannedTime(ms, "Asia/Singapore", dayBefore)).toBe("Thu, Jul 2 ~1:00 AM");
   });
 
   it("repeats the last session's hours on projected days", () => {
@@ -349,6 +349,20 @@ describe("computeTournamentPlan: which days extra sessions fall on", () => {
     expect(result.daysNeeded).toBe(3);
     expect(result.repeatWeekdays).toEqual([3]);
     expect(endsAt(result)).toBe("2026-11-18T18:40:00.000Z"); // Wed 11th, Wed 18th
+  });
+
+  it("labels the same slot on two different Wednesdays differently", () => {
+    const nowMs = Date.parse("2026-11-03T12:00:00Z");
+    const result = plan([3], nowMs);
+    const slotStarts = Object.values(result.byMatchId).map((m) => m.startMs);
+    const thisWeek = Date.parse("2026-11-04T18:40:00Z");
+    const nextWeek = Date.parse("2026-11-11T18:40:00Z");
+    expect(slotStarts).toContain(thisWeek);
+    expect(slotStarts).toContain(nextWeek);
+    // Same weekday and clock time a week apart: must not read as a double-booking.
+    expect(formatPlannedTime(thisWeek, "UTC", nowMs)).not.toBe(
+      formatPlannedTime(nextWeek, "UTC", nowMs),
+    );
   });
 
   it("alternates between several weekdays", () => {

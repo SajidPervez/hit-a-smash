@@ -66,13 +66,13 @@ describe("CourtSchedulePanel planned times", () => {
     expect(screen.getByText("Round 1 · ~6:20 PM")).toBeInTheDocument();
   });
 
-  it("puts the weekday on a time that isn't today, so tomorrow never reads as tonight", () => {
+  it("puts the day on a time that isn't today, so tomorrow never reads as tonight", () => {
     // "Now" is Friday; both matches are on Saturday the 7th.
     render(
       panel({ planned, timeZone: "UTC", nowMs: Date.parse("2026-11-06T20:00:00Z") }),
     );
-    expect(screen.getByText("Round 1 · Sat ~6:00 PM")).toBeInTheDocument();
-    expect(screen.getByText("Round 1 · Sat ~6:20 PM")).toBeInTheDocument();
+    expect(screen.getByText("Round 1 · Sat, Nov 7 ~6:00 PM")).toBeInTheDocument();
+    expect(screen.getByText("Round 1 · Sat, Nov 7 ~6:20 PM")).toBeInTheDocument();
   });
 
   it("leaves the weekday off for a time today", () => {
