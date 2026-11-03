@@ -28,6 +28,8 @@ import {
 } from "@/server/tournaments/tournamentPlan";
 import EntrantNameEditor from "./EntrantNameEditor";
 import TournamentTitleEditor from "./TournamentTitleEditor";
+import KnockoutFormatEditor from "./KnockoutFormatEditor";
+import { isBestOf3Match } from "@/server/tournaments/matchFormat";
 import {
   formatTournamentStartDate,
 } from "@/server/tournaments/tournamentNotifications";
@@ -438,8 +440,21 @@ export default async function TournamentPage({
             <p className="pt-1 text-sm text-muted-foreground">
               {tournament.structure === "SINGLE_ELIMINATION"
                 ? "Single elimination — winners advance; an unmatched entrant receives a knockout bye. Each match is one game to 21."
-                : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance. Matches are ${tournament.bestOf3 ? "best of 3 games — first to win 2 games takes the match" : "a single game to 21"}.`}
+                : `Group + knockout — every entrant pair plays once; an odd group has a rest round, then the top ${tournament.knockoutCutoff} advance. Group matches are ${tournament.bestOf3 ? "best of 3 games — first to win 2 games takes the match" : "a single game to 21"}; knockout matches, final included, are ${isBestOf3Match(tournament, "KNOCKOUT") ? "best of 3 games" : "a single game to 21"}.`}
             </p>
+            {isAdmin &&
+              tournament.structure === "GROUP_KNOCKOUT" &&
+              (tournament.status === "ENROLLING" ||
+                tournament.status === "ACTIVE" ||
+                tournament.status === "PAUSED") &&
+              !tournament.matches.some(
+                (m) => m.stage === "KNOCKOUT" && m.games.length > 0,
+              ) && (
+                <KnockoutFormatEditor
+                  tournamentId={tournament.id}
+                  bestOf3={isBestOf3Match(tournament, "KNOCKOUT")}
+                />
+              )}
           </CardHeader>
           {((tournament.status === "COMPLETED" && finalMatch?.winnerId) ||
             tournament.startsAt) && (
@@ -908,14 +923,15 @@ export default async function TournamentPage({
           const gamesWonA = m.games.filter((g) => g.winnerSide === "A").length;
           const gamesWonB = m.games.filter((g) => g.winnerSide === "B").length;
           // Best-of-3 shows games won; single-game shows the game score.
+          const matchBestOf3 = isBestOf3Match(tournament, m.stage);
           const scoreA =
-            tournament.bestOf3
+            matchBestOf3
               ? m.games.length > 0
                 ? gamesWonA
                 : null
               : (m.games[0]?.scoreA ?? null);
           const scoreB =
-            tournament.bestOf3
+            matchBestOf3
               ? m.games.length > 0
                 ? gamesWonB
                 : null
@@ -1006,7 +1022,7 @@ export default async function TournamentPage({
                         winnerId={m.winnerId}
                         canRecord={canRecord}
                         canCorrect={canCorrect}
-                        bestOf3={tournament.bestOf3}
+                        bestOf3={matchBestOf3}
                         userSide={userSideOf(m)}
                       />
                     );

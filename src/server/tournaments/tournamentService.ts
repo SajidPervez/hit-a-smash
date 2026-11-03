@@ -247,6 +247,7 @@ async function validateTournamentSettings(input: {
   structure?: TournamentStructure;
   knockoutCutoff?: number | null;
   bestOf3?: boolean;
+  knockoutBestOf3?: boolean;
 }) {
   const structure = input.structure ?? TournamentStructure.SINGLE_ELIMINATION;
   const knockoutCutoff = input.knockoutCutoff ?? undefined;
@@ -265,6 +266,11 @@ async function validateTournamentSettings(input: {
     if (input.bestOf3 !== undefined) {
       throw new InvalidMatchFormatError(
         "bestOf3 is only valid for GROUP_KNOCKOUT tournaments",
+      );
+    }
+    if (input.knockoutBestOf3 !== undefined) {
+      throw new InvalidMatchFormatError(
+        "knockoutBestOf3 is only valid for GROUP_KNOCKOUT tournaments",
       );
     }
   }
@@ -306,6 +312,8 @@ export async function createTournament(input: {
   structure?: TournamentStructure;
   knockoutCutoff?: number;
   bestOf3?: boolean;
+  /** Best of 3 for the knockout stage, final included. Omit to follow bestOf3. */
+  knockoutBestOf3?: boolean;
 }) {
   await requireAdminMembership(input.clubId, input.requestedByUserId);
 
@@ -323,6 +331,10 @@ export async function createTournament(input: {
       bestOf3:
         structure === TournamentStructure.GROUP_KNOCKOUT &&
         input.bestOf3 === true,
+      knockoutBestOf3:
+        structure === TournamentStructure.GROUP_KNOCKOUT
+          ? (input.knockoutBestOf3 ?? null)
+          : null,
     },
   });
 }
@@ -342,6 +354,7 @@ export async function updateTournamentSettings(input: {
   structure?: TournamentStructure;
   knockoutCutoff?: number;
   bestOf3?: boolean;
+  knockoutBestOf3?: boolean;
 }) {
   const tournament = await prisma.tournament.findUnique({
     where: { id: input.tournamentId },
@@ -370,6 +383,10 @@ export async function updateTournamentSettings(input: {
       bestOf3:
         structure === TournamentStructure.GROUP_KNOCKOUT &&
         input.bestOf3 === true,
+      knockoutBestOf3:
+        structure === TournamentStructure.GROUP_KNOCKOUT
+          ? (input.knockoutBestOf3 ?? null)
+          : null,
       // A published draft was built for the old format/team size. The publish
       // time is kept so the admin is told it was withdrawn.
       draftDraw: null,
@@ -426,6 +443,58 @@ export async function renameTournament(input: {
   return prisma.tournament.update({
     where: { id: input.tournamentId },
     data: { title },
+  });
+}
+
+export class KnockoutFormatLockedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "KnockoutFormatLockedError";
+  }
+}
+
+/**
+ * Switches the knockout stage (final included) between best of 3 and a single
+ * game, at any point until a knockout game has been scored. Unlike
+ * updateTournamentSettings it works while the tournament is running, and it
+ * leaves the group stage and the draw alone. Admin only.
+ */
+export async function setKnockoutBestOf3(input: {
+  tournamentId: string;
+  requestedByUserId: string;
+  knockoutBestOf3: boolean;
+}) {
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: input.tournamentId },
+  });
+  if (!tournament) {
+    throw new TournamentNotFoundError(input.tournamentId);
+  }
+  await requireAdminMembership(tournament.clubId, input.requestedByUserId);
+  if (tournament.structure !== TournamentStructure.GROUP_KNOCKOUT) {
+    throw new InvalidMatchFormatError(
+      "The knockout format only applies to GROUP_KNOCKOUT tournaments",
+    );
+  }
+  if (
+    tournament.status === TournamentStatus.COMPLETED ||
+    tournament.status === TournamentStatus.CANCELLED
+  ) {
+    throw new KnockoutFormatLockedError(
+      "This tournament is over, so its match format can't change",
+    );
+  }
+  const scored = await prisma.game.count({
+    where: { match: { tournamentId: input.tournamentId, stage: MatchStage.KNOCKOUT } },
+  });
+  if (scored > 0) {
+    throw new KnockoutFormatLockedError(
+      "A knockout game has already been scored, so the knockout format can't change",
+    );
+  }
+  return prisma.tournament.update({
+    where: { id: input.tournamentId },
+    data: { knockoutBestOf3: input.knockoutBestOf3 },
   });
 }
 

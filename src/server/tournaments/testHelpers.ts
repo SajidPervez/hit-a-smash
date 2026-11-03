@@ -19,6 +19,7 @@ export async function createAndFinalizeTournament(input: {
   structure?: TournamentStructure;
   knockoutCutoff?: number;
   bestOf3?: boolean;
+  knockoutBestOf3?: boolean;
 }) {
   const shell = await createTournament({
     clubId: input.clubId,
@@ -32,7 +33,10 @@ export async function createAndFinalizeTournament(input: {
     // unless a test explicitly opts into single-game matches. Single-
     // elimination fixtures omit the flag entirely (it's invalid there).
     ...(input.structure === TournamentStructure.GROUP_KNOCKOUT
-      ? { bestOf3: input.bestOf3 ?? true }
+      ? {
+          bestOf3: input.bestOf3 ?? true,
+          knockoutBestOf3: input.knockoutBestOf3,
+        }
       : {}),
   });
 

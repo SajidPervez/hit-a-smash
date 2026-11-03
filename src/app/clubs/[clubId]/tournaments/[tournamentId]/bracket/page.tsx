@@ -4,6 +4,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
+import { isBestOf3Match } from "@/server/tournaments/matchFormat";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import LiveBadge from "@/components/LiveBadge";
@@ -84,13 +85,13 @@ export default async function BracketPage({
           scoreA:
             match.stage === null
               ? match.scoreA
-              : tournament.bestOf3
+              : isBestOf3Match(tournament, match.stage)
                 ? gamesWon("A")
                 : gameScore("A"),
           scoreB:
             match.stage === null
               ? match.scoreB
-              : tournament.bestOf3
+              : isBestOf3Match(tournament, match.stage)
                 ? gamesWon("B")
                 : gameScore("B"),
           winnerName: match.winnerId ? entrantName(match.winnerId) : null,

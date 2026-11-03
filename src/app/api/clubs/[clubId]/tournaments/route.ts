@@ -17,6 +17,7 @@ const createTournamentSchema = z.object({
   structure: z.enum(["SINGLE_ELIMINATION", "GROUP_KNOCKOUT"]).optional(),
   knockoutCutoff: z.number().int().positive().optional(),
   bestOf3: z.boolean().optional(),
+  knockoutBestOf3: z.boolean().optional(),
 });
 
 export async function POST(
@@ -44,6 +45,7 @@ export async function POST(
       structure: parsed.data.structure,
       knockoutCutoff: parsed.data.knockoutCutoff,
       bestOf3: parsed.data.bestOf3,
+      knockoutBestOf3: parsed.data.knockoutBestOf3,
     });
     return NextResponse.json({ tournament }, { status: 201 });
   } catch (err) {

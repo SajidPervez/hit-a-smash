@@ -6,6 +6,7 @@ import {
   TournamentStructure,
 } from "@/generated/prisma/enums";
 import { isValidBadmintonScore } from "./scoreValidation";
+import { gamesToWinFor } from "./matchFormat";
 import { canRecordResult, matchWithParticipantsInclude } from "./matchService";
 import { assertMatchNotHeld } from "@/server/clubs/matchHolds";
 import { createRoundMatches } from "./tournamentService";
@@ -294,7 +295,8 @@ async function deleteMatchesWithGames(
  * Records the final score of the next game in a group-stage or knockout
  * Match (direct score entry only, no live point-by-point scoring in this
  * phase). Sets Match.winnerId once either side reaches the games needed:
- * 2 for best-of-3 tournaments, 1 otherwise (single game decides).
+ * 2 for a best-of-3 stage, 1 otherwise (single game decides). The group and
+ * knockout stages can differ, see matchFormat.ts.
  */
 export async function recordGameResult(input: {
   matchId: string;
@@ -356,7 +358,7 @@ export async function recordGameResult(input: {
       const bWins = allGames.filter(
         (record) => record.winnerSide === MatchSide.B,
       ).length;
-      const gamesToWin = match.tournament.bestOf3 ? 2 : 1;
+      const gamesToWin = gamesToWinFor(match.tournament, match.stage);
 
       if (aWins < gamesToWin && bWins < gamesToWin) {
         return { match, game };
@@ -603,7 +605,7 @@ export async function correctGameResult(input: {
       const bWins = allGames.filter(
         (game) => game.winnerSide === MatchSide.B,
       ).length;
-      const gamesToWin = match.tournament.bestOf3 ? 2 : 1;
+      const gamesToWin = gamesToWinFor(match.tournament, match.stage);
       const winnerId =
         aWins >= gamesToWin
           ? match.entrantAId

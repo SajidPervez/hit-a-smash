@@ -27,6 +27,7 @@ import { describeHold, getMatchHolds } from "@/server/clubs/matchHolds";
 import HeldScoreGate from "../clubs/[clubId]/tournaments/[tournamentId]/HeldScoreGate";
 import MatchGamesPanel from "../clubs/[clubId]/tournaments/[tournamentId]/MatchGamesPanel";
 import ScoreEntryForm from "../clubs/[clubId]/tournaments/[tournamentId]/ScoreEntryForm";
+import { isBestOf3Match } from "@/server/tournaments/matchFormat";
 import { cn } from "@/lib/utils";
 
 function formatLabel(format: string) {
@@ -165,7 +166,7 @@ export default async function MatchesPage({
   // the score directly on the match.
   const displayScores = (match: (typeof tournament.matches)[number]) => {
     if (match.stage === "GROUP" || match.stage === "KNOCKOUT") {
-      if (tournament.bestOf3) {
+      if (isBestOf3Match(tournament, match.stage)) {
         if (match.games.length === 0) return [null, null] as const;
         return [
           match.games.filter((g) => g.winnerSide === "A").length,
@@ -490,7 +491,7 @@ export default async function MatchesPage({
                                 winnerId={match.winnerId}
                                 canRecord={canRecord}
                                 canCorrect={canCorrect}
-                                bestOf3={tournament.bestOf3}
+                                bestOf3={isBestOf3Match(tournament, match.stage)}
                                 userSide={userSideOf(match)}
                               />
                             );

@@ -19,6 +19,7 @@ const updateTournamentSchema = z.object({
   structure: z.enum(["SINGLE_ELIMINATION", "GROUP_KNOCKOUT"]).optional(),
   knockoutCutoff: z.number().int().positive().optional(),
   bestOf3: z.boolean().optional(),
+  knockoutBestOf3: z.boolean().optional(),
 });
 
 export async function PATCH(
