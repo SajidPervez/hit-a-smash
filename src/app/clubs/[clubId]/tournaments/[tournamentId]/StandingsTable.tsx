@@ -24,10 +24,13 @@ export default function StandingsTable({
   rows,
   entrantName,
   badgeByEntrant,
+  advanceCount,
 }: {
   rows: StandingsRowProps[];
   entrantName: (entrantId: string) => string;
   badgeByEntrant?: (entrantId: string) => EntrantBadgeType | undefined;
+  /** Draws a dashed line under this many top places: who is going through. */
+  advanceCount?: number | null;
 }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground">No group results yet.</p>;
@@ -48,8 +51,13 @@ export default function StandingsTable({
         {rows.map((r) => {
           const badge = badgeByEntrant?.(r.entrantId);
           const isGold = r.rank === 1 && r.wins > 0;
+          const lastToAdvance =
+            advanceCount != null && advanceCount < rows.length && r.rank === advanceCount;
           return (
-            <TableRow key={r.entrantId}>
+            <TableRow
+              key={r.entrantId}
+              className={cn(lastToAdvance && "border-b-2 border-dashed border-primary/40")}
+            >
               <TableCell
                 className={cn(
                   "font-mono text-sm font-bold tabular-nums",

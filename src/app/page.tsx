@@ -5,6 +5,8 @@ import { listClubsForUser } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
 import { getClubActivitySummary } from "@/server/activity/activityService";
+import { getHomeStandings } from "@/server/tournaments/homeStandings";
+import StandingsTable from "./clubs/[clubId]/tournaments/[tournamentId]/StandingsTable";
 import LeaderboardPreview from "./LeaderboardPreview";
 import ActivityHomeSummary from "./ActivityHomeSummary";
 import LiveBadge from "@/components/LiveBadge";
@@ -91,6 +93,9 @@ export default async function Home() {
   const activeTournaments = tournaments.filter((t) => t.status === "ACTIVE");
   const featuredTournament = activeTournaments[0] ?? tournaments[0] ?? null;
   const isFeaturedLive = featuredTournament?.status === "ACTIVE";
+  const homeStandings = featuredTournament
+    ? await getHomeStandings(featuredTournament)
+    : null;
 
   const stats = [
     {
@@ -236,6 +241,38 @@ export default async function Home() {
           )}
         </CardContent>
       </Card>
+
+      {featuredTournament && homeStandings && (
+        <Card>
+          <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-1 space-y-0">
+            <span className="eyebrow">GROUP STANDINGS · {homeStandings.title}</span>
+            <Link
+              href={`/clubs/${activeClub.id}/tournaments/${featuredTournament.id}`}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              Full standings and matches
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <StandingsTable
+              rows={homeStandings.rows}
+              entrantName={(entrantId) =>
+                homeStandings.rows.find((row) => row.entrantId === entrantId)?.name ?? "Unknown"
+              }
+              badgeByEntrant={(entrantId) =>
+                homeStandings.rows.find((row) => row.entrantId === entrantId)?.badge
+              }
+              advanceCount={homeStandings.knockoutCutoff}
+            />
+            {homeStandings.knockoutCutoff != null && (
+              <p className="text-xs text-muted-foreground">
+                Top {homeStandings.knockoutCutoff} go through to the knockout.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <ActivityHomeSummary
         clubId={activeClub.id}

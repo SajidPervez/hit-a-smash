@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   listTournamentsForClub: vi.fn(),
   getClubLeaderboard: vi.fn(),
   getClubActivitySummary: vi.fn(),
+  getHomeStandings: vi.fn(),
 }));
 const {
   getCurrentUserFromCookies,
@@ -15,7 +16,12 @@ const {
   listTournamentsForClub,
   getClubLeaderboard,
   getClubActivitySummary,
+  getHomeStandings,
 } = mocks;
+
+vi.mock("@/server/tournaments/homeStandings", () => ({
+  getHomeStandings: mocks.getHomeStandings,
+}));
 
 vi.mock("@/server/auth/serverSession", () => ({
   getCurrentUserFromCookies: mocks.getCurrentUserFromCookies,
@@ -48,6 +54,7 @@ describe("Home dashboard", () => {
       },
     ]);
     listTournamentsForClub.mockResolvedValue([]);
+    getHomeStandings.mockResolvedValue(null);
     getClubLeaderboard.mockResolvedValue([]);
     getClubActivitySummary.mockResolvedValue({
       hasFreshActivity: false,
@@ -122,6 +129,62 @@ describe("Home dashboard", () => {
     expect(screen.getByText("No tournaments yet")).toBeInTheDocument();
     const cta = screen.getByRole("button", { name: "Create tournament" });
     expect(cta).toHaveAttribute("href", "/clubs/club-1/tournaments/new");
+  });
+
+  describe("group standings card", () => {
+    const standings = {
+      tournamentId: "tournament-1",
+      title: "The Smash Bash 2026",
+      knockoutCutoff: 2,
+      rows: [
+        { entrantId: "e1", rank: 1, wins: 2, losses: 0, pointRatio: 1.4, pointsWon: 42, pointsLost: 30, name: "Ali & Ahmad", badge: undefined },
+        { entrantId: "e2", rank: 2, wins: 1, losses: 1, pointRatio: 1, pointsWon: 36, pointsLost: 36, name: "Abdullah & Yusuf", badge: undefined },
+        { entrantId: "e3", rank: 3, wins: 0, losses: 2, pointRatio: 0.7, pointsWon: 30, pointsLost: 42, name: "Adnan & Murtaza", badge: undefined },
+      ],
+    };
+    const liveTournament = {
+      id: "tournament-1",
+      title: "The Smash Bash 2026",
+      format: "DOUBLES",
+      teamSize: null,
+      status: "ACTIVE",
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 2,
+    };
+
+    it("shows the live tournament's standings under Match Center, with a link to the full page", async () => {
+      listTournamentsForClub.mockResolvedValue([liveTournament]);
+      getHomeStandings.mockResolvedValue(standings);
+
+      const { container } = render(await Home());
+
+      expect(getHomeStandings).toHaveBeenCalledWith(liveTournament);
+      expect(screen.getByText(/GROUP STANDINGS · The Smash Bash 2026/)).toBeInTheDocument();
+      expect(screen.getByText("Ali & Ahmad")).toBeInTheDocument();
+      expect(screen.getByText("Adnan & Murtaza")).toBeInTheDocument();
+      expect(screen.getByText("Top 2 go through to the knockout.")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /Full standings and matches/ }),
+      ).toHaveAttribute("href", "/clubs/club-1/tournaments/tournament-1");
+
+      const label = (text: string) =>
+        Array.from(container.querySelectorAll("span")).find((el) =>
+          el.textContent?.startsWith(text),
+        )!;
+      const follows = (a: Element, b: Element) =>
+        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(follows(label("MATCH CENTER"), label("GROUP STANDINGS"))).toBe(true);
+      expect(follows(label("GROUP STANDINGS"), label("CLUB ACTIVITY"))).toBe(true);
+    });
+
+    it("leaves the card out when there are no standings to show", async () => {
+      listTournamentsForClub.mockResolvedValue([liveTournament]);
+      getHomeStandings.mockResolvedValue(null);
+
+      render(await Home());
+
+      expect(screen.queryByText(/GROUP STANDINGS/)).not.toBeInTheDocument();
+    });
   });
 
   it("shows the top ten doubles records and links to tournaments", async () => {
