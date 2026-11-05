@@ -29,6 +29,7 @@ import {
 import EntrantNameEditor from "./EntrantNameEditor";
 import TournamentTitleEditor from "./TournamentTitleEditor";
 import KnockoutFormatEditor from "./KnockoutFormatEditor";
+import WinnerBadge from "@/components/WinnerBadge";
 import { isBestOf3Match } from "@/server/tournaments/matchFormat";
 import {
   formatTournamentStartDate,
@@ -785,7 +786,7 @@ export default async function TournamentPage({
                       </div>
                       {m.winnerId && (
                         <div className="mt-2.5">
-                          <Badge>WINNER: {sideName(m, m.winnerId).toUpperCase()}</Badge>
+                          <WinnerBadge name={sideName(m, m.winnerId)} />
                         </div>
                       )}
                       {(courtBadgeText(m) || plannedBadgeText(m) || needsScore(m)) && (
@@ -967,7 +968,7 @@ export default async function TournamentPage({
               </div>
               {m.winnerId && (
                 <div className="mt-2.5">
-                  <Badge>WINNER: {sideName(m, m.winnerId).toUpperCase()}</Badge>
+                  <WinnerBadge name={sideName(m, m.winnerId)} />
                 </div>
               )}
               {(courtBadgeText(m) || plannedBadgeText(m) || needsScore(m)) && (

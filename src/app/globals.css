@@ -95,10 +95,6 @@
     --sidebar-accent-foreground: oklch(0.25 0.02 265);
     --sidebar-border: oklch(0.88 0.006 260);
     --sidebar-ring: oklch(0.52 0.21 264);
-    /* Entrant colours are picked for the dark theme; as text on white they get
-       mixed toward black (see entrantTextColor). Dark leaves them untouched. */
-    --entrant-text-strength: 58%;
-    --entrant-text-base: #000;
 }
 
 /* Amber and emerald status text is written as the -500/-400 shades, which are
@@ -106,6 +102,11 @@
    the translucent tints built from them (bg-amber-500/10) stay soft. Tailwind
    utilities read these theme variables, so no class needs to change. */
 :root:not(.dark) {
+    /* Entrant colours are picked for the dark theme; as text on white they get
+       mixed toward black (see entrantTextColor). These must stay out of the
+       dark theme, which relies on the variables being unset. */
+    --entrant-text-strength: 58%;
+    --entrant-text-base: #000;
     --color-amber-500: oklch(0.555 0.163 48.998);
     --color-emerald-400: oklch(0.508 0.118 165.612);
     --color-emerald-500: oklch(0.508 0.118 165.612);

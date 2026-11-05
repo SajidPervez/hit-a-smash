@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import EntrantBadge from "@/components/EntrantBadge";
+import WinnerBadge from "@/components/WinnerBadge";
 import { entrantTextColor, type EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
 import { fireWinConfetti } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
@@ -182,7 +182,7 @@ export default function LiveScoringClient({
             />
           </div>
           {live.locked && live.winnerName && (
-            <Badge variant="default">WINNER: {live.winnerName.toUpperCase()}</Badge>
+            <WinnerBadge name={live.winnerName} />
           )}
         </CardContent>
       </Card>

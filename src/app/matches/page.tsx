@@ -37,6 +37,7 @@ import {
   getTournamentPlan,
   type TournamentPlan,
 } from "@/server/tournaments/tournamentPlan";
+import WinnerBadge from "@/components/WinnerBadge";
 import CollapsibleCard from "../clubs/[clubId]/tournaments/[tournamentId]/CollapsibleCard";
 import { cn } from "@/lib/utils";
 
@@ -520,9 +521,7 @@ export default async function MatchesPage({
                       </div>
                       {match.winnerId && (
                         <div className="mt-2.5">
-                          <Badge>
-                            WINNER: {entrantName(match.winnerId).toUpperCase()}
-                          </Badge>
+                          <WinnerBadge name={entrantName(match.winnerId)} />
                         </div>
                       )}
                       <div className={cn(match.winnerId || canRecord ? "mt-3" : "mt-3")}>
