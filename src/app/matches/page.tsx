@@ -28,6 +28,12 @@ import HeldScoreGate from "../clubs/[clubId]/tournaments/[tournamentId]/HeldScor
 import MatchGamesPanel from "../clubs/[clubId]/tournaments/[tournamentId]/MatchGamesPanel";
 import ScoreEntryForm from "../clubs/[clubId]/tournaments/[tournamentId]/ScoreEntryForm";
 import { isBestOf3Match } from "@/server/tournaments/matchFormat";
+import {
+  formatPlannedTime,
+  getTournamentPlan,
+  type TournamentPlan,
+} from "@/server/tournaments/tournamentPlan";
+import CollapsibleCard from "../clubs/[clubId]/tournaments/[tournamentId]/CollapsibleCard";
 import { cn } from "@/lib/utils";
 
 function formatLabel(format: string) {
@@ -43,13 +49,14 @@ export default async function MatchesPage({
     clubId?: string;
     tournamentId?: string;
     view?: string;
+    choose?: string;
   }>;
 }) {
   const user = await getCurrentUserFromCookies();
   if (!user) redirect("/login");
 
   const clubs = await listClubsForUser(user.id);
-  const { clubId, tournamentId, view } = await searchParams;
+  const { clubId, tournamentId, view, choose } = await searchParams;
   const effectiveClub = await getEffectiveActiveClub(user.id, user.activeClubId);
   const club = clubs.find((candidate) => candidate.id === clubId) ?? effectiveClub;
 
@@ -90,6 +97,14 @@ export default async function MatchesPage({
   const selectedView = view === "all" ? "all" : "mine";
 
   if (!tournament) {
+    // One tournament live: go straight to it. `choose=1` (the switch link)
+    // brings the list back.
+    if (!tournamentId && choose !== "1") {
+      const live = tournaments.filter((candidate) => candidate.status === "ACTIVE");
+      if (live.length === 1) {
+        redirect(`/matches?clubId=${club.id}&tournamentId=${live[0].id}`);
+      }
+    }
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-6">
@@ -100,7 +115,7 @@ export default async function MatchesPage({
                 Choose a tournament
               </h1>
               <p className="text-sm text-muted-foreground">
-                Open a tournament to see the current round and your matches.
+                Open a tournament to see your matches in the order they&apos;re played.
               </p>
             </CardHeader>
           </Card>
@@ -202,34 +217,12 @@ export default async function MatchesPage({
   const playableMatches = tournament.matches.filter(
     (match) => match.entrantBId !== null,
   );
-  const currentMatch =
-    playableMatches.find((match) => !match.winnerId) ??
-    playableMatches[playableMatches.length - 1] ??
-    tournament.matches[tournament.matches.length - 1];
-  const currentRound = currentMatch?.round ?? null;
-  const currentStage = currentMatch?.stage ?? null;
   // A reserve substituted into a team isn't one of its entrant members, but the
   // match is still theirs to play, so My Matches lists it. (Recording results
   // stays with the entrant's own members and admins: see canUseMatch.)
   const isMyMatch = (match: (typeof tournament.matches)[number]) =>
     matchHasUser(match) ||
     match.lineups.some((lineup) => lineup.membershipId === club.membershipId);
-  const currentRoundMatches = tournament.matches.filter(
-    (match) =>
-      match.round === currentRound &&
-      match.stage === currentStage &&
-      (selectedView === "all" || isMyMatch(match)),
-  );
-  // In My Matches, a player whose team has no match this round (a rest slot,
-  // which a rotating trio or any odd number of teams gets) would otherwise see
-  // an empty page. Show their next match instead, with a note saying why.
-  const myNextMatch =
-    selectedView === "mine" && currentRoundMatches.length === 0
-      ? playableMatches.find((match) => !match.winnerId && isMyMatch(match))
-      : undefined;
-  const visibleMatches = myNextMatch ? [myNextMatch] : currentRoundMatches;
-  const headingRound = myNextMatch?.round ?? currentRound;
-  const headingStage = myNextMatch?.stage ?? currentStage;
   const viewerIsOnATeam = tournament.entrants.some((entrant) =>
     entrant.members.some((member) => member.userId === user.id),
   );
@@ -265,6 +258,79 @@ export default async function MatchesPage({
       : `${label} · ${queuePositionLabel(position)}`;
   };
 
+  // Estimated start of each match still to play, from the court hours the
+  // admin set. Only an active tournament is played, so only then is there
+  // anything to plan.
+  const timePlan: TournamentPlan =
+    tournament.status === "ACTIVE"
+      ? await getTournamentPlan(tournament.id)
+      : { status: "unplanned" };
+  const plannedByMatchId = timePlan.status === "planned" ? timePlan.byMatchId : {};
+  const planTimeZone = timePlan.status === "unplanned" ? null : timePlan.timeZone;
+  const planNowMs = timePlan.status === "planned" ? timePlan.nowMs : undefined;
+  const plannedTime = (matchId: string) => {
+    const planned = plannedByMatchId[matchId];
+    return planned && planTimeZone
+      ? formatPlannedTime(planned.startMs, planTimeZone, planNowMs)
+      : null;
+  };
+
+  // Every match the viewer is looking at, in the order it will be played: on a
+  // court now (or overdue), next on its court, then the rest by estimated
+  // start. Finished matches go in a folded section below.
+  const scopedMatches = playableMatches.filter(
+    (match) => selectedView === "all" || isMyMatch(match),
+  );
+  const stageRank = (match: (typeof tournament.matches)[number]) =>
+    match.stage === "KNOCKOUT" ? 1 : 0;
+  const inPlayOrder = (
+    a: (typeof tournament.matches)[number],
+    b: (typeof tournament.matches)[number],
+  ) =>
+    (courtPositions.get(a.id) ?? Infinity) - (courtPositions.get(b.id) ?? Infinity) ||
+    (plannedByMatchId[a.id]?.startMs ?? Infinity) -
+      (plannedByMatchId[b.id]?.startMs ?? Infinity) ||
+    stageRank(a) - stageRank(b) ||
+    a.round - b.round ||
+    a.id.localeCompare(b.id);
+  const toPlay = scopedMatches.filter((match) => !match.winnerId);
+  const playedMatches = scopedMatches
+    .filter((match) => match.winnerId)
+    .sort((a, b) => stageRank(b) - stageRank(a) || b.round - a.round || b.id.localeCompare(a.id));
+  const positionOf = (match: { id: string }) => courtPositions.get(match.id);
+  const matchSections = [
+    {
+      key: "now",
+      title: "On court now",
+      matches: toPlay.filter((m) => (positionOf(m) ?? 1) <= 0).sort(inPlayOrder),
+    },
+    {
+      key: "next",
+      title: "Up next",
+      matches: toPlay.filter((m) => positionOf(m) === 1).sort(inPlayOrder),
+    },
+    {
+      key: "later",
+      title: "Later",
+      matches: toPlay
+        .filter((m) => positionOf(m) === undefined || positionOf(m)! > 1)
+        .sort((a, b) => {
+          const pa = plannedByMatchId[a.id]?.startMs ?? Infinity;
+          const pb = plannedByMatchId[b.id]?.startMs ?? Infinity;
+          return pa - pb || inPlayOrder(a, b);
+        }),
+    },
+  ].filter((section) => section.matches.length > 0);
+  const matchLabel = (match: (typeof tournament.matches)[number]) => {
+    if (match.stage === "GROUP") return `Group · Round ${match.round}`;
+    const roundMatches = tournament.matches.filter(
+      (m) => m.round === match.round && m.stage === match.stage,
+    ).length;
+    return match.stage === "KNOCKOUT"
+      ? `Knockout · ${roundLabel(roundMatches)}`
+      : roundLabel(roundMatches);
+  };
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6">
@@ -278,6 +344,14 @@ export default async function MatchesPage({
                 <ArrowLeftIcon className="size-4" />
                 Tournaments
               </Link>
+              {tournaments.length > 1 && (
+                <Link
+                  href={`/matches?clubId=${club.id}&choose=1`}
+                  className="w-fit text-sm font-medium text-primary hover:underline"
+                >
+                  Switch tournament
+                </Link>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="eyebrow text-primary">MATCHES · {club.name}</span>
@@ -325,56 +399,8 @@ export default async function MatchesPage({
           </CardHeader>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <span className="eyebrow">
-              {headingStage === "GROUP"
-                ? `Group · Round ${headingRound ?? "—"}`
-                : `Knockout · ${roundLabel(
-                    tournament.matches.filter(
-                      (m) =>
-                        m.round === headingRound && m.stage === headingStage,
-                    ).length,
-                  )}`}
-              {myNextMatch ? " · your next match" : ""}
-            </span>
-          </CardHeader>
-          <CardContent>
-            {myNextMatch && (
-              <p
-                role="status"
-                className="mb-3 rounded-lg border border-border bg-elevated p-3 text-sm"
-              >
-                <span className="font-medium">
-                  Your team doesn&apos;t play in{" "}
-                  {currentStage === "GROUP"
-                    ? `Group Round ${currentRound ?? "—"}`
-                    : "this round"}
-                  .
-                </span>{" "}
-                {viewerIsOnATeam
-                  ? "It rests this round, which happens when there is an odd number of teams. Your next match is below."
-                  : "Your next match is below."}
-              </p>
-            )}
-            {visibleMatches.length === 0 ? (
-              <div className="py-12 text-center text-sm text-muted-foreground">
-                <p className="font-heading text-lg font-semibold text-foreground">
-                  {selectedView === "mine"
-                    ? "No matches for you this round"
-                    : "No matches this round"}
-                </p>
-                <p className="mt-1">
-                  {tournament.status === "ENROLLING"
-                    ? "Matches appear after the tournament is finalized"
-                    : selectedView === "mine"
-                      ? noMatchReason
-                      : "The next round will appear when this one is complete"}
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {visibleMatches.map((match) => {
+        {(() => {
+          const renderMatch = (match: (typeof tournament.matches)[number]) => {
                   const canRecord = canUseMatch(match) && !match.winnerId;
                   const canCorrect = canUseMatch(match) && !!match.winnerId;
                   const isWaiting =
@@ -390,6 +416,22 @@ export default async function MatchesPage({
                         canRecord && !match.winnerId && "border-primary/40 bg-primary/5",
                       )}
                     >
+                      <div className="mb-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                        <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                          {matchLabel(match)}
+                          {!match.winnerId && plannedTime(match.id)
+                            ? ` · ${plannedTime(match.id)}`
+                            : ""}
+                        </span>
+                        {!match.winnerId && courtBadgeText(match) && (
+                          <Badge
+                            variant={courtPositions.get(match.id) === 0 ? "default" : "outline"}
+                            className="font-mono text-[0.6875rem] uppercase tracking-[0.08em]"
+                          >
+                            Court: {courtBadgeText(match)}
+                          </Badge>
+                        )}
+                      </div>
                       <div className="divide-y divide-border/60">
                         <div
                           className={cn(
@@ -538,22 +580,14 @@ export default async function MatchesPage({
                           ))
                         )}
                       </div>
-                      {!match.winnerId && courtBadgeText(match) && (
+                      {!match.winnerId && canRecord && courtPositions.get(match.id) === -1 && (
                         <div className="mt-3">
                           <Badge
-                            variant={courtPositions.get(match.id) === 0 ? "default" : "outline"}
-                            className="font-mono text-[0.6875rem] uppercase tracking-[0.08em]"
+                            variant="outline"
+                            className="border-amber-500/50 font-mono text-[0.6875rem] tracking-[0.08em] text-amber-500"
                           >
-                            Court: {courtBadgeText(match)}
+                            OVERDUE · ENTER THE SCORE
                           </Badge>
-                          {canRecord && courtPositions.get(match.id) === -1 && (
-                            <Badge
-                              variant="outline"
-                              className="ml-1.5 border-amber-500/50 font-mono text-[0.6875rem] tracking-[0.08em] text-amber-500"
-                            >
-                              OVERDUE · ENTER THE SCORE
-                            </Badge>
-                          )}
                         </div>
                       )}
                       {isWaiting && (
@@ -563,11 +597,68 @@ export default async function MatchesPage({
                       )}
                     </article>
                   );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          };
+
+          if (matchSections.length === 0 && playedMatches.length === 0) {
+            return (
+              <Card>
+                <CardContent className="py-12 text-center text-sm text-muted-foreground">
+                  <p className="font-heading text-lg font-semibold text-foreground">
+                    {selectedView === "mine" ? "No matches for you yet" : "No matches yet"}
+                  </p>
+                  <p className="mt-1">
+                    {tournament.status === "ENROLLING"
+                      ? "Matches appear after the tournament is finalized"
+                      : selectedView === "mine"
+                        ? noMatchReason
+                        : "Matches appear here once the draw is made"}
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          }
+
+          return (
+            <>
+              {matchSections.length === 0 && (
+                <Card>
+                  <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                    <p className="font-heading text-lg font-semibold text-foreground">
+                      {selectedView === "mine"
+                        ? "No more matches to play"
+                        : "Every match has been played"}
+                    </p>
+                    {selectedView === "mine" && <p className="mt-1">{noMatchReason}</p>}
+                  </CardContent>
+                </Card>
+              )}
+              {matchSections.map((section) => (
+                <Card key={section.key}>
+                  <CardHeader>
+                    <span className="eyebrow">
+                      {section.title} ({section.matches.length})
+                    </span>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col gap-3">
+                      {section.matches.map(renderMatch)}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {playedMatches.length > 0 && (
+                <CollapsibleCard
+                  title={`Played (${playedMatches.length})`}
+                  meta="Scores can still be corrected"
+                >
+                  <div className="flex flex-col gap-3">
+                    {playedMatches.map(renderMatch)}
+                  </div>
+                </CollapsibleCard>
+              )}
+            </>
+          );
+        })()}
       </div>
     </main>
   );
