@@ -127,6 +127,15 @@ beforeEach(() => {
 });
 
 describe("MatchesPage", () => {
+  it("names the tournament in the heading, with its format beside the club", async () => {
+    mocks.getTournamentById.mockResolvedValue({ ...tournament, title: "Wednesday Smashers" });
+
+    await open();
+
+    expect(screen.getByRole("heading", { name: "Wednesday Smashers" })).toBeInTheDocument();
+    expect(screen.getByText(/MATCHES · Smashville · Doubles/)).toBeInTheDocument();
+  });
+
   it("defaults to My Matches and filters to the player's matches", async () => {
     await open();
 
@@ -399,6 +408,94 @@ describe("MatchesPage", () => {
       render(await openBare({ choose: "1" }));
 
       expect(screen.getByRole("heading", { name: "Choose a tournament" })).toBeInTheDocument();
+    });
+
+    it("tells two doubles tournaments apart by name on the chooser cards", async () => {
+      mocks.listTournamentsForClub.mockResolvedValue([
+        { ...summary, id: "tournament-1", title: "Wednesday Smashers" },
+        { ...summary, id: "tournament-2", title: "Sunday Open" },
+      ]);
+
+      render(await openBare());
+
+      expect(screen.getByText("Wednesday Smashers")).toBeInTheDocument();
+      expect(screen.getByText("Sunday Open")).toBeInTheDocument();
+      expect(screen.getAllByText("Doubles")).toHaveLength(2);
+    });
+
+    it("lists the player's matches across tournaments, each linking to its own tournament", async () => {
+      mocks.listTournamentsForClub.mockResolvedValue([
+        { ...summary, id: "tournament-1", title: "Wednesday Smashers" },
+        { ...summary, id: "tournament-2", title: "Sunday Open" },
+      ]);
+      const player = (name: string, membershipId: string) => ({ membershipId, name });
+      mocks.getCourtSchedule.mockResolvedValue({
+        queues: [
+          {
+            courtId: "court-1",
+            label: "Court 1",
+            entries: [
+              {
+                matchId: "m-sun",
+                tournamentId: "tournament-2",
+                tournamentTitle: "Sunday Open",
+                round: 2,
+                stage: "GROUP",
+                position: 1,
+                sideA: [player("Ana", "membership-1")],
+                sideB: [player("Eve", "membership-9")],
+              },
+              {
+                matchId: "m-wed",
+                tournamentId: "tournament-1",
+                tournamentTitle: "Wednesday Smashers",
+                round: 4,
+                stage: "GROUP",
+                position: 0,
+                sideA: [player("Ana", "membership-1")],
+                sideB: [player("Ben", "membership-2")],
+                teamB: "Net Ninjas",
+              },
+              {
+                matchId: "m-not-mine",
+                tournamentId: "tournament-1",
+                tournamentTitle: "Wednesday Smashers",
+                round: 4,
+                stage: "GROUP",
+                position: 2,
+                sideA: [player("Cara", "membership-3")],
+                sideB: [player("Dan", "membership-4")],
+              },
+            ],
+          },
+        ],
+        warnings: [],
+      });
+
+      render(await openBare());
+
+      expect(screen.getByText("YOUR NEXT MATCHES (2)")).toBeInTheDocument();
+      const links = screen
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("href")?.startsWith("/matches?clubId=club-1&tournamentId="));
+      const mine = links.filter((link) => /Court 1 ·/.test(link.textContent ?? ""));
+      // On court now first, then next; not someone else's match.
+      expect(mine.map((link) => link.getAttribute("href"))).toEqual([
+        "/matches?clubId=club-1&tournamentId=tournament-1",
+        "/matches?clubId=club-1&tournamentId=tournament-2",
+      ]);
+      expect(mine[0]).toHaveTextContent("Wednesday Smashers · Round 4");
+      expect(mine[0]).toHaveTextContent("Ana vs Net Ninjas");
+      expect(mine[0]).toHaveTextContent("Court 1 · now");
+      expect(mine[1]).toHaveTextContent("Sunday Open · Round 2");
+      expect(mine[1]).toHaveTextContent("Court 1 · next");
+      expect(screen.queryByText(/Cara/)).not.toBeInTheDocument();
+    });
+
+    it("leaves the combined list out when none of the player's matches is on a court", async () => {
+      render(await openBare({ choose: "1" }));
+
+      expect(screen.queryByText(/YOUR NEXT MATCHES/)).not.toBeInTheDocument();
     });
 
     it("offers a way back to the chooser from a tournament when there are several", async () => {

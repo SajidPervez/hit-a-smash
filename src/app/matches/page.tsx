@@ -23,6 +23,7 @@ import {
 } from "@/lib/entrantColors";
 import { roundLabel } from "@/lib/rounds";
 import {
+  findMyMatches,
   getCourtSchedule,
   queuePositionLabel,
   queuePositions,
@@ -110,6 +111,17 @@ export default async function MatchesPage({
         redirect(`/matches?clubId=${club.id}&tournamentId=${live[0].id}`);
       }
     }
+    // The player's matches that sit on a court, across every tournament in the
+    // club, so someone in two tournaments sees where to be next without
+    // opening each one. Scoring happens on the tournament's own page.
+    const myCourtMatches =
+      tournaments.length > 0 && club.membershipId
+        ? findMyMatches((await getCourtSchedule(club.id)).queues, club.membershipId)
+        : [];
+    const sideLabel = (
+      teamName: string | null | undefined,
+      players: { name: string }[],
+    ) => teamName ?? players.map((player) => player.name).join(" & ");
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-6">
@@ -124,6 +136,38 @@ export default async function MatchesPage({
               </p>
             </CardHeader>
           </Card>
+
+          {myCourtMatches.length > 0 && (
+            <Card>
+              <CardHeader>
+                <span className="eyebrow">YOUR NEXT MATCHES ({myCourtMatches.length})</span>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                {myCourtMatches.map(({ court, entry }) => (
+                  <Link
+                    key={entry.matchId}
+                    href={`/matches?clubId=${club.id}&tournamentId=${entry.tournamentId}`}
+                    className="block rounded-lg border border-border bg-elevated p-3 transition-colors hover:border-primary/40"
+                  >
+                    <p className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                      {entry.tournamentTitle} ·{" "}
+                      {entry.stage === "KNOCKOUT" ? "Knockout" : `Round ${entry.round}`}
+                    </p>
+                    <p className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">
+                      {sideLabel(entry.teamA, entry.sideA)} vs{" "}
+                      {sideLabel(entry.teamB, entry.sideB)}
+                    </p>
+                    <Badge
+                      variant={entry.position === 0 ? "default" : "outline"}
+                      className="mt-2 font-mono text-[0.6875rem] uppercase tracking-[0.08em]"
+                    >
+                      {court} · {queuePositionLabel(entry.position)}
+                    </Badge>
+                  </Link>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
           {tournaments.length === 0 ? (
             <Card>
@@ -153,9 +197,14 @@ export default async function MatchesPage({
                 >
                   <Card className="transition-colors hover:ring-primary/40">
                     <CardContent className="flex items-center justify-between gap-2">
-                      <span className="font-heading font-bold tracking-tight">
-                        {formatLabel(summary.format)}
-                        {summary.teamSize ? ` · teams of ${summary.teamSize}` : ""}
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-heading font-bold tracking-tight [overflow-wrap:anywhere]">
+                          {summary.title || formatLabel(summary.format)}
+                        </span>
+                        <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">
+                          {formatLabel(summary.format)}
+                          {summary.teamSize ? ` · teams of ${summary.teamSize}` : ""}
+                        </span>
                       </span>
                       {summary.status === "ACTIVE" ? (
                         <LiveBadge />
@@ -359,9 +408,11 @@ export default async function MatchesPage({
               )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="eyebrow text-primary">MATCHES · {club.name}</span>
-                  <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight">
-                    {formatLabel(tournament.format)}
+                  <span className="eyebrow text-primary">
+                    MATCHES · {club.name} · {formatLabel(tournament.format)}
+                  </span>
+                  <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight [overflow-wrap:anywhere]">
+                    {tournament.title || formatLabel(tournament.format)}
                   </h1>
                 </div>
                 <div className="flex items-center gap-3">
