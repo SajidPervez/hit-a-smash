@@ -90,7 +90,8 @@ export default function FeedbackDialog({
               node instanceof Element &&
               node.closest("[data-feedback-skip-capture]")
             ),
-          backgroundColor: "#0b0d12",
+          // Whatever the current theme paints behind the page.
+          backgroundColor: getComputedStyle(document.body).backgroundColor,
           // foreignObject renders the clone inside a fixed box; shifting the
           // page up by the scroll offset reproduces the user's viewport.
           style: {

@@ -240,7 +240,7 @@ export default async function ClubDashboardPage({
           </CardHeader>
           <CardContent className="pt-6">
             <nav aria-label="Club sections">
-              <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-white/5 bg-black/25 p-1">
+              <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-foreground/5 bg-black/5 p-1 dark:bg-black/25">
                 {tabs
                   .filter((t) => t.show)
                   .map((t) => (

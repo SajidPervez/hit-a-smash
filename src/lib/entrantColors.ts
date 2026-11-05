@@ -26,6 +26,16 @@ export const ENTRANT_COLORS: { name: string; hex: string }[] = [
   { name: "Silver", hex: "#9aa3b2" },
 ];
 
+/**
+ * An entrant colour for use as text. The palette is bright, picked for the dark
+ * theme; on white it would wash out, so the light theme sets
+ * --entrant-text-strength / --entrant-text-base to mix it toward black. In the
+ * dark theme those variables are unset and the mix is the colour with itself.
+ */
+export function entrantTextColor(hex: string): string {
+  return `color-mix(in oklab, ${hex} var(--entrant-text-strength, 100%), var(--entrant-text-base, ${hex}))`;
+}
+
 /** FNV-1a 32-bit — tiny, stable, good-enough spread for id strings. */
 function hashId(id: string): number {
   let hash = 0x811c9dc5;

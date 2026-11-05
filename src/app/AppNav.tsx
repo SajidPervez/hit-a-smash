@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import BrandMark from "@/components/BrandMark";
+import ThemeToggle from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -254,6 +255,8 @@ export default function AppNav({
 
           {/* Mobile: spacer pushes the account menu to the right edge. */}
           <div aria-hidden="true" className="min-w-0 flex-1 md:hidden" />
+
+          <ThemeToggle />
 
           <DropdownMenu>
             <DropdownMenuTrigger

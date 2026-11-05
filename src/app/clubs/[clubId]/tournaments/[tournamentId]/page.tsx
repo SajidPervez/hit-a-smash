@@ -49,7 +49,11 @@ import MatchLineupControls, { type LineupSide } from "./MatchLineupControls";
 import { getPendingBracketRounds } from "./pendingBracketRounds";
 import { getRequiredMembersForCutoff } from "@/lib/tournamentCapacity";
 import { roundLabel } from "@/lib/rounds";
-import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
+import {
+  assignEntrantBadges,
+  entrantTextColor,
+  formatEntrantLabel,
+} from "@/lib/entrantColors";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -386,7 +390,7 @@ export default async function TournamentPage({
           title={name}
           style={
             isWinner && badge
-              ? { color: badge.color }
+              ? { color: entrantTextColor(badge.color) }
               : isWinner
                 ? { color: "var(--primary)" }
                 : undefined
@@ -400,7 +404,7 @@ export default async function TournamentPage({
           "font-heading text-xl font-bold tabular-nums tracking-tight",
           isWinner ? "" : muted ? "text-muted-foreground" : "text-foreground",
         )}
-        style={isWinner && badge ? { color: badge.color } : undefined}
+        style={isWinner && badge ? { color: entrantTextColor(badge.color) } : undefined}
       >
         {score ?? "–"}
       </span>
@@ -677,7 +681,7 @@ export default async function TournamentPage({
         {userIsEntrant && (
           <nav
             aria-label="Which matches to show"
-            className="inline-flex w-fit items-center gap-1 rounded-lg border border-white/5 bg-black/25 p-1"
+            className="inline-flex w-fit items-center gap-1 rounded-lg border border-foreground/5 bg-black/5 p-1 dark:bg-black/25"
           >
             <Link
               href={`/clubs/${clubId}/tournaments/${tournamentId}?view=mine`}

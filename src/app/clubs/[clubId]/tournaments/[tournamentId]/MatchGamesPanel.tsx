@@ -249,7 +249,7 @@ export default function MatchGamesPanel({
       )}
       {games.map((g) => (
         <div key={g.gameNumber} className="flex flex-col gap-1">
-          <p className="w-fit rounded-md border border-border bg-black/25 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-foreground/80">
+          <p className="w-fit rounded-md border border-border bg-black/5 px-2.5 dark:bg-black/25 py-1 font-mono text-xs font-semibold tabular-nums text-foreground/80">
             Game {g.gameNumber} — {g.scoreA}:{g.scoreB}
           </p>
           {canCorrect && (

@@ -2,12 +2,16 @@ import { HeartIcon } from "lucide-react";
 
 import { APP_TAGLINE } from "@/lib/brand";
 import FeedbackDialog from "@/components/FeedbackDialog";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function SiteFooter({
   userEmail,
+  showThemeToggle = false,
 }: {
   /** Signed-in email; feedback submissions attach it when present. */
   userEmail?: string | null;
+  /** For pages without the nav (login, signup), where the toggle lives instead. */
+  showThemeToggle?: boolean;
 }) {
   return (
     <footer className="flex flex-col items-center gap-2 py-4 text-sm text-muted-foreground">
@@ -27,6 +31,7 @@ export default function SiteFooter({
       <div className="text-xs text-muted-foreground/85">
         Found a bug or have an idea? <FeedbackDialog userEmail={userEmail ?? null} />
       </div>
+      {showThemeToggle && <ThemeToggle />}
     </footer>
   );
 }

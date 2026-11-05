@@ -14,7 +14,7 @@ export default function ColorChip({
       className={cn("inline-block size-2.5 shrink-0 rounded-full", className)}
       style={{
         backgroundColor: color,
-        boxShadow: "0 0 0 1px rgb(255 255 255 / 14%)",
+        boxShadow: "0 0 0 1px color-mix(in oklab, var(--foreground) 14%, transparent)",
       }}
     />
   );

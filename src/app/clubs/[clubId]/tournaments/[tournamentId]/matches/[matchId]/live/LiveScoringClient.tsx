@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import EntrantBadge from "@/components/EntrantBadge";
-import type { EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
+import { entrantTextColor, type EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
 import { fireWinConfetti } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +66,7 @@ function ScoreboardSide({
           "font-heading text-6xl font-extrabold leading-none tracking-tight tabular-nums sm:text-7xl",
           leading ? "" : "text-muted-foreground",
         )}
-        style={leading && badge ? { color: badge.color } : undefined}
+        style={leading && badge ? { color: entrantTextColor(badge.color) } : undefined}
       >
         {score}
       </span>

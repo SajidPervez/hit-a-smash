@@ -11,6 +11,16 @@ describe("SiteFooter", () => {
     expect(footer?.querySelector("svg")).not.toBeNull();
   });
 
+  it("carries the theme toggle only when asked to (pages without the nav)", () => {
+    const { rerender } = render(<SiteFooter />);
+    expect(screen.queryByRole("button", { name: /color theme|light theme|dark theme/i })).toBeNull();
+
+    rerender(<SiteFooter showThemeToggle />);
+    expect(
+      screen.getByRole("button", { name: /color theme|light theme|dark theme/i }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps a quiet feedback trigger below the wordmark", () => {
     render(<SiteFooter userEmail={null} />);
 

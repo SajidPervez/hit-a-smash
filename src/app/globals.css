@@ -53,48 +53,67 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Light theme exists only as a fallback; the app ships dark-only. */
+/* Light palette. Dark stays the default (see ThemeProvider); the toggle in the
+   nav and footer switches to this one by dropping the `dark` class. Accent
+   colours are darker than their dark-theme twins so text on white stays at or
+   above AA contrast. */
 :root {
+    color-scheme: light;
     --background: oklch(0.98 0.003 260);
     --foreground: oklch(0.2 0.02 265);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.2 0.02 265);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.2 0.02 265);
-    --primary: oklch(0.62 0.19 264);
+    --primary: oklch(0.52 0.21 264);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.955 0.005 260);
+    --secondary: oklch(0.945 0.006 260);
     --secondary-foreground: oklch(0.25 0.02 265);
-    --muted: oklch(0.955 0.005 260);
-    --muted-foreground: oklch(0.52 0.02 260);
+    --muted: oklch(0.95 0.005 260);
+    --muted-foreground: oklch(0.48 0.02 260);
     --accent: oklch(0.94 0.02 260);
     --accent-foreground: oklch(0.3 0.05 264);
-    --destructive: oklch(0.637 0.237 25.331);
-    --success: oklch(0.723 0.19 149.579);
-    --success-foreground: oklch(0.15 0 0);
-    --gold: oklch(0.82 0.16 85);
-    --elevated: oklch(0.975 0.004 260);
-    --border: oklch(0.91 0.005 260);
-    --input: oklch(0.88 0.006 260);
-    --ring: oklch(0.62 0.19 264);
-    --chart-1: oklch(0.62 0.19 264);
-    --chart-2: oklch(0.723 0.19 149.579);
-    --chart-3: oklch(0.82 0.16 85);
-    --chart-4: oklch(0.637 0.237 25.331);
-    --chart-5: oklch(0.52 0.02 260);
+    --destructive: oklch(0.55 0.22 27);
+    --success: oklch(0.5 0.14 150);
+    --success-foreground: oklch(0.985 0 0);
+    --gold: oklch(0.55 0.13 78);
+    --elevated: oklch(0.972 0.004 260);
+    --border: oklch(0.88 0.006 260);
+    --input: oklch(0.84 0.008 260);
+    --ring: oklch(0.52 0.21 264);
+    --chart-1: oklch(0.52 0.21 264);
+    --chart-2: oklch(0.5 0.14 150);
+    --chart-3: oklch(0.55 0.13 78);
+    --chart-4: oklch(0.55 0.22 27);
+    --chart-5: oklch(0.48 0.02 260);
     --radius: 0.625rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.2 0.02 265);
-    --sidebar-primary: oklch(0.62 0.19 264);
+    --sidebar-primary: oklch(0.52 0.21 264);
     --sidebar-primary-foreground: oklch(0.985 0 0);
     --sidebar-accent: oklch(0.955 0.005 260);
     --sidebar-accent-foreground: oklch(0.25 0.02 265);
-    --sidebar-border: oklch(0.91 0.005 260);
-    --sidebar-ring: oklch(0.62 0.19 264);
+    --sidebar-border: oklch(0.88 0.006 260);
+    --sidebar-ring: oklch(0.52 0.21 264);
+    /* Entrant colours are picked for the dark theme; as text on white they get
+       mixed toward black (see entrantTextColor). Dark leaves them untouched. */
+    --entrant-text-strength: 58%;
+    --entrant-text-base: #000;
+}
+
+/* Amber and emerald status text is written as the -500/-400 shades, which are
+   too pale on white. Remap them to their -700 shades in the light theme only;
+   the translucent tints built from them (bg-amber-500/10) stay soft. Tailwind
+   utilities read these theme variables, so no class needs to change. */
+:root:not(.dark) {
+    --color-amber-500: oklch(0.555 0.163 48.998);
+    --color-emerald-400: oklch(0.508 0.118 165.612);
+    --color-emerald-500: oklch(0.508 0.118 165.612);
 }
 
 /* Broadcast scoreboard palette — Hit-a-Smash UI refresh (direction 1b). */
 .dark {
+    color-scheme: dark;
     --background: #0b0d12;
     --foreground: #f2f4f8;
     --card: #12151c;
@@ -165,7 +184,7 @@
 
   /* Raised stat tile used across home/profile/club dashboards. */
   .stat-tile {
-    @apply rounded-lg bg-elevated p-4 text-center ring-1 ring-white/5;
+    @apply rounded-lg bg-elevated p-4 text-center ring-1 ring-foreground/5;
   }
 
   /* Gradient band for featured card headers. */

@@ -16,7 +16,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LiveBadge from "@/components/LiveBadge";
 import EntrantBadge from "@/components/EntrantBadge";
-import { assignEntrantBadges, formatEntrantLabel } from "@/lib/entrantColors";
+import {
+  assignEntrantBadges,
+  entrantTextColor,
+  formatEntrantLabel,
+} from "@/lib/entrantColors";
 import { roundLabel } from "@/lib/rounds";
 import {
   getCourtSchedule,
@@ -450,7 +454,7 @@ export default async function MatchesPage({
                               title={entrantName(match.entrantAId)}
                               style={
                                 winnerIsA && entrantBadge(match.entrantAId)
-                                  ? { color: entrantBadge(match.entrantAId)!.color }
+                                  ? { color: entrantTextColor(entrantBadge(match.entrantAId)!.color) }
                                   : undefined
                               }
                             >
@@ -465,7 +469,7 @@ export default async function MatchesPage({
                               )}
                               style={
                                 winnerIsA && entrantBadge(match.entrantAId)
-                                  ? { color: entrantBadge(match.entrantAId)!.color }
+                                  ? { color: entrantTextColor(entrantBadge(match.entrantAId)!.color) }
                                   : undefined
                               }
                             >
@@ -490,7 +494,7 @@ export default async function MatchesPage({
                               title={entrantName(match.entrantBId)}
                               style={
                                 winnerIsB && entrantBadge(match.entrantBId)
-                                  ? { color: entrantBadge(match.entrantBId)!.color }
+                                  ? { color: entrantTextColor(entrantBadge(match.entrantBId)!.color) }
                                   : undefined
                               }
                             >
@@ -505,7 +509,7 @@ export default async function MatchesPage({
                               )}
                               style={
                                 winnerIsB && entrantBadge(match.entrantBId)
-                                  ? { color: entrantBadge(match.entrantBId)!.color }
+                                  ? { color: entrantTextColor(entrantBadge(match.entrantBId)!.color) }
                                   : undefined
                               }
                             >

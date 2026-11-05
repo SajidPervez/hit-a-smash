@@ -9,6 +9,7 @@ import { getClubActivitySummary } from "@/server/activity/activityService";
 import AppNav from "./AppNav";
 import NavErrorBoundary from "@/components/NavErrorBoundary";
 import SiteFooter from "@/components/SiteFooter";
+import ThemeProvider from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -54,8 +55,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // next-themes sets the `dark` class before first paint, so the server's
+      // markup and the client's can differ on this one element.
+      suppressHydrationWarning
       className={cn(
-        "dark",
         "antialiased",
         jetbrainsMono.variable,
         spaceGrotesk.variable,
@@ -65,6 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="flex min-h-svh flex-col">
+        <ThemeProvider>
         {user && (
           /* error.tsx does not cover the root layout, so the nav gets its own
              boundary — a crash inside AppNav must not blank the whole page. */
@@ -77,7 +81,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </NavErrorBoundary>
         )}
         <div className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter userEmail={user?.email ?? null} />
+        {/* Signed-in people have the toggle in the nav; the footer carries it
+            for everyone else (login, signup). */}
+        <SiteFooter userEmail={user?.email ?? null} showThemeToggle={!user} />
         {/* Reserve space for the fixed mobile bottom nav so the footer is
             never hidden behind it (bar is hidden at md+). */}
         {user && (
@@ -86,6 +92,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             className="h-[calc(3.5rem+env(safe-area-inset-bottom))] md:hidden"
           />
         )}
+        </ThemeProvider>
       </body>
     </html>
   );

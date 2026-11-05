@@ -174,7 +174,7 @@ export default function WelcomeTour({ role }: { role: "ADMIN" | "MEMBER" }) {
       />
       <div
         ref={tipRef}
-        className="fixed z-50 rounded-xl border border-white/15 bg-elevated p-4 shadow-[0_16px_40px_rgba(0,0,0,0.6)]"
+        className="fixed z-50 rounded-xl border border-foreground/15 bg-elevated p-4 shadow-[0_16px_40px_rgba(0,0,0,0.6)]"
         style={tipStyle}
       >
         <p className="eyebrow text-primary">

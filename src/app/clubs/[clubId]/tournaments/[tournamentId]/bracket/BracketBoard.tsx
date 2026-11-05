@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import EntrantBadge from "@/components/EntrantBadge";
-import type { EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
+import { entrantTextColor, type EntrantBadge as EntrantBadgeType } from "@/lib/entrantColors";
 
 type BracketMatch = {
   id: string;
@@ -42,7 +42,7 @@ function BracketRow({
             ? "text-muted-foreground"
             : "text-foreground",
       )}
-      style={isWinner && badge ? { color: badge.color } : undefined}
+      style={isWinner && badge ? { color: entrantTextColor(badge.color) } : undefined}
     >
       <span className="flex min-w-0 items-center gap-2">
         {badge && <EntrantBadge badge={badge} />}
@@ -55,7 +55,7 @@ function BracketRow({
           "font-heading text-base font-bold tabular-nums tracking-tight",
           !isWinner && "text-muted-foreground",
         )}
-        style={isWinner && badge ? { color: badge.color } : undefined}
+        style={isWinner && badge ? { color: entrantTextColor(badge.color) } : undefined}
       >
         {score ?? "–"}
       </span>

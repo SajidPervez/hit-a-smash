@@ -36,7 +36,7 @@ export default function BrandPillars({
       {PILLARS.map(({ label, icon: Icon, text }) => (
         <li
           key={label}
-          className="rounded-lg bg-elevated p-3.5 ring-1 ring-white/5"
+          className="rounded-lg bg-elevated p-3.5 ring-1 ring-foreground/5"
         >
           <Icon aria-hidden="true" className="size-4 text-primary" />
           <div className="mt-2 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-foreground">

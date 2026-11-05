@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatEntrantLabel } from "./entrantColors";
+import { entrantTextColor, formatEntrantLabel } from "./entrantColors";
+
+describe("entrantTextColor", () => {
+  it("is the colour itself when the theme sets no mix (dark), and a mix toward the theme's base when it does (light)", () => {
+    const css = entrantTextColor("#f2b705");
+
+    // Both variables carry a fallback, so an unset theme leaves #f2b705 mixed with itself.
+    expect(css).toBe(
+      "color-mix(in oklab, #f2b705 var(--entrant-text-strength, 100%), var(--entrant-text-base, #f2b705))",
+    );
+  });
+});
 
 describe("formatEntrantLabel: stray spaces in stored names", () => {
   it("trims names, so a trailing space doesn't show up in a label", () => {
