@@ -6,6 +6,7 @@ import {
   TournamentStatus,
 } from "@/generated/prisma/enums";
 import { getMatchTimings } from "./courtTimeline";
+import { byPlayRank } from "./playOrder";
 
 /**
  * One player, one match at a time. A match is *held* while one of its players
@@ -148,7 +149,7 @@ export async function getMatchHolds(
     orderBy: { createdAt: "asc" },
     select: { id: true, label: true },
   });
-  const matches = await db.match.findMany({
+  const found = await db.match.findMany({
     where: {
       tournament: { clubId, status: TournamentStatus.ACTIVE },
       winnerId: null,
@@ -163,6 +164,9 @@ export async function getMatchHolds(
       points: { select: { id: true } },
     },
   });
+
+  // Default order, then anything an admin moved goes ahead (see playOrder.ts).
+  const matches = byPlayRank(found);
 
   const inputs: HoldMatchInput[] = matches.map((match, playOrder) => {
     const side = (

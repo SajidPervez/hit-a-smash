@@ -257,6 +257,8 @@ model Match {
   courtId      String?
   court        Court?   @relation(fields: [courtId], references: [id])
   courtAssignedAt DateTime?
+  // Admin-set place in the club's play order; null = default order (see schema.prisma).
+  playRank     Int?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
   resultRecordedAt DateTime?

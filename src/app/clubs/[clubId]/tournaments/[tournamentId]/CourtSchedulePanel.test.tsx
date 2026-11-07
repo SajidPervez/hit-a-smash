@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import CourtSchedulePanel from "./CourtSchedulePanel";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 import type { CourtQueue, CourtQueueEntry } from "@/server/clubs/courtSchedule";
 import type { PlannedMatch } from "@/server/tournaments/tournamentPlan";
 
@@ -237,5 +241,74 @@ describe("CourtSchedulePanel overdue matches", () => {
     ];
     render(panel({ queues: withOverdue, holds: { m3: "Score Ann's Court 2 match first" } }));
     expect(screen.getAllByText("held")).toHaveLength(1);
+  });
+});
+
+describe("CourtSchedulePanel reordering", () => {
+  const longQueue: CourtQueue[] = [
+    {
+      courtId: "c1",
+      label: "Court 1",
+      entries: ["m1", "m2", "m3", "m4", "m5", "m6"].map((id, at) => entry(id, at)),
+    },
+  ];
+
+  it("gives an admin move buttons on each queued match", () => {
+    render(panel({ canReorder: true }));
+
+    expect(screen.getAllByRole("button", { name: "Move earlier" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Move later" })).toHaveLength(2);
+  });
+
+  it("gives nobody else any", () => {
+    render(panel({ canReorder: false }));
+
+    expect(screen.queryByRole("button", { name: "Move earlier" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Move later" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Play next" })).not.toBeInTheDocument();
+  });
+
+  it("stops the first match moving earlier and the last moving later", () => {
+    render(panel({ canReorder: true }));
+
+    const earlier = screen.getAllByRole("button", { name: "Move earlier" });
+    const later = screen.getAllByRole("button", { name: "Move later" });
+    expect(earlier[0]).toBeDisabled();
+    expect(earlier[1]).toBeEnabled();
+    expect(later[0]).toBeEnabled();
+    expect(later[1]).toBeDisabled();
+  });
+
+  it("offers Play next only on matches further back than next", () => {
+    render(panel({ queues: longQueue, canReorder: true }));
+
+    // Positions 0 and 1 are on now and next; 2 to 5 can jump to next.
+    expect(screen.getAllByRole("button", { name: "Play next" })).toHaveLength(4);
+  });
+
+  it("shows an admin every queued match, not just the first few", () => {
+    render(panel({ queues: longQueue, canReorder: true }));
+
+    expect(screen.getAllByRole("button", { name: "Move earlier" })).toHaveLength(6);
+    expect(screen.queryByText(/more waiting/)).not.toBeInTheDocument();
+  });
+
+  it("still folds a long queue for everyone else", () => {
+    render(panel({ queues: longQueue }));
+
+    expect(screen.getByText("+2 more waiting")).toBeInTheDocument();
+  });
+
+  it("leaves an overdue match alone: its score is owed, there is nothing to reorder", () => {
+    const withOverdue: CourtQueue[] = [
+      {
+        courtId: "c1",
+        label: "Court 1",
+        entries: [entry("m1", -1, { overdue: true }), entry("m2", 0)],
+      },
+    ];
+    render(panel({ queues: withOverdue, canReorder: true }));
+
+    expect(screen.getAllByRole("button", { name: "Move earlier" })).toHaveLength(1);
   });
 });

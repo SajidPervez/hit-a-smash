@@ -9,6 +9,7 @@ import {
   type CourtWarning,
 } from "@/server/clubs/courtSchedule";
 import { cn } from "@/lib/utils";
+import QueueMoveButtons from "./QueueMoveButtons";
 import {
   formatPlannedTime,
   type PlannedMatch,
@@ -34,10 +35,13 @@ export default function CourtSchedulePanel({
   nowMs,
   summary,
   holds = {},
+  canReorder = false,
 }: {
   queues: CourtQueue[];
   warnings: CourtWarning[];
   showWarnings: boolean;
+  /** An admin: each queued match gets move earlier / later / play next buttons. */
+  canReorder?: boolean;
   /** Matches from this tournament aren't labelled with a tournament name. */
   currentTournamentId: string;
   currentMembershipId: string | null;
@@ -156,7 +160,8 @@ export default function CourtSchedulePanel({
                 {queue.label.toUpperCase()}
               </div>
               <ol className="mt-2 flex flex-col gap-2">
-                {queue.entries.slice(0, SHOWN_PER_COURT).map((entry) => {
+                {/* An admin who can reorder needs every match in reach. */}
+                {(canReorder ? queue.entries : queue.entries.slice(0, SHOWN_PER_COURT)).map((entry, index) => {
                   const mine = [...entry.sideA, ...entry.sideB].some(
                     (p) => p.membershipId === currentMembershipId,
                   );
@@ -203,11 +208,19 @@ export default function CourtSchedulePanel({
                       {heldHint(entry) && (
                         <span className="text-xs text-amber-500">{heldHint(entry)}</span>
                       )}
+                      {canReorder && !entry.overdue && (
+                        <QueueMoveButtons
+                          matchId={entry.matchId}
+                          canMoveUp={index > 0}
+                          canMoveDown={index < queue.entries.length - 1}
+                          canPlayNext={entry.position >= 2}
+                        />
+                      )}
                     </li>
                   );
                 })}
               </ol>
-              {queue.entries.length > SHOWN_PER_COURT && (
+              {!canReorder && queue.entries.length > SHOWN_PER_COURT && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   +{queue.entries.length - SHOWN_PER_COURT} more waiting
                 </p>

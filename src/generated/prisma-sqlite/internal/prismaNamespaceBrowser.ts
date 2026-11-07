@@ -283,6 +283,7 @@ export const MatchScalarFieldEnum = {
   scoreB: 'scoreB',
   courtId: 'courtId',
   courtAssignedAt: 'courtAssignedAt',
+  playRank: 'playRank',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   resultRecordedAt: 'resultRecordedAt'

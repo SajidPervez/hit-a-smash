@@ -359,6 +359,10 @@ model Match {
   // the matches ahead of it, it says when the match's allotted time began, so a
   // match whose time has run out can be treated as over (see courtTimeline.ts).
   courtAssignedAt DateTime?
+  // Admin-set place in the club's play order. Null means "no override": the
+  // match plays in the default order (tournament, round, creation). Ranked
+  // matches come first, lowest rank first. See playOrder.ts.
+  playRank     Int?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
   resultRecordedAt DateTime?

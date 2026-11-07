@@ -55,6 +55,40 @@ describe("comparePlanPriority", () => {
   });
 });
 
+describe("comparePlanPriority: an admin's rank", () => {
+  it("puts ranked items first within a phase, whatever their round, lowest rank first", () => {
+    const early = { phase: 0, round: 1, order: 0 };
+    const lateRank1 = { phase: 0, round: 9, order: 40, rank: 1 };
+    const lateRank0 = { phase: 0, round: 8, order: 39, rank: 0 };
+    expect([early, lateRank1, lateRank0].sort(comparePlanPriority)).toEqual([
+      lateRank0,
+      lateRank1,
+      early,
+    ]);
+  });
+
+  it("still keeps an earlier phase ahead of a ranked item in a later one", () => {
+    const group = { phase: 0, round: 5, order: 3 };
+    const knockout = { phase: 1, round: 1, order: 0, rank: 0 };
+    expect([knockout, group].sort(comparePlanPriority)).toEqual([group, knockout]);
+  });
+});
+
+describe("planSchedule: an admin's rank on a court's queue", () => {
+  it("queues a ranked match ahead of earlier-round matches on the same court", () => {
+    const result = plan({
+      items: [
+        item({ id: "round1", round: 1, pinnedCourtId: "c1" }),
+        item({ id: "round2", round: 2, pinnedCourtId: "c1" }),
+        item({ id: "round9-moved", round: 9, rank: 0, pinnedCourtId: "c1" }),
+      ],
+    });
+    expect(slotOf(result, "round9-moved")).toBe(0);
+    expect(slotOf(result, "round1")).toBe(20);
+    expect(slotOf(result, "round2")).toBe(40);
+  });
+});
+
 describe("planSchedule capacity", () => {
   it("fills every court in every slot, then spills into projected sessions", () => {
     const items = Array.from({ length: 8 }, (_, i) => item({ id: `m${i}` }));

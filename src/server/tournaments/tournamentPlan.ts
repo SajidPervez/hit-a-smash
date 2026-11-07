@@ -54,6 +54,8 @@ export type PlanMatchRow = {
   underway: boolean;
   /** Who plays: the lineup if one is set, else the whole entrant. */
   playerIds: string[];
+  /** An admin's place in the club's play order, if they moved this match. */
+  playRank?: number | null;
   /**
    * Where the match is on its court's timeline (see courtTimeline.ts), if it
    * is timed. "overdue": its allotted time ran out, so it is assumed finished
@@ -168,6 +170,7 @@ function buildItems(
       phase: phaseOf(match),
       round: match.round,
       order,
+      rank: match.playRank ?? null,
       playerIds: match.playerIds,
       pinnedCourtId: match.courtId,
       inProgress: match.underway || match.timing === "running",
@@ -384,6 +387,7 @@ export async function getTournamentPlan(
       round: match.round,
       stage: match.stage,
       courtId: match.courtId,
+      playRank: match.playRank,
       decided: match.winnerId !== null,
       bye: match.entrantBId === null,
       underway: match.games.length > 0 || match.points.length > 0,

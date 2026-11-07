@@ -663,6 +663,7 @@ export default async function TournamentPage({
             queues={courtSchedule.queues}
             warnings={courtSchedule.warnings}
             showWarnings={isAdmin}
+            canReorder={isAdmin && tournament.status === "ACTIVE"}
             currentTournamentId={tournament.id}
             currentMembershipId={currentMembershipId}
             planned={plannedByMatchId}

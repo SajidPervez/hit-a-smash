@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { TournamentStatus } from "@/generated/prisma/enums";
 import { zonedWallTimeToEpochMs } from "@/lib/zonedTime";
+import { byPlayRank } from "./playOrder";
 
 /**
  * When each match on a court was meant to be played, and whether that time has
@@ -122,6 +123,7 @@ export async function getMatchTimings(
       winnerId: true,
       resultRecordedAt: true,
       courtAssignedAt: true,
+      playRank: true,
       tournament: {
         select: {
           id: true,
@@ -156,8 +158,15 @@ export async function getMatchTimings(
     return found;
   };
 
+  // Scored matches stay ahead of everything still to play, so the timeline's
+  // running clock keeps working; an admin's reordering only applies to the rest.
+  const inPlayOrder = [
+    ...matches.filter((match) => match.winnerId !== null),
+    ...byPlayRank(matches.filter((match) => match.winnerId === null)),
+  ];
+
   return computeMatchTimings(
-    matches.map((match, playOrder) => ({
+    inPlayOrder.map((match, playOrder) => ({
       id: match.id,
       courtId: match.courtId!,
       playOrder,

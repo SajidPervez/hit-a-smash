@@ -319,6 +319,26 @@ describe("computeTournamentPlan: a match whose time ran out", () => {
   });
 });
 
+describe("computeTournamentPlan: an admin's play order", () => {
+  it("plans a match an admin moved ahead before earlier-round matches", () => {
+    const early = match({ round: 1, stage: "GROUP" });
+    const late = match({ round: 9, stage: "GROUP", playRank: 0 });
+    const plan = compute([early, late], { structure: "GROUP_KNOCKOUT" }, { courts: [COURTS[0]] });
+    if (plan.status !== "planned") throw new Error("expected a plan");
+
+    expect(plan.byMatchId[late.id].startMs).toBeLessThan(plan.byMatchId[early.id].startMs);
+  });
+
+  it("keeps round order for matches nobody moved", () => {
+    const early = match({ round: 1, stage: "GROUP" });
+    const late = match({ round: 9, stage: "GROUP" });
+    const plan = compute([late, early], { structure: "GROUP_KNOCKOUT" }, { courts: [COURTS[0]] });
+    if (plan.status !== "planned") throw new Error("expected a plan");
+
+    expect(plan.byMatchId[early.id].startMs).toBeLessThan(plan.byMatchId[late.id].startMs);
+  });
+});
+
 describe("computeTournamentPlan: which days extra sessions fall on", () => {
   // 15 group matches, 6 fit in a session (3 slots x 2 courts): one real
   // session on Wednesday 4 Nov, then two more are needed (6, then 3).

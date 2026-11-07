@@ -26,6 +26,11 @@ export type PlanItem = {
   round: number;
   /** Creation order; breaks ties within a round. */
   order: number;
+  /**
+   * An admin's place in the play order (see playOrder.ts). Within a phase,
+   * ranked items go first, lowest rank first, whatever their round.
+   */
+  rank?: number | null;
   /** Everyone who plays (lineup, else the whole entrant). [] for a placeholder. */
   playerIds: string[];
   /** Court an admin already queued this match on, if any. */
@@ -110,12 +115,22 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Safety cap on projected sessions, so a bad input can't loop forever. */
 const MAX_PROJECTED_SESSIONS = 200;
 
-/** Play order: phase, then round, then creation order. */
+/**
+ * Play order: phase, then an admin's rank (ranked first), then round, then
+ * creation order.
+ */
 export function comparePlanPriority(
-  a: Pick<PlanItem, "phase" | "round" | "order">,
-  b: Pick<PlanItem, "phase" | "round" | "order">,
+  a: Pick<PlanItem, "phase" | "round" | "order" | "rank">,
+  b: Pick<PlanItem, "phase" | "round" | "order" | "rank">,
 ): number {
-  return a.phase - b.phase || a.round - b.round || a.order - b.order;
+  const rankA = a.rank ?? Number.POSITIVE_INFINITY;
+  const rankB = b.rank ?? Number.POSITIVE_INFINITY;
+  return (
+    a.phase - b.phase ||
+    (rankA === rankB ? 0 : rankA < rankB ? -1 : 1) ||
+    a.round - b.round ||
+    a.order - b.order
+  );
 }
 
 type Slot = {

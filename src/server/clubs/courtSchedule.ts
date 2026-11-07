@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { TournamentStatus } from "@/generated/prisma/enums";
 import { getMatchTimings, type MatchTiming } from "./courtTimeline";
+import { byPlayRank } from "./playOrder";
 
 /**
  * Court schedule. A court is not "occupied by one match": several unfinished
@@ -188,7 +189,7 @@ export async function getCourtSchedule(
     where: { clubId },
     orderBy: { createdAt: "asc" },
   });
-  const matches = await db.match.findMany({
+  const found = await db.match.findMany({
       where: {
         tournament: { clubId, status: TournamentStatus.ACTIVE },
         courtId: { not: null },
@@ -209,6 +210,9 @@ export async function getCourtSchedule(
         },
       },
   });
+
+  // Default order, then anything an admin moved goes ahead (see playOrder.ts).
+  const matches = byPlayRank(found);
 
   // Matches whose allotted time has run out are overdue and no longer hold
   // the court: the next one is on now, whether or not the score is in.
