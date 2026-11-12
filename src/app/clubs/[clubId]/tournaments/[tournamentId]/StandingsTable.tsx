@@ -44,6 +44,7 @@ export default function StandingsTable({
         <TableRow>
           <TableHead>#</TableHead>
           <TableHead>Entrant</TableHead>
+          <TableHead className="text-right">P</TableHead>
           <TableHead className="text-right">W</TableHead>
           <TableHead className="text-right">L</TableHead>
           <TableHead className="text-right">Pts</TableHead>
@@ -90,6 +91,12 @@ export default function StandingsTable({
                     </span>
                   )}
                 </span>
+              </TableCell>
+              <TableCell
+                className="text-right font-mono tabular-nums text-muted-foreground"
+                title="Matches played"
+              >
+                {r.wins + r.losses}
               </TableCell>
               <TableCell className="text-right font-mono tabular-nums">
                 {r.wins}
