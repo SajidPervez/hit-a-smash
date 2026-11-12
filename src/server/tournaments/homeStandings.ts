@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { TournamentStatus, TournamentStructure } from "@/generated/prisma/enums";
 import { assignEntrantBadges, formatEntrantLabel, type EntrantBadge } from "@/lib/entrantColors";
-import { getGroupStandings } from "./groupMatchService";
+import { getOverallStandings } from "./groupMatchService";
 
 export type HomeStandingsRow = {
   entrantId: string;
@@ -13,6 +13,8 @@ export type HomeStandingsRow = {
   pointsLost: number;
   name: string;
   badge: EntrantBadge | undefined;
+  /** How far the entrant got in the knockout; null before it or if never reached. */
+  placement: string | null;
 };
 
 export type HomeStandings = {
@@ -23,7 +25,7 @@ export type HomeStandings = {
 };
 
 /**
- * The group standings the Home page shows for a live Group + Knockout
+ * The standings the Home page shows for a live Group + Knockout
  * tournament, or null when there is nothing worth showing: another structure,
  * a tournament that is not running, or no group match decided yet. Names and
  * badge numbers come from the same entrant order the tournament page uses, so
@@ -43,13 +45,13 @@ export async function getHomeStandings(tournament: {
     return null;
   }
 
-  const [entrants, { standings }] = await Promise.all([
+  const [entrants, standings] = await Promise.all([
     prisma.entrant.findMany({
       where: { tournamentId: tournament.id },
       orderBy: { id: "asc" },
       include: { members: { include: { membership: { include: { user: true } } } } },
     }),
-    getGroupStandings(tournament.id),
+    getOverallStandings(tournament.id),
   ]);
   if (standings.every((row) => row.wins + row.losses === 0)) return null;
 
@@ -80,6 +82,7 @@ export async function getHomeStandings(tournament: {
             )
           : "Unknown",
         badge: badges.get(row.entrantId),
+        placement: row.placement,
       };
     }),
   };

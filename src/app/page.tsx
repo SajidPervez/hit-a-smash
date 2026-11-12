@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowRightIcon, UsersIcon } from "lucide-react";
+import { ArrowRightIcon, TrophyIcon, UsersIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { listTournamentsForClub } from "@/server/tournaments/tournamentService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
 import { getClubActivitySummary } from "@/server/activity/activityService";
 import { getHomeStandings } from "@/server/tournaments/homeStandings";
+import { getTournamentChampion } from "@/server/tournaments/champion";
 import StandingsTable from "./clubs/[clubId]/tournaments/[tournamentId]/StandingsTable";
 import LeaderboardPreview from "./LeaderboardPreview";
 import ActivityHomeSummary from "./ActivityHomeSummary";
@@ -93,9 +94,12 @@ export default async function Home() {
   const activeTournaments = tournaments.filter((t) => t.status === "ACTIVE");
   const featuredTournament = activeTournaments[0] ?? tournaments[0] ?? null;
   const isFeaturedLive = featuredTournament?.status === "ACTIVE";
-  const homeStandings = featuredTournament
-    ? await getHomeStandings(featuredTournament)
-    : null;
+  const [homeStandings, champion] = featuredTournament
+    ? await Promise.all([
+        getHomeStandings(featuredTournament),
+        getTournamentChampion(featuredTournament),
+      ])
+    : [null, null];
 
   const stats = [
     {
@@ -194,6 +198,26 @@ export default async function Home() {
                     : ""}{" "}
                   · {featuredTournament._count?.entrants ?? 0} ENTRANTS
                 </div>
+                {champion && (
+                  <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gold">
+                    <TrophyIcon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="eyebrow text-gold">CHAMPION</span>
+                    {champion.teamName ? (
+                      <>
+                        <strong className="font-heading text-base font-bold">
+                          {champion.teamName}
+                        </strong>
+                        <span className="text-muted-foreground">
+                          {champion.playerNames.join(" & ")}
+                        </span>
+                      </>
+                    ) : (
+                      <strong className="font-heading text-base font-bold">
+                        {champion.playerNames.join(" & ")}
+                      </strong>
+                    )}
+                  </p>
+                )}
               </div>
               {/* Status lives in the row as a badge, so the link affordance
                   (chevron) never reads like a status word. */}
@@ -245,7 +269,7 @@ export default async function Home() {
       {featuredTournament && homeStandings && (
         <Card>
           <CardHeader className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-1 space-y-0">
-            <span className="eyebrow">GROUP STANDINGS · {homeStandings.title}</span>
+            <span className="eyebrow">STANDINGS · {homeStandings.title}</span>
             <Link
               href={`/clubs/${activeClub.id}/tournaments/${featuredTournament.id}`}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
