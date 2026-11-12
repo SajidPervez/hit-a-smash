@@ -13,7 +13,37 @@ function rows(prefix: string, count: number) {
 }
 
 describe("LeaderboardPreview", () => {
-  it("defaults to the first format that has records and caps at ten", () => {
+  it("pages through every member ten at a time with continuing ranks", () => {
+    render(
+      <LeaderboardPreview
+        clubName="Smashville"
+        rowsByFormat={{ SINGLES: rows("Singles", 23), DOUBLES: [], TEAM: [] }}
+      />,
+    );
+
+    expect(screen.getByText("1–10 OF 23")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText("11–20 OF 23")).toBeInTheDocument();
+    expect(screen.getByText("Singles 11")).toBeInTheDocument();
+    expect(screen.queryByText("Singles 10")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Singles 11").closest("tr")?.firstElementChild,
+    ).toHaveTextContent("11");
+
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText("21–23 OF 23")).toBeInTheDocument();
+    expect(screen.getByText("Singles 23")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+
+    // Changing format starts again from the first page.
+    fireEvent.click(screen.getByRole("button", { name: "DOUBLES" }));
+    fireEvent.click(screen.getByRole("button", { name: "SINGLES" }));
+    expect(screen.getByText("1–10 OF 23")).toBeInTheDocument();
+  });
+
+  it("defaults to the first format that has records and shows ten per page", () => {
     render(
       <LeaderboardPreview
         clubName="Smashville"
@@ -30,7 +60,6 @@ describe("LeaderboardPreview", () => {
     expect(screen.getByText("Singles 10")).toBeInTheDocument();
     expect(screen.queryByText("Singles 11")).not.toBeInTheDocument();
     expect(screen.queryByText("Doubles 1")).not.toBeInTheDocument();
-    expect(screen.queryByText(/view all/i)).not.toBeInTheDocument();
   });
 
   it("falls back to singles when no format has records, with a record CTA", () => {

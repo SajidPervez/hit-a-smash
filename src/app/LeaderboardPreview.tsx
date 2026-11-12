@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table,
@@ -34,6 +34,8 @@ const FORMAT_LABELS: Record<Format, string> = {
 
 const FORMAT_ORDER: Format[] = ["SINGLES", "DOUBLES", "TEAM"];
 
+const PAGE_SIZE = 10;
+
 export default function LeaderboardPreview({
   clubName,
   rowsByFormat,
@@ -47,7 +49,12 @@ export default function LeaderboardPreview({
   const [format, setFormat] = useState<Format>(
     () => FORMAT_ORDER.find((f) => rowsByFormat[f].length > 0) ?? "SINGLES",
   );
-  const rows = rowsByFormat[format].slice(0, 10);
+  const [page, setPage] = useState(0);
+  const allRows = rowsByFormat[format];
+  const pageCount = Math.max(1, Math.ceil(allRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const offset = currentPage * PAGE_SIZE;
+  const rows = allRows.slice(offset, offset + PAGE_SIZE);
 
   return (
     <Card>
@@ -62,7 +69,10 @@ export default function LeaderboardPreview({
               type="button"
               size="sm"
               variant={format === f ? "default" : "outline"}
-              onClick={() => setFormat(f)}
+              onClick={() => {
+                setFormat(f);
+                setPage(0);
+              }}
               className="min-h-11 md:min-h-8"
             >
               {FORMAT_LABELS[f]}
@@ -100,7 +110,9 @@ export default function LeaderboardPreview({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row, index) => (
+              {rows.map((row, i) => {
+                const index = offset + i;
+                return (
                 <TableRow key={row.membershipId}>
                   <TableCell
                     className={cn(
@@ -133,9 +145,46 @@ export default function LeaderboardPreview({
                     {row.winPct === null ? "—" : `${row.winPct}%`}
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
+        )}
+
+        {pageCount > 1 && (
+          <nav
+            aria-label="Leaderboard pages"
+            className="flex items-center justify-between gap-2"
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-11 md:min-h-8"
+              disabled={currentPage === 0}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              <ArrowLeftIcon data-icon="inline-start" />
+              Previous
+            </Button>
+            <span
+              aria-live="polite"
+              className="font-mono text-xs text-muted-foreground tabular-nums"
+            >
+              {offset + 1}–{offset + rows.length} OF {allRows.length}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-11 md:min-h-8"
+              disabled={currentPage >= pageCount - 1}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              Next
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          </nav>
         )}
       </CardContent>
     </Card>
