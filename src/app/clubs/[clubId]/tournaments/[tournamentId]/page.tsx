@@ -32,6 +32,7 @@ import KnockoutFormatEditor from "./KnockoutFormatEditor";
 import WinnerBadge from "@/components/WinnerBadge";
 import { isBestOf3Match } from "@/server/tournaments/matchFormat";
 import {
+  formatTournamentCompletedDate,
   formatTournamentStartDate,
 } from "@/server/tournaments/tournamentNotifications";
 import ScoreEntryForm from "./ScoreEntryForm";
@@ -335,6 +336,20 @@ export default async function TournamentPage({
       ? knockoutMatches[knockoutMatches.length - 1]
       : tournament.matches[tournament.matches.length - 1];
 
+  // No completion column: a finished tournament's end is its last recorded
+  // result. Tournaments from before resultRecordedAt existed have none, so
+  // they simply show no completed date.
+  const completedAt =
+    tournament.status === "COMPLETED"
+      ? tournament.matches.reduce<Date | null>(
+          (latest, m) =>
+            m.resultRecordedAt && (!latest || m.resultRecordedAt > latest)
+              ? m.resultRecordedAt
+              : latest,
+          null,
+        )
+      : null;
+
   const minimumEnrollmentCount =
     tournament.structure === "GROUP_KNOCKOUT" && tournament.knockoutCutoff
       ? Math.max(
@@ -462,7 +477,8 @@ export default async function TournamentPage({
               )}
           </CardHeader>
           {((tournament.status === "COMPLETED" && finalMatch?.winnerId) ||
-            tournament.startsAt) && (
+            tournament.startsAt ||
+            completedAt) && (
           <CardContent className="flex flex-col gap-4 pt-6">
             {tournament.status === "COMPLETED" && finalMatch?.winnerId && (
               <p className="flex items-center gap-2 rounded-lg border border-gold/40 bg-gold/10 px-4 py-2.5 text-sm text-gold">
@@ -474,13 +490,30 @@ export default async function TournamentPage({
               </p>
             )}
 
-            {tournament.startsAt && (
-              <p className="flex w-fit items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-sm text-primary">
-                <span className="eyebrow">STARTS</span>
-                <strong className="font-heading text-sm font-semibold">
-                  {formatTournamentStartDate(tournament.startsAt)}
-                </strong>
-              </p>
+            {(tournament.startsAt || completedAt) && (
+              <div className="flex flex-wrap gap-2">
+                {tournament.startsAt && (
+                  <p className="flex w-fit items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-sm text-primary">
+                    <span className="eyebrow">
+                      {completedAt ? "STARTED" : "STARTS"}
+                    </span>
+                    <strong className="font-heading text-sm font-semibold">
+                      {formatTournamentStartDate(tournament.startsAt)}
+                    </strong>
+                  </p>
+                )}
+                {completedAt && (
+                  <p className="flex w-fit items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-sm text-primary">
+                    <span className="eyebrow">COMPLETED</span>
+                    <strong className="font-heading text-sm font-semibold">
+                      {formatTournamentCompletedDate(
+                        completedAt,
+                        tournament.timeZone,
+                      )}
+                    </strong>
+                  </p>
+                )}
+              </div>
             )}
           </CardContent>
           )}

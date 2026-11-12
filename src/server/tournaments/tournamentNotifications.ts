@@ -22,6 +22,33 @@ export function formatTournamentStartDate(startsAt: Date): string {
 }
 
 /**
+ * Formats the moment a tournament finished (a real instant, unlike the
+ * UTC-midnight start date) as a calendar day in the tournament's own timezone,
+ * falling back to UTC when none is configured.
+ */
+export function formatTournamentCompletedDate(
+  completedAt: Date,
+  timeZone?: string | null,
+): string {
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  };
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      ...options,
+      timeZone: timeZone ?? "UTC",
+    }).format(completedAt);
+  } catch {
+    return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(
+      completedAt,
+    );
+  }
+}
+
+/**
  * Emails every active member of the club that the tournament now has a start
  * date (or a changed one). Best-effort and unconfigured-delivery-safe: the
  * sender skips itself when Resend isn't set up, so enrollment never breaks
