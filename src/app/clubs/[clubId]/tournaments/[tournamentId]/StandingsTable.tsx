@@ -18,6 +18,8 @@ type StandingsRowProps = {
   pointRatio: number;
   pointsWon: number;
   pointsLost: number;
+  /** How far the entrant got in the knockout ("Champion", "Runner-up", ...). */
+  placement?: string | null;
 };
 
 export default function StandingsTable({
@@ -75,6 +77,18 @@ export default function StandingsTable({
                   >
                     {entrantName(r.entrantId)}
                   </span>
+                  {r.placement && (
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full border px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-[0.08em]",
+                        r.placement === "Champion"
+                          ? "border-gold/40 bg-gold/10 text-gold"
+                          : "border-border text-muted-foreground",
+                      )}
+                    >
+                      {r.placement}
+                    </span>
+                  )}
                 </span>
               </TableCell>
               <TableCell className="text-right font-mono tabular-nums">

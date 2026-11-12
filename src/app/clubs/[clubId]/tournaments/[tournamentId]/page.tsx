@@ -6,7 +6,7 @@ import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { getClubDetail } from "@/server/clubs/clubService";
 import { getTournamentById } from "@/server/tournaments/tournamentService";
 import { listEnrollments } from "@/server/tournaments/enrollmentService";
-import { getGroupStandings } from "@/server/tournaments/groupMatchService";
+import { getOverallStandings } from "@/server/tournaments/groupMatchService";
 import { listCourts } from "@/server/clubs/courtService";
 import {
   getCourtSchedule,
@@ -128,7 +128,7 @@ export default async function TournamentPage({
     tournament.status === "ENROLLING" ? await listEnrollments(tournamentId) : [];
   const standings =
     tournament.structure === "GROUP_KNOCKOUT" && tournament.status !== "ENROLLING"
-      ? (await getGroupStandings(tournamentId)).standings
+      ? await getOverallStandings(tournamentId)
       : [];
   const enrolledIds = new Set(enrolledMembers.map((e) => e.membershipId));
   // Only a draft that still matches the enrolled roster is shown.
@@ -486,6 +486,31 @@ export default async function TournamentPage({
           )}
         </Card>
       </div>
+
+      {/* One table for the whole tournament: group results, then how far each
+          entrant got in the knockout. It leads the page because it answers
+          "how is everyone doing" before any match detail. */}
+      {tournament.structure === "GROUP_KNOCKOUT" && tournament.status !== "ENROLLING" && (
+        <Card>
+          <CardHeader>
+            <span className="eyebrow">STANDINGS</span>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <StandingsTable
+              rows={standings}
+              entrantName={entrantName}
+              badgeByEntrant={(entrantId) => badgesByEntrant.get(entrantId)}
+              advanceCount={tournament.knockoutCutoff}
+            />
+            {tournament.knockoutCutoff != null && (
+              <p className="text-xs text-muted-foreground">
+                Top {tournament.knockoutCutoff} go through to the knockout. W, L and Pts
+                include knockout matches.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {canManage && (
         <CollapsibleCard
@@ -1103,19 +1128,6 @@ export default async function TournamentPage({
                 </CollapsibleCard>
               );
             })}
-
-            <Card>
-              <CardHeader>
-                <span className="eyebrow">GROUP STANDINGS</span>
-              </CardHeader>
-              <CardContent>
-                <StandingsTable
-                  rows={standings}
-                  entrantName={entrantName}
-                  badgeByEntrant={(entrantId) => badgesByEntrant.get(entrantId)}
-                />
-              </CardContent>
-            </Card>
 
             {knockoutRounds.map((round) => {
               const roundMatches = tournament.matches.filter(

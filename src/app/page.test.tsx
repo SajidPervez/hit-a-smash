@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getClubLeaderboard: vi.fn(),
   getClubActivitySummary: vi.fn(),
   getHomeStandings: vi.fn(),
+  getTournamentChampion: vi.fn(),
 }));
 const {
   getCurrentUserFromCookies,
@@ -17,10 +18,14 @@ const {
   getClubLeaderboard,
   getClubActivitySummary,
   getHomeStandings,
+  getTournamentChampion,
 } = mocks;
 
 vi.mock("@/server/tournaments/homeStandings", () => ({
   getHomeStandings: mocks.getHomeStandings,
+}));
+vi.mock("@/server/tournaments/champion", () => ({
+  getTournamentChampion: mocks.getTournamentChampion,
 }));
 
 vi.mock("@/server/auth/serverSession", () => ({
@@ -55,6 +60,7 @@ describe("Home dashboard", () => {
     ]);
     listTournamentsForClub.mockResolvedValue([]);
     getHomeStandings.mockResolvedValue(null);
+    getTournamentChampion.mockResolvedValue(null);
     getClubLeaderboard.mockResolvedValue([]);
     getClubActivitySummary.mockResolvedValue({
       hasFreshActivity: false,
@@ -131,7 +137,54 @@ describe("Home dashboard", () => {
     expect(cta).toHaveAttribute("href", "/clubs/club-1/tournaments/new");
   });
 
-  describe("group standings card", () => {
+  describe("champion on a completed tournament", () => {
+    const completed = {
+      id: "tournament-1",
+      title: "The Smash Bash 2026",
+      format: "DOUBLES",
+      teamSize: null,
+      status: "COMPLETED",
+      structure: "GROUP_KNOCKOUT",
+      knockoutCutoff: 4,
+    };
+
+    it("names the champion team and its players on the card", async () => {
+      listTournamentsForClub.mockResolvedValue([completed]);
+      getTournamentChampion.mockResolvedValue({
+        teamName: "Fast & Furious",
+        playerNames: ["Asim Ahmad", "Rizwan Muhammad Ariff"],
+      });
+
+      render(await Home());
+
+      expect(getTournamentChampion).toHaveBeenCalledWith(completed);
+      expect(screen.getByText("CHAMPION")).toBeInTheDocument();
+      expect(screen.getByText("Fast & Furious")).toBeInTheDocument();
+      expect(screen.getByText("Asim Ahmad & Rizwan Muhammad Ariff")).toBeInTheDocument();
+    });
+
+    it("shows just the players when the champion has no team name", async () => {
+      listTournamentsForClub.mockResolvedValue([completed]);
+      getTournamentChampion.mockResolvedValue({
+        teamName: null,
+        playerNames: ["Ali", "Ahmad Imtiaz"],
+      });
+
+      render(await Home());
+
+      expect(screen.getByText("Ali & Ahmad Imtiaz")).toBeInTheDocument();
+    });
+
+    it("shows no champion line when there isn't one", async () => {
+      listTournamentsForClub.mockResolvedValue([completed]);
+
+      render(await Home());
+
+      expect(screen.queryByText("CHAMPION")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("standings card", () => {
     const standings = {
       tournamentId: "tournament-1",
       title: "The Smash Bash 2026",
@@ -159,7 +212,7 @@ describe("Home dashboard", () => {
       const { container } = render(await Home());
 
       expect(getHomeStandings).toHaveBeenCalledWith(liveTournament);
-      expect(screen.getByText(/GROUP STANDINGS · The Smash Bash 2026/)).toBeInTheDocument();
+      expect(screen.getByText(/STANDINGS · The Smash Bash 2026/)).toBeInTheDocument();
       expect(screen.getByText("Ali & Ahmad")).toBeInTheDocument();
       expect(screen.getByText("Adnan & Murtaza")).toBeInTheDocument();
       expect(screen.getByText("Top 2 go through to the knockout.")).toBeInTheDocument();
@@ -173,8 +226,8 @@ describe("Home dashboard", () => {
         )!;
       const follows = (a: Element, b: Element) =>
         Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-      expect(follows(label("MATCH CENTER"), label("GROUP STANDINGS"))).toBe(true);
-      expect(follows(label("GROUP STANDINGS"), label("CLUB ACTIVITY"))).toBe(true);
+      expect(follows(label("MATCH CENTER"), label("STANDINGS"))).toBe(true);
+      expect(follows(label("STANDINGS"), label("CLUB ACTIVITY"))).toBe(true);
     });
 
     it("leaves the card out when there are no standings to show", async () => {
@@ -183,7 +236,7 @@ describe("Home dashboard", () => {
 
       render(await Home());
 
-      expect(screen.queryByText(/GROUP STANDINGS/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/STANDINGS/)).not.toBeInTheDocument();
     });
   });
 

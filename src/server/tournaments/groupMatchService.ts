@@ -16,6 +16,7 @@ import {
 } from "./matchNotifications";
 import { computeGroupStandings, type GroupMatchResult } from "./groupStandings";
 import { seedKnockoutBracket } from "./knockoutSeeding";
+import { computeOverallStandings } from "./overallStandings";
 import {
   isUniqueConstraintConflict,
   RetryableTransactionConflictError,
@@ -517,6 +518,35 @@ export async function getGroupStandings(
     tournamentId,
     entrantIds: entrants.map((entrant) => entrant.id),
     results,
+  });
+}
+
+/**
+ * Read-only: the single standings table for a GROUP_KNOCKOUT tournament —
+ * group standings, plus how far each entrant got in the knockout once the
+ * bracket exists. See computeOverallStandings.
+ */
+export async function getOverallStandings(
+  tournamentId: string,
+  db: Pick<typeof prisma, "tournament" | "entrant" | "match"> = prisma,
+) {
+  const [{ standings }, knockoutMatches] = await Promise.all([
+    getGroupStandings(tournamentId, db),
+    db.match.findMany({
+      where: { tournamentId, stage: MatchStage.KNOCKOUT },
+      include: { games: { orderBy: { gameNumber: "asc" } } },
+    }),
+  ]);
+
+  return computeOverallStandings({
+    groupStandings: standings,
+    knockoutMatches: knockoutMatches.map((match) => ({
+      round: match.round,
+      entrantAId: match.entrantAId,
+      entrantBId: match.entrantBId,
+      winnerId: match.winnerId,
+      games: match.games.map((game) => ({ scoreA: game.scoreA, scoreB: game.scoreB })),
+    })),
   });
 }
 
