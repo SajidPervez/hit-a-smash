@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(*prisma migrate*)",
+      "Bash(*prisma db push*)",
+      "Bash(*prisma db seed*)",
+      "Bash(*prisma db execute*)",
+      "Bash(*db:seed*)",
+      "Bash(*seed-16-players*)",
+      "Bash(*ALLOW_REMOTE_DB_WRITE*)",
+      "Bash(*vercel env pull*)",
+      "Read(./.env*)",
+      "Edit(./.env*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-edited-file.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

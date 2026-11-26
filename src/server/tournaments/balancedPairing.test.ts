@@ -108,12 +108,14 @@ describe("findBestPairings", () => {
     expect(best.teams.every((t) => t.length === 3)).toBe(true);
   });
 
-  it("pairs 40 players in under 200 ms", () => {
+  it("pairs 40 players in under 1 s", () => {
     const skills = Array.from({ length: 40 }, (_, i) => 1 + (i % 5));
     const ps = players(skills, 0.5);
     const start = performance.now();
     findBestPairings({ players: ps, teamSize: 2, seed: 9 });
-    expect(performance.now() - start).toBeLessThan(200);
+    // ~140 ms locally, 419 ms on a shared GitHub runner. The budget only has to catch an
+    // algorithmic blowup, not enforce a tight wall-clock number.
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 });
 
