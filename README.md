@@ -37,16 +37,16 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Email notifications (Resend)
 
-New signups and in-app feedback submissions are emailed to **owner@example.com**
-through the [Resend](https://resend.com) HTTP API — no SDK involved. Set these
-env vars on Vercel (they are optional locally; when missing, emails are skipped
-silently and nothing else changes):
+New signups and in-app feedback submissions are emailed to the address in
+`NOTIFY_EMAIL` through the [Resend](https://resend.com) HTTP API — no SDK
+involved. Set these env vars on your host (they are optional locally; when
+missing, emails are skipped silently and nothing else changes):
 
-| Variable         | Purpose                                                        |
-| ---------------- | -------------------------------------------------------------- |
-| `RESEND_API_KEY` | Resend API key (`re_...`).                                     |
-| `MAIL_FROM`      | Verified sender, e.g. `Hit a smash <noreply@yourdomain.com>`.  |
-| `NOTIFY_EMAIL`   | Optional recipient override; defaults to `owner@example.com`. |
+| Variable         | Purpose                                                       |
+| ---------------- | ------------------------------------------------------------- |
+| `RESEND_API_KEY` | Resend API key (`re_...`).                                    |
+| `MAIL_FROM`      | Verified sender, e.g. `Hit a smash <noreply@yourdomain.com>`. |
+| `NOTIFY_EMAIL`   | Recipient for signup and feedback notifications; when unset, those notifications are skipped. |
 
 Feedback submissions are also persisted in the `Feedback` table (with an
 optional page snapshot) for later lookup.

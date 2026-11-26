@@ -6,7 +6,8 @@
  * `vercel env pull` for local runs):
  * - RESEND_API_KEY — Resend API key (re_...)
  * - MAIL_FROM      — e.g. "Hit a smash <noreply@yourdomain.com>"
- * - NOTIFY_EMAIL   — optional override; defaults to owner@example.com
+ * - NOTIFY_EMAIL   — where owner notifications (signups, feedback) go; when
+ *                    unset, those notifications are skipped
  *
  * Most senders are best-effort owner notifications: when the env is missing,
  * or the API call fails, we log and give up instead of disturbing the
@@ -47,7 +48,13 @@ export function notifyInBackground(work: () => Promise<void>): void {
   }
 }
 
-export const NOTIFY_EMAIL_TO = process.env.NOTIFY_EMAIL ?? "owner@example.com";
+/**
+ * The site owner's notification address, from the environment only — the
+ * repo is public, so no personal address is ever baked into the code.
+ */
+function ownerNotificationAddress(): string | null {
+  return process.env.NOTIFY_EMAIL?.trim() || null;
+}
 
 export function isEmailDeliveryConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
@@ -57,7 +64,7 @@ export type EmailMessage = {
   subject: string;
   text: string;
   html?: string;
-  /** Recipient; defaults to the site-owner notification address. */
+  /** Recipient; defaults to the site-owner notification address (NOTIFY_EMAIL). */
   to?: string;
   /** Set so the owner can hit "reply" and answer the user directly. */
   replyTo?: string;
@@ -67,10 +74,10 @@ export type EmailMessage = {
 
 type ResendSendResponse = { id?: string; message?: string };
 
-function toResendPayload(from: string, input: EmailMessage) {
+function toResendPayload(from: string, to: string, input: EmailMessage) {
   return {
     from,
-    to: [input.to ?? NOTIFY_EMAIL_TO],
+    to: [to],
     subject: input.subject,
     text: input.text,
     ...(input.html ? { html: input.html } : {}),
@@ -133,21 +140,21 @@ async function postToResend(
 async function sendEmail(input: EmailMessage): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM;
-  if (!apiKey || !from) {
+  const to = input.to ?? ownerNotificationAddress();
+  if (!apiKey || !from || !to) {
     // Quiet skip in local dev / unconfigured deploys — logged so the
     // would-have-been-sent email stays visible while testing locally
     // (the same trick the magic-link flow uses with its printed dev link).
     console.log(
-      `[email] delivery not configured — skipped "${input.subject}" to ${input.to ?? NOTIFY_EMAIL_TO}`,
+      `[email] delivery not configured — skipped "${input.subject}" to ${to ?? "the owner (NOTIFY_EMAIL unset)"}`,
     );
     return false;
   }
 
-  const to = input.to ?? NOTIFY_EMAIL_TO;
   const response = await postToResend(
     RESEND_API_URL,
     apiKey,
-    toResendPayload(from, input),
+    toResendPayload(from, to, input),
   );
   if (!response) return false;
   if (!response.ok) {
@@ -214,7 +221,7 @@ export async function sendSignupNotification(user: {
   name: string;
   email: string;
 }): Promise<void> {
-  if (!isEmailDeliveryConfigured()) return;
+  if (!isEmailDeliveryConfigured() || !ownerNotificationAddress()) return;
 
   const now = new Date().toISOString();
   await sendEmail({
@@ -297,7 +304,7 @@ const FEEDBACK_TYPE_LABELS: Record<FeedbackNotification["type"], string> = {
 export async function sendFeedbackNotification(
   feedback: FeedbackNotification,
 ): Promise<void> {
-  if (!isEmailDeliveryConfigured()) return;
+  if (!isEmailDeliveryConfigured() || !ownerNotificationAddress()) return;
 
   const label = FEEDBACK_TYPE_LABELS[feedback.type];
   const who = feedback.userEmail ?? "anonymous visitor";

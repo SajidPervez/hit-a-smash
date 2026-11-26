@@ -43,7 +43,43 @@ vi.mock("@/server/leaderboard/leaderboardService", () => ({
 vi.mock("@/server/activity/activityService", () => ({
   getClubActivitySummary: mocks.getClubActivitySummary,
 }));
-vi.mock("./login/LoginForm", () => ({ default: () => <div>Login</div> }));
+describe("Home for signed-out visitors", () => {
+  it("shows the landing page with links to sign in and to the source", async () => {
+    getCurrentUserFromCookies.mockResolvedValue(null);
+
+    render(await Home());
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "The open-source tournament app for badminton clubs.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    for (const link of screen.getAllByRole("link", {
+      name: /Open the live app/,
+    })) {
+      expect(link).toHaveAttribute("href", "https://hitasmash.com/login");
+    }
+    for (const link of screen.getAllByRole("link", {
+      name: /View source on GitHub/,
+    })) {
+      expect(link).toHaveAttribute(
+        "href",
+        "https://github.com/SajidPervez/hit-a-smash",
+      );
+    }
+    expect(
+      screen.getByRole("heading", { name: /Run your club from Claude or ChatGPT/ }),
+    ).toBeInTheDocument();
+    // No club data is loaded for an anonymous visitor.
+    expect(listClubsForUser).not.toHaveBeenCalled();
+  });
+});
+
 describe("Home dashboard", () => {
   beforeEach(() => {
     getCurrentUserFromCookies.mockResolvedValue({

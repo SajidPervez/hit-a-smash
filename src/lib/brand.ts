@@ -12,3 +12,9 @@ export const APP_WORDMARK = "HIT A SMASH";
 
 /** Brand tagline — the three pillars the visual identity is built on. */
 export const APP_TAGLINE = "Play. Compete. Connect.";
+
+/** Public source repository, linked from the landing page. */
+export const GITHUB_URL = "https://github.com/SajidPervez/hit-a-smash";
+
+/** The hosted app, linked from the landing page and used as metadataBase. */
+export const LIVE_APP_URL = "https://hitasmash.com";

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import "./globals.css";
-import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
+import { APP_NAME, APP_TAGLINE, LIVE_APP_URL } from "@/lib/brand";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { getClubActivitySummary } from "@/server/activity/activityService";
@@ -29,9 +29,21 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 });
+const description = `${APP_TAGLINE} Open-source badminton tournaments for clubs: skill-balanced pairing, court planning, live scoring, and an MCP server for Claude and ChatGPT.`;
+
 export const metadata: Metadata = {
+  // Resolves the relative Open Graph image below to an absolute URL.
+  metadataBase: new URL(LIVE_APP_URL),
   title: APP_NAME,
-  description: `${APP_TAGLINE} Social badminton tournaments with skill-balanced pairing.`,
+  description,
+  // Link previews when the landing page is shared.
+  openGraph: {
+    title: APP_NAME,
+    description,
+    type: "website",
+    images: [{ url: "/landing/dashboard.jpg", width: 1305, height: 924 }],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
