@@ -38,6 +38,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("RESEND_API_KEY", "re_test_key");
   vi.stubEnv("MAIL_FROM", "Hit a smash <test@example.com>");
+  vi.stubEnv("NOTIFY_EMAIL", "owner@example.com");
 });
 
 afterEach(() => {
@@ -47,7 +48,7 @@ afterEach(() => {
 });
 
 describe("emailService", () => {
-  it("sends the signup notification to the default recipient", async () => {
+  it("sends the signup notification to NOTIFY_EMAIL", async () => {
     stubFetchOk();
 
     await sendSignupNotification({ name: "Ada", email: "ada@example.com" });
@@ -119,15 +120,29 @@ describe("emailService", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("honours a NOTIFY_EMAIL override", async () => {
-    vi.resetModules();
-    vi.stubEnv("NOTIFY_EMAIL", "override@example.com");
+  it("skips owner notifications when NOTIFY_EMAIL is not set", async () => {
+    vi.stubEnv("NOTIFY_EMAIL", "");
     stubFetchOk();
-    const mod = await import("./emailService");
 
-    await mod.sendSignupNotification({ name: "Ada", email: "ada@example.com" });
+    await sendSignupNotification({ name: "Ada", email: "ada@example.com" });
+    await sendFeedbackNotification({
+      type: "OTHER",
+      message: "Hi",
+      userEmail: null,
+      pageUrl: null,
+      userAgent: null,
+    });
 
-    expect(lastCallBody().to).toEqual(["override@example.com"]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("still emails a named recipient when NOTIFY_EMAIL is not set", async () => {
+    vi.stubEnv("NOTIFY_EMAIL", "");
+    stubFetchOk();
+
+    await sendEmails([{ to: "player@example.com", subject: "Hi", text: "Hi" }]);
+
+    expect(lastCallBody().to).toEqual(["player@example.com"]);
   });
 });
 
