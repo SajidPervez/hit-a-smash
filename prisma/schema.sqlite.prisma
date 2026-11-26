@@ -30,6 +30,9 @@ model User {
   memberships Membership[]
   sessions    Session[]
   feedback    Feedback[]
+
+  oauthCodes  OAuthAuthorizationCode[]
+  oauthTokens OAuthToken[]
 }
 
 model Session {
@@ -393,3 +396,62 @@ model Feedback {
   @@index([createdAt])
 }
 
+// An AI-agent app (Claude, ChatGPT, ...) that registered itself through OAuth
+// Dynamic Client Registration (RFC 7591) so it can connect to the MCP server.
+// Public clients only (PKCE, no secret). `redirectUris` is a JSON array of the
+// exact redirect URIs the client registered; nothing else is ever redirected to.
+model OAuthClient {
+  id           String   @id @default(cuid())
+  clientId     String   @unique
+  clientName   String
+  redirectUris String
+  createdAt    DateTime @default(now())
+
+  codes  OAuthAuthorizationCode[]
+  tokens OAuthToken[]
+}
+
+// One-time authorization code handed to a client after the signed-in user
+// approves it. Only the SHA-256 hash is stored. Exchanged once, with the PKCE
+// verifier, for an OAuthToken; a replayed code revokes what it already issued.
+model OAuthAuthorizationCode {
+  id            String      @id @default(cuid())
+  codeHash      String      @unique
+  clientId      String
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redirectUri   String
+  codeChallenge String
+  scope         String
+  resource      String?
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+// An access + refresh token pair an agent holds on behalf of one user. Only
+// SHA-256 hashes are stored. `scope` is the space-separated grant ("read",
+// "read write"). Refresh rotates the row (old one gets `revokedAt`); presenting
+// an already-rotated refresh token revokes the whole client+user grant.
+model OAuthToken {
+  id               String      @id @default(cuid())
+  accessTokenHash  String      @unique
+  refreshTokenHash String      @unique
+  clientId         String
+  client           OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope            String
+  resource         String?
+  accessExpiresAt  DateTime
+  refreshExpiresAt DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime    @default(now())
+
+  @@index([userId, clientId])
+  @@index([refreshExpiresAt])
+}

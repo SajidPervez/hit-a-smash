@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSafeNextPath } from "@/lib/safeNavigation";
 import { createSession } from "@/server/auth/sessionService";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/server/auth/cookies";
 import {
@@ -87,9 +88,29 @@ export async function GET(
     return clearStateCookies(response);
   }
 
+  // Back to where the person was headed (e.g. the MCP consent screen), if the
+  // start step recorded it. Re-sanitised here: the cookie is client-held.
+  const nextCookie = request.headers
+    .get("cookie")
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`oauth_next_${provider}=`))
+    ?.split("=")
+    .slice(1)
+    .join("=");
+  let destination = "/";
+  if (nextCookie) {
+    try {
+      destination = getSafeNextPath(decodeURIComponent(nextCookie));
+    } catch {
+      destination = "/";
+    }
+  }
+
   const { token, expiresAt } = await createSession(userId);
-  const response = NextResponse.redirect(new URL("/", request.url));
+  const response = NextResponse.redirect(new URL(destination, request.url));
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(expiresAt));
   response.cookies.delete(`oauth_state_${provider}`);
+  response.cookies.delete(`oauth_next_${provider}`);
   return response;
 }

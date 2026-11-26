@@ -387,6 +387,7 @@ function SignupFormInner({
                   <SocialSignInButtons
                     googleEnabled={social.google}
                     className="pt-2"
+                    next={next ? safeNext : undefined}
                   />
                   {social.google && (
                     <div className="flex items-center gap-3" aria-hidden="true">
