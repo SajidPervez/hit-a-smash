@@ -53,6 +53,7 @@ export async function callRoute(
   user: PublicUser,
   spec: RouteSpec,
   args: Record<string, unknown>,
+  origin: string,
 ): Promise<ToolResult> {
   const params: Record<string, string> = {};
   const used = new Set<string>();
@@ -65,7 +66,9 @@ export async function callRoute(
     path = path.replace(`{${key}}`, encodeURIComponent(value));
   }
 
-  const url = new URL(path, "http://mcp.internal");
+  // The real public origin, not a placeholder: some routes build links from
+  // request.url (e.g. the start-date email), and those must point at this site.
+  const url = new URL(path, origin);
   for (const key of spec.query ?? []) {
     used.add(key);
     const value = args[key];

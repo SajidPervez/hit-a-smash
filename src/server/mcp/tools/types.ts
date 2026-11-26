@@ -7,7 +7,11 @@ export type ToolResult = {
   isError?: boolean;
 };
 
-export type ToolContext = { user: PublicUser };
+export type ToolContext = {
+  user: PublicUser;
+  /** Public origin the agent connected to; wrapped routes build links from it. */
+  origin: string;
+};
 
 export type ToolDef = {
   name: string;

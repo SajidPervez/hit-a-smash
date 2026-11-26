@@ -28,12 +28,13 @@ record_game for group-stage and knockout matches (best of 3). A \
 export function createMcpServer(auth: {
   user: PublicUser;
   scopes: readonly McpScope[];
+  origin: string;
 }): McpServer {
   const server = new McpServer(
     { name: "hit-a-smash", version: "1.0.0" },
     { instructions: INSTRUCTIONS },
   );
-  const context = { user: auth.user };
+  const context = { user: auth.user, origin: auth.origin };
 
   for (const tool of allTools) {
     if (!hasScope(auth.scopes, tool.access)) continue;

@@ -105,7 +105,7 @@ function api(def: ApiToolInput): ToolDef {
     input: def.input ?? {},
     destructive: def.destructive,
     idempotent: def.idempotent,
-    run: (args, { user }) => callRoute(user, spec, args),
+    run: (args, { user, origin }) => callRoute(user, spec, args, origin),
   };
 }
 

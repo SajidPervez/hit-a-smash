@@ -19,7 +19,9 @@ export function protectedResourceMetadata(request: Request): Response {
         scopes_supported: SCOPES,
         bearer_methods_supported: ["header"],
       },
-      { headers: { "cache-control": "public, max-age=300" } },
+      // Built from the request's host headers, so never let a shared cache
+      // keep one host's answer for another.
+      { headers: { "cache-control": "no-store" } },
     ),
   );
 }
@@ -38,7 +40,7 @@ export function authorizationServerMetadata(request: Request): Response {
         token_endpoint_auth_methods_supported: ["none"],
         revocation_endpoint_auth_methods_supported: ["none"],
       },
-      { headers: { "cache-control": "public, max-age=300" } },
+      { headers: { "cache-control": "no-store" } },
     ),
   );
 }

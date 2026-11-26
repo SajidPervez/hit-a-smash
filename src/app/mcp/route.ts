@@ -45,13 +45,11 @@ export async function POST(request: Request) {
   );
   if (!match) return unauthorized(request, false);
 
-  const auth = await verifyAccessToken(
-    match[1],
-    mcpResourceUrl(originOf(request)),
-  );
+  const origin = originOf(request);
+  const auth = await verifyAccessToken(match[1], mcpResourceUrl(origin));
   if (!auth) return unauthorized(request, true);
 
-  const server = createMcpServer(auth);
+  const server = createMcpServer({ ...auth, origin });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless: nothing to remember between calls
     enableJsonResponse: true,
