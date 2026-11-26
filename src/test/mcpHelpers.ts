@@ -31,6 +31,25 @@ export async function connectAgent(
   userId: string,
   opts: { scopes?: McpScope[]; clientId?: string; resource?: string } = {},
 ): Promise<TokenResponse & { clientId: string }> {
+  const { clientId, code, verifier } = await approveAgent(userId, opts);
+  const tokens = await exchangeAuthorizationCode({
+    code,
+    clientId,
+    redirectUri: REDIRECT_URI,
+    codeVerifier: verifier,
+    resource: null,
+    expectedResource: RESOURCE,
+  });
+  return { ...tokens, clientId };
+}
+
+/**
+ * The person approved, but the agent hasn't yet swapped the code for tokens.
+ */
+export async function approveAgent(
+  userId: string,
+  opts: { scopes?: McpScope[]; clientId?: string; resource?: string } = {},
+): Promise<{ clientId: string; code: string; verifier: string }> {
   const clientId = opts.clientId ?? (await registerTestClient()).clientId;
   const { verifier, challenge } = pkcePair();
 
@@ -55,15 +74,7 @@ export async function connectAgent(
     userId,
     grantedScopes: opts.scopes ?? ["read", "write"],
   });
-  const tokens = await exchangeAuthorizationCode({
-    code,
-    clientId,
-    redirectUri: REDIRECT_URI,
-    codeVerifier: verifier,
-    resource: null,
-    expectedResource: RESOURCE,
-  });
-  return { ...tokens, clientId };
+  return { clientId, code, verifier };
 }
 
 /** One JSON-RPC call to the /mcp endpoint, as an MCP client would send it. */

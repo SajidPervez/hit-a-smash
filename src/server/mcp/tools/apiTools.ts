@@ -48,7 +48,8 @@ import * as feedbackRoute from "@/app/api/feedback/route";
  *
  * Deliberately NOT exposed to agents:
  *  - sign-in, sign-up, password reset, magic link, logout (they *are* auth);
- *  - account changes (profile email / password);
+ *  - account changes (profile email / password) and managing connected agents
+ *    (an agent must not be able to disconnect or inspect other agents);
  *  - irreversible or membership-affecting club actions: delete club, leave
  *    club, regenerate invite code, promote or remove a member, cancel a
  *    tournament;

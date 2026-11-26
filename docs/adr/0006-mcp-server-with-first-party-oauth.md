@@ -42,6 +42,6 @@ Sign-in, sign-up, password reset, magic link and logout (they are auth); profile
 ## Consequences
 
 - New tables need a migration (`20261126000000_mcp_oauth`); applying it to the live database is a manual step.
-- There is no in-app screen yet to list or revoke connected agents; revoking happens by disconnecting on the agent's side (the revoke endpoint exists).
+- Connected agents are listed on the Profile page, where a person can disconnect any of them (`DELETE /api/user/connected-agents/{clientId}`, session cookie only, deliberately not an MCP tool). Disconnecting revokes every live token for that client and voids any approval it hasn't yet exchanged for a token. The OAuth revoke endpoint also still works from the agent's side.
 - Client registration is unauthenticated and not rate limited (the existing limiter keys on IP + email and shares one bucket without `AUTH_TRUST_PROXY`); the redirect allowlist is what bounds it.
 - A new API route is **not** automatically a tool: add it to `apiTools.ts` (the catalogue test fails on duplicate names, and the exclusions above are explicit there).

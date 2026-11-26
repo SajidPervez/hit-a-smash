@@ -160,8 +160,8 @@ export default async function AuthorizePage({
       <p className="text-xs text-muted-foreground">
         After you choose, you&apos;ll be sent back to{" "}
         <span className="font-medium text-foreground">{destination}</span>. Only
-        approve if you started this connection yourself. You can revoke access at
-        any time by disconnecting the app on its side.
+        approve if you started this connection yourself. You can disconnect it
+        at any time from your Profile page.
       </p>
     </Shell>
   );
