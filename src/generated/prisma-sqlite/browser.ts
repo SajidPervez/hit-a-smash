@@ -137,3 +137,18 @@ export type ActivityReaction = Prisma.ActivityReactionModel
  * 
  */
 export type Feedback = Prisma.FeedbackModel
+/**
+ * Model OAuthClient
+ * 
+ */
+export type OAuthClient = Prisma.OAuthClientModel
+/**
+ * Model OAuthAuthorizationCode
+ * 
+ */
+export type OAuthAuthorizationCode = Prisma.OAuthAuthorizationCodeModel
+/**
+ * Model OAuthToken
+ * 
+ */
+export type OAuthToken = Prisma.OAuthTokenModel

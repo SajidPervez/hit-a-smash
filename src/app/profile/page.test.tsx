@@ -7,7 +7,15 @@ const mocks = vi.hoisted(() => ({
   getCurrentUserFromCookies: vi.fn(),
   listClubsForUser: vi.fn(),
   getClubLeaderboard: vi.fn(),
+  listConnectedAgents: vi.fn(),
   refresh: vi.fn(),
+}));
+
+vi.mock("@/server/mcp/connections", () => ({
+  listConnectedAgents: mocks.listConnectedAgents,
+}));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ host: "hitasmash.test" }),
 }));
 
 vi.mock("@/server/auth/serverSession", () => ({
@@ -47,8 +55,46 @@ describe("ProfilePage", () => {
     });
     mocks.listClubsForUser.mockResolvedValue([activeMembership]);
     mocks.getClubLeaderboard.mockResolvedValue([]);
+    mocks.listConnectedAgents.mockResolvedValue([]);
     mocks.refresh.mockClear();
     vi.stubGlobal("fetch", vi.fn());
+  });
+
+  it("tells the person how to connect an agent when none are connected", async () => {
+    render(await ProfilePage());
+
+    expect(screen.getByText(/connected agents \(0\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/none connected/i)).toBeInTheDocument();
+    expect(screen.getByText("https://hitasmash.test/mcp")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^disconnect/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lists connected agents with what each can do", async () => {
+    mocks.listConnectedAgents.mockResolvedValue([
+      {
+        clientId: "mcp_1",
+        clientName: "Claude",
+        scopes: ["read", "write"],
+        lastActiveAt: new Date("2026-11-26T03:00:00Z"),
+      },
+      {
+        clientId: "mcp_2",
+        clientName: "ChatGPT",
+        scopes: ["read"],
+        lastActiveAt: new Date("2026-11-20T03:00:00Z"),
+      },
+    ]);
+    render(await ProfilePage());
+
+    expect(screen.getByText(/connected agents \(2\)/i)).toBeInTheDocument();
+    expect(screen.getByText("Can make changes")).toBeInTheDocument();
+    expect(screen.getByText("Read only")).toBeInTheDocument();
+    expect(screen.getByText(/last active 26 nov 2026/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Disconnect Claude" }),
+    ).toBeInTheDocument();
   });
 
   it("renders the self-assessment editor and the read-only club skill", async () => {

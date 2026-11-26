@@ -30,5 +30,8 @@ beforeEach(async () => {
   await prisma.tournament.deleteMany();
   await prisma.membership.deleteMany();
   await prisma.club.deleteMany();
+  await prisma.oAuthToken.deleteMany();
+  await prisma.oAuthAuthorizationCode.deleteMany();
+  await prisma.oAuthClient.deleteMany();
   await prisma.user.deleteMany();
 });

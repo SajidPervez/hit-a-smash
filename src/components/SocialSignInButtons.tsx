@@ -56,16 +56,23 @@ function GoogleIcon() {
 export default function SocialSignInButtons({
   googleEnabled,
   className,
+  next,
 }: {
   googleEnabled: boolean;
   className?: string;
+  /** Where to land after signing in (already sanitized); default is home. */
+  next?: string;
 }) {
   if (!googleEnabled) return null;
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <Link
-        href="/api/auth/oauth/google"
+        href={
+          next
+            ? `/api/auth/oauth/google?next=${encodeURIComponent(next)}`
+            : "/api/auth/oauth/google"
+        }
         prefetch={false}
         className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground/25 bg-elevated text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5"
       >

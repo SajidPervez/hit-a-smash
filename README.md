@@ -51,6 +51,21 @@ silently and nothing else changes):
 Feedback submissions are also persisted in the `Feedback` table (with an
 optional page snapshot) for later lookup.
 
+## MCP server (connect Claude or ChatGPT)
+
+The app exposes an [MCP](https://modelcontextprotocol.io) server at
+`https://<your-host>/mcp`. Add that URL as a custom connector in Claude or
+ChatGPT: the agent registers itself, sends you through the normal login and a
+consent screen, and then acts **as you** — it sees and can change only what your
+account can in your clubs, with your role (member or admin) in each. Design and
+security notes are in `docs/adr/0006-mcp-server-with-first-party-oauth.md`.
+
+| Variable                   | Purpose                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `MCP_EXTRA_REDIRECT_URIS`  | Optional, comma-separated exact redirect URIs to allow besides Claude and ChatGPT (e.g. a local MCP Inspector or Claude Code loopback address). Empty by default. |
+
+Requires the `mcp_oauth` migration (`prisma/migrations/20261126000000_mcp_oauth`).
+
 ## Database migrations
 
 `prisma/migrations` holds the Postgres migrations used by the deployed

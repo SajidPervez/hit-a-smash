@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
+import { getSafeNextPath } from "@/lib/safeNavigation";
 import {
   buildAuthorizeUrl,
   isOAuthProvider,
@@ -37,6 +38,19 @@ export async function GET(
   const response = NextResponse.redirect(
     new URL(buildAuthorizeUrl(provider, state, origin)),
   );
+  // Remember where the person was headed (e.g. the MCP consent screen) so the
+  // callback can send them back there instead of home. Only a same-site path
+  // survives getSafeNextPath, so this can't become an open redirect.
+  const requestedNext = new URL(request.url).searchParams.get("next");
+  if (requestedNext) {
+    response.cookies.set(`oauth_next_${provider}`, getSafeNextPath(requestedNext), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: origin.startsWith("https://"),
+      path: "/",
+      maxAge: 600,
+    });
+  }
   response.cookies.set(`oauth_state_${provider}`, state, {
     httpOnly: true,
     sameSite: "lax",

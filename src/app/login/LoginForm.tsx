@@ -350,6 +350,7 @@ function LoginFormInner({
                   <SocialSignInButtons
                     googleEnabled={social.google}
                     className="pt-2"
+                    next={next ? safeNext : undefined}
                   />
                   {social.google && <OrDivider />}
 

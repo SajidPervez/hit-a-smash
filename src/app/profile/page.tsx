@@ -1,5 +1,10 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
+import { listConnectedAgents } from "@/server/mcp/connections";
+import { mcpResourceUrl, originFromHeaders } from "@/server/mcp/urls";
+import CopyButton from "@/components/CopyButton";
+import ConnectedAgents from "./ConnectedAgents";
 import { listClubsForUser } from "@/server/membership/membershipService";
 import { getClubLeaderboard } from "@/server/leaderboard/leaderboardService";
 import EditSkillLevelForm from "../clubs/[clubId]/EditSkillLevelForm";
@@ -31,6 +36,15 @@ export default async function ProfilePage() {
         (r) => r.membershipId === activeClub.membershipId,
       )
     : null;
+
+  const agents = await listConnectedAgents(user.id);
+  const mcpUrl = mcpResourceUrl(originFromHeaders(await headers()));
+  const dateFormat = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
   const initials = user.name
     .split(/\s+/)
@@ -155,6 +169,40 @@ export default async function ProfilePage() {
               ))}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <span className="eyebrow">CONNECTED AGENTS ({agents.length})</span>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">
+            AI agents like Claude or ChatGPT that you&apos;ve connected act as
+            you: they see and do only what your account can in your clubs.
+            Disconnect one to cut its access straight away.
+          </p>
+          {agents.length > 0 && (
+            <ConnectedAgents
+              agents={agents.map((agent) => ({
+                clientId: agent.clientId,
+                clientName: agent.clientName,
+                canWrite: agent.scopes.includes("write"),
+                lastActive: dateFormat.format(agent.lastActiveAt),
+              }))}
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">
+              {agents.length === 0
+                ? "None connected. To connect one, add this as a connector:"
+                : "Connector address:"}
+            </span>
+            <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">
+              {mcpUrl}
+            </code>
+            <CopyButton value={mcpUrl} label="address" />
+          </div>
         </CardContent>
       </Card>
     </main>
