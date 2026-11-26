@@ -12,10 +12,7 @@ import LeaderboardPreview from "./LeaderboardPreview";
 import ActivityHomeSummary from "./ActivityHomeSummary";
 import LiveBadge from "@/components/LiveBadge";
 import BrandMark from "@/components/BrandMark";
-import LoginForm from "./login/LoginForm";
-import { isProviderConfigured } from "@/server/auth/oauthService";
-import { isMagicLinkEnabled } from "@/server/auth/magicLinkService";
-import { newFormIssuedAt } from "@/lib/botGuardFields";
+import LandingPage from "@/components/landing/LandingPage";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,15 +27,9 @@ import { formatDisplayName } from "@/lib/displayName";
 export default async function Home() {
   const user = await getCurrentUserFromCookies();
 
-  const formIssuedAt = newFormIssuedAt();
-
+  // Signed-out visitors get the public landing page; sign-in lives at /login.
   if (!user) {
-    return (
-      <LoginForm
-        social={{ google: isProviderConfigured("google") }}
-        magicLink={{ enabled: isMagicLinkEnabled(), formIssuedAt }}
-      />
-    );
+    return <LandingPage />;
   }
 
   const clubs = await listClubsForUser(user.id);
