@@ -1,8 +1,6 @@
 import {
   ActivityIcon,
-  BotIcon,
   CalendarClockIcon,
-  KeyRoundIcon,
   MailIcon,
   ScaleIcon,
   ShieldCheckIcon,
@@ -23,8 +21,16 @@ export type Feature = {
   points: string[];
 };
 
-/** Native size of the poster screenshot, for next/image. */
+/** Native size of the captured screenshots, for next/image. */
 export const SHOT_SIZE = { width: 1305, height: 924 };
+
+export type Screenshot = { src: string; alt: string };
+
+/** Shown beside the assistant mock-up in the MCP section. */
+export const COURT_SCHEDULE_SHOT: Screenshot = {
+  src: "/landing/court-schedule.jpg",
+  alt: "Court schedule showing the match on court now and a held match",
+};
 
 /**
  * A walkthrough built from screenshots of the app (home, tournaments,
@@ -37,6 +43,7 @@ export const DEMO_VIDEO = {
   poster: "/landing/dashboard.jpg",
 };
 
+export const HEADLINE = "Run your club's badminton tournaments, fairly.";
 export const SUBHEAD =
   "Hit a smash pairs players by skill, plans the courts, keeps live scores and standings, and lets Claude or ChatGPT run it all for you. Free and open source.";
 
@@ -140,8 +147,6 @@ export const FEATURES: Feature[] = [
 ];
 
 export const MCP = {
-  icon: BotIcon,
-  factIcon: KeyRoundIcon,
   title: "Run your club from Claude or ChatGPT",
   blurb:
     "Hit a smash ships an MCP server. Add it as a connector, sign in once, and your assistant can check the schedule, create tournaments or record results. It only sees and changes what your account can.",
@@ -158,22 +163,6 @@ export const MCP = {
       title: "Just ask",
       body: "It acts as you, with your role in each club. Revoke it any time from your Profile page.",
     },
-  ],
-  facts: [
-    "50+ tools covering clubs, draws, courts, scoring and the activity feed",
-    "The app's own OAuth, with dynamic client registration and PKCE",
-    "Read-only tools are marked, so clients can skip confirmations",
-    "Connected agents are listed on your Profile page and can be revoked",
-  ],
-  toolSample: [
-    "list_my_matches",
-    "get_court_schedule",
-    "get_club_leaderboard",
-    "create_tournament",
-    "record_match_result",
-    "assign_match_court",
-    "get_live_match",
-    "rate_member",
   ],
 };
 
@@ -196,11 +185,4 @@ export const STACK = [
   "shadcn/ui + Base UI",
   "MCP TypeScript SDK",
   "Vitest",
-];
-
-export const QUICKSTART = [
-  "git clone https://github.com/SajidPervez/hit-a-smash.git",
-  "cd hit-a-smash && npm install",
-  "npm run db:sqlite:push && npm run db:seed:sqlite",
-  "npm run dev:sqlite",
 ];

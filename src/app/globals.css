@@ -198,3 +198,14 @@
     @apply font-semibold text-primary;
   }
 }
+
+/* Landing page feature ticker: the list is rendered twice, so shifting by
+   half its width loops seamlessly. */
+@keyframes landing-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}

@@ -4,7 +4,7 @@ import { ArrowRightIcon, WrenchIcon } from "lucide-react";
 import { GITHUB_URL, LIVE_APP_URL } from "@/lib/brand";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { DEMO_VIDEO, MCP_CHAT, SHOT_SIZE } from "./content";
+import { DEMO_VIDEO, MCP_CHAT, SHOT_SIZE, type Screenshot } from "./content";
 
 /** lucide dropped brand marks, so the GitHub logo is drawn inline. */
 export function GithubIcon({ className }: { className?: string }) {
@@ -82,6 +82,33 @@ export function DemoVideo({ className }: { className?: string }) {
         className="hidden h-auto w-full motion-reduce:block"
       />
     </div>
+  );
+}
+
+/** A screenshot dressed in a minimal browser frame. */
+export function ShotFrame({
+  shot,
+  className,
+}: {
+  shot: Screenshot;
+  className?: string;
+}) {
+  return (
+    <figure
+      className={cn(
+        "overflow-hidden rounded-xl border border-border bg-card shadow-xl shadow-black/20",
+        className,
+      )}
+    >
+      <BrowserChrome />
+      <Image
+        src={shot.src}
+        alt={shot.alt}
+        {...SHOT_SIZE}
+        sizes="(min-width: 1024px) 50vw, 100vw"
+        className="h-auto w-full"
+      />
+    </figure>
   );
 }
 

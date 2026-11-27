@@ -52,7 +52,7 @@ describe("Home for signed-out visitors", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "The open-source tournament app for badminton clubs.",
+        name: "Run your club's badminton tournaments, fairly.",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
