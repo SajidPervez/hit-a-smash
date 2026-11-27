@@ -42,7 +42,7 @@ jobs:
       # Pinned and bumped deliberately. Older releases (e.g. 1.101.0) crash on
       # start-up with today's versions of their Python dependencies.
       - name: Install Semgrep
-        run: pipx install --python "${{ steps.python.outputs.python-path }}" semgrep==1.184.0
+        run: pipx install --python "${{ steps.python.outputs.python-path }}" semgrep==1.187.0
 
       - name: Scan
         run: npm run semgrep -- --sarif-output=semgrep.sarif
