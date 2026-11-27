@@ -78,3 +78,21 @@ npx prisma migrate deploy
 Local SQLite development (`DATABASE_URL=file:./dev.db`) uses
 `prisma/schema.sqlite.prisma` and is kept in sync with `npm run db:sqlite:push`.
 Keep the two schemas aligned when adding models.
+
+## Security scanning (Semgrep)
+
+Every pull request, every push to `main` and a weekly schedule run
+[Semgrep](https://semgrep.dev) static analysis
+(`.github/workflows/semgrep.yml`). The job fails on any finding. Run the same
+scan locally before opening a PR (requires the Semgrep CLI, e.g.
+`brew install semgrep`):
+
+```bash
+npm run semgrep
+```
+
+The rule packs are listed in the `semgrep` script in `package.json`; skipped
+paths are in `.semgrepignore`. The scan runs entirely on your machine or the CI
+runner, with metrics off and no Semgrep account. For a false positive, add
+`// nosemgrep: <rule-id>` on that line with a comment saying why. Once the repo
+is public, findings also appear under the GitHub Security tab.
