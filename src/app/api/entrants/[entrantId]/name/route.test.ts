@@ -77,7 +77,10 @@ describe("PATCH /api/entrants/:id/name", () => {
   it("answers 400 for a name that is too long or has hidden characters", async () => {
     const { people, entrantOf, rename } = await setup();
     expect((await rename(entrantOf(1).id, "x".repeat(31), people[1].token)).status).toBe(400);
-    expect((await rename(entrantOf(1).id, "a‮b", people[1].token)).status).toBe(400);
+    // Right-to-left override, built from its code point so the source holds no
+    // invisible characters.
+    const rightToLeftOverride = String.fromCodePoint(0x202e);
+    expect((await rename(entrantOf(1).id, `a${rightToLeftOverride}b`, people[1].token)).status).toBe(400);
   });
 
   it("answers 400 for a body that isn't a string or null", async () => {

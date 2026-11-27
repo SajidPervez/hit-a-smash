@@ -103,7 +103,7 @@ export async function callRoute(
     } as never);
   } catch (err) {
     // Route handlers rethrow what they don't recognise; Next would answer 500.
-    console.error(`[mcp] ${spec.method} ${spec.path} failed`, err);
+    console.error("[mcp] %s %s failed", spec.method, spec.path, err);
     return text("500: Something went wrong handling that request", true);
   }
 

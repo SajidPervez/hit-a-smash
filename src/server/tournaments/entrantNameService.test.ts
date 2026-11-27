@@ -34,8 +34,11 @@ describe("normalizeTeamName", () => {
   it("rejects control and invisible formatting characters", () => {
     expect(() => normalizeTeamName("Bad\u0007Name")).toThrow(InvalidTeamNameError);
     // Right-to-left override, which could reorder text on screen.
-    expect(() => normalizeTeamName("abc‮def")).toThrow(InvalidTeamNameError);
-    expect(() => normalizeTeamName("zero​width")).toThrow(InvalidTeamNameError);
+    // Built from code points so the source itself holds no invisible characters.
+    const rightToLeftOverride = String.fromCodePoint(0x202e);
+    const zeroWidthSpace = String.fromCodePoint(0x200b);
+    expect(() => normalizeTeamName(`abc${rightToLeftOverride}def`)).toThrow(InvalidTeamNameError);
+    expect(() => normalizeTeamName(`zero${zeroWidthSpace}width`)).toThrow(InvalidTeamNameError);
   });
 });
 
