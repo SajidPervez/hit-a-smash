@@ -32,9 +32,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # Semgrep 1.101.0 crashes on start-up under Python 3.14 (the runner's
+      # default), so pin a Python it supports.
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        id: python
+        with:
+          python-version: "3.12"
+
       # Same version as validated locally; bump deliberately.
       - name: Install Semgrep
-        run: pipx install semgrep==1.101.0
+        run: pipx install --python "${{ steps.python.outputs.python-path }}" semgrep==1.101.0
 
       - name: Scan
         run: npm run semgrep -- --sarif-output=semgrep.sarif
