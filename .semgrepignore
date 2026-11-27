@@ -1,0 +1,24 @@
+# Paths Semgrep skips (gitignore syntax). Setting this file replaces Semgrep's
+# built-in defaults, so the usual noise is listed here too.
+
+# Dependencies and build output
+node_modules/
+.next/
+coverage/
+
+# Generated Prisma clients: not our code, and Semgrep can't parse all of it.
+src/generated/
+
+# Static assets and local databases
+public/
+*.db
+
+# Design hand-off material, not shipped code
+design_handoff_onboarding_tour/
+design_handoff_tournament_ui/
+
+# Agent and editor tooling
+.claude/worktrees/
+.codex/
+.agents/
+.windsurf/

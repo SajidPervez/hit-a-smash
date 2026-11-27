@@ -12,6 +12,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "semgrep": "semgrep scan --metrics=off --error --config p/default --config p/typescript --config p/react --config p/nextjs --config p/owasp-top-ten --config p/secrets",
     "pretest": "npm run test:db",
     "test": "vitest run",
     "pretest:watch": "npm run test:db",

@@ -25,7 +25,10 @@ describe("normalizeTournamentTitle", () => {
   });
 
   it("rejects control and invisible formatting characters", () => {
-    expect(() => normalizeTournamentTitle("a‮b")).toThrow(InvalidTournamentTitleError);
+    // Right-to-left override, built from its code point so the source holds no
+    // invisible characters.
+    const rightToLeftOverride = String.fromCodePoint(0x202e);
+    expect(() => normalizeTournamentTitle(`a${rightToLeftOverride}b`)).toThrow(InvalidTournamentTitleError);
     expect(() => normalizeTournamentTitle("a\u0007b")).toThrow(InvalidTournamentTitleError);
   });
 

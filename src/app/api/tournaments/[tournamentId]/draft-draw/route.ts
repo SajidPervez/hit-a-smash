@@ -48,7 +48,7 @@ function errorResponse(err: unknown, action: string) {
   ) {
     return NextResponse.json({ error: err.message }, { status: 400 });
   }
-  console.error(`Failed to ${action} draft draw`, err);
+  console.error("Failed to %s draft draw", action, err);
   return NextResponse.json(
     { error: `Could not ${action} the draft draw` },
     { status: 500 },

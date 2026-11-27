@@ -159,7 +159,8 @@ async function sendEmail(input: EmailMessage): Promise<boolean> {
   if (!response) return false;
   if (!response.ok) {
     console.error(
-      `[email] Resend rejected the email (status ${response.status}):`,
+      "[email] Resend rejected the email (status %d):",
+      response.status,
       await response.text().catch(() => ""),
     );
     return false;

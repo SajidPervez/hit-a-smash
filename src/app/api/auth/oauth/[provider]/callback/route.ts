@@ -74,7 +74,9 @@ export async function GET(
   } catch (err) {
     // Surface the real cause in the server logs — the UI only gets a
     // generic message for anything that isn't an OAuthProfileError.
-    console.error(`[oauth:${provider}] sign-in failed:`, err);
+    // Values go in as arguments, not into the format string: `provider` comes
+    // from the URL, and a "%s" in it would garble the log line.
+    console.error("[oauth:%s] sign-in failed:", provider, err);
     const message =
       err instanceof Error && err.name === "OAuthProfileError"
         ? err.message
