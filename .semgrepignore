@@ -13,10 +13,6 @@ src/generated/
 public/
 *.db
 
-# Design hand-off material, not shipped code
-design_handoff_onboarding_tour/
-design_handoff_tournament_ui/
-
 # Agent and editor tooling
 .claude/worktrees/
 .codex/

@@ -23,7 +23,7 @@ Instructions for any reviewer of a PR in this repo: `/code-review`, `/security-r
 ## Skip
 
 - `src/generated/**`, `package-lock.json`, `*.tsbuildinfo`
-- `design_handoff_*/`, `images/`, `public/`, `docs/*.png`
+- `images/`, `public/`
 - `.claude/worktrees/**`
 
 ## Tests

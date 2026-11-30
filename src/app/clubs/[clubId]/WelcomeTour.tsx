@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * One-time spotlight tour of the club dashboard, shown right after the
- * skill-level onboarding step (see design_handoff_onboarding_tour). The steps
+ * skill-level onboarding step ("Onboarding tour" in CONTEXT.md). The steps
  * anchor to real elements of the page via `data-tour-anchor` attributes; a
  * step whose anchor is missing (e.g. the invite code only exists for admins)
  * is dropped automatically.
