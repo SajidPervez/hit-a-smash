@@ -16,7 +16,6 @@ import {
   FEATURES,
   HEADLINE,
   MCP,
-  STACK,
   SUBHEAD,
 } from "./content";
 
@@ -198,16 +197,6 @@ export default function LandingPage() {
           Next match is on court. <span className="text-primary">Are you?</span>
         </h2>
         <CtaLinks className="justify-center" />
-        <ul className="flex max-w-3xl flex-wrap justify-center gap-2">
-          {STACK.map((s) => (
-            <li
-              key={s}
-              className="rounded-full border border-border px-3 py-1 font-mono text-xs text-muted-foreground"
-            >
-              {s}
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   );

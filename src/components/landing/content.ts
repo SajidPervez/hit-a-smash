@@ -173,16 +173,3 @@ export const MCP_CHAT = {
   answer:
     "You're on Court 1 now: Ana Ito & Finn Ng vs Ben Carter & Ella Fox, round 3 of the September 2026 Tournament. You lead the group at 1–0, and the top 2 go through to the knockout.",
 };
-
-export const STACK = [
-  "Next.js 16",
-  "React 19",
-  "TypeScript",
-  "Prisma 7",
-  "Postgres (Neon)",
-  "SQLite for local dev",
-  "Tailwind CSS 4",
-  "shadcn/ui + Base UI",
-  "MCP TypeScript SDK",
-  "Vitest",
-];
