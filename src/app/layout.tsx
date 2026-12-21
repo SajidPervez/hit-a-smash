@@ -93,9 +93,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </NavErrorBoundary>
         )}
         <div className="flex flex-1 flex-col">{children}</div>
-        {/* Signed-in people have the toggle in the nav; the footer carries it
-            for everyone else (login, signup). */}
-        <SiteFooter userEmail={user?.email ?? null} showThemeToggle={!user} />
+        <SiteFooter userEmail={user?.email ?? null} />
         {/* Reserve space for the fixed mobile bottom nav so the footer is
             never hidden behind it (bar is hidden at md+). */}
         {user && (
