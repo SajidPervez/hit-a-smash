@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon, TrophyIcon, UsersIcon } from "lucide-react";
 import { getCurrentUserFromCookies } from "@/server/auth/serverSession";
@@ -23,6 +24,32 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { formatDisplayName } from "@/lib/displayName";
+import {
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+} from "@/components/landing/content";
+
+/**
+ * The signed-out landing page is the search-facing page, so it gets its own
+ * title and description. Signed-in people see their dashboard here and keep
+ * the app-wide defaults from the root layout.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const user = await getCurrentUserFromCookies();
+  if (user) return {};
+  return {
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    alternates: { canonical: "/" },
+    // openGraph replaces the root layout's object wholesale, so repeat the image.
+    openGraph: {
+      title: HOME_TITLE,
+      description: HOME_DESCRIPTION,
+      type: "website",
+      images: [{ url: "/landing/dashboard.jpg", width: 1305, height: 924 }],
+    },
+  };
+}
 
 export default async function Home() {
   const user = await getCurrentUserFromCookies();

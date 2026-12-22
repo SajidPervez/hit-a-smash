@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import Home from "./page";
+import Home, { generateMetadata } from "./page";
 
 const mocks = vi.hoisted(() => ({
   getCurrentUserFromCookies: vi.fn(),
@@ -43,6 +43,23 @@ vi.mock("@/server/leaderboard/leaderboardService", () => ({
 vi.mock("@/server/activity/activityService", () => ({
   getClubActivitySummary: mocks.getClubActivitySummary,
 }));
+describe("Home metadata", () => {
+  it("targets badminton tournament software for signed-out visitors", async () => {
+    getCurrentUserFromCookies.mockResolvedValue(null);
+    const meta = await generateMetadata();
+    expect(meta.title).toBe(
+      "Free Badminton Tournament Software for Clubs | HITASMASH",
+    );
+    expect(String(meta.title).length).toBeLessThanOrEqual(60);
+    expect(String(meta.description).length).toBeLessThanOrEqual(160);
+  });
+
+  it("leaves the app-wide defaults for signed-in people", async () => {
+    getCurrentUserFromCookies.mockResolvedValue({ id: "u1" });
+    expect(await generateMetadata()).toEqual({});
+  });
+});
+
 describe("Home for signed-out visitors", () => {
   it("shows the landing page with links to sign in and to the source", async () => {
     getCurrentUserFromCookies.mockResolvedValue(null);
@@ -52,7 +69,7 @@ describe("Home for signed-out visitors", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Run your club's badminton tournaments, fairly.",
+        name: "Free badminton tournament software for clubs",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
@@ -77,6 +94,21 @@ describe("Home for signed-out visitors", () => {
     ).toBeInTheDocument();
     // No club data is loaded for an anonymous visitor.
     expect(listClubsForUser).not.toHaveBeenCalled();
+  });
+
+  it("answers whether it is free once, with a buy-me-a-coffee button", async () => {
+    getCurrentUserFromCookies.mockResolvedValue(null);
+
+    render(await Home());
+
+    expect(
+      screen.getAllByRole("heading", { level: 3, name: "Is this software free to use?" }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/How much does tournament software cost/)).toBeNull();
+    const coffee = screen.getByRole("link", { name: "Buy me a coffee" });
+    expect(coffee).toHaveAttribute("href", "https://buymeacoffee.com/sajidp");
+    expect(coffee).toHaveAttribute("target", "_blank");
+    expect(coffee).toHaveAttribute("rel", expect.stringContaining("noreferrer"));
   });
 });
 

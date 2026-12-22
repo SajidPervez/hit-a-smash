@@ -11,6 +11,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { APP_SEO_NAME } from "@/lib/brand";
+
 /** Copy and media for the public landing page (see LandingPage.tsx). */
 
 export type Feature = {
@@ -43,9 +45,14 @@ export const DEMO_VIDEO = {
   poster: "/landing/dashboard.jpg",
 };
 
-export const HEADLINE = "Run your club's badminton tournaments, fairly.";
+/** Search-result title and description for the home page (see app/page.tsx). */
+export const HOME_TITLE = `Free Badminton Tournament Software for Clubs | ${APP_SEO_NAME}`;
+export const HOME_DESCRIPTION =
+  "Run club badminton tournaments free: skill-balanced pairs, group stage and knockout brackets, court planning and live scores. Open source.";
+
+export const HEADLINE = "Free badminton tournament software for clubs";
 export const SUBHEAD =
-  "Hit a smash pairs players by skill, plans the courts, keeps live scores and standings, and lets Claude or ChatGPT run it all for you. Free and open source.";
+  "Run your club's badminton tournaments, fairly. Hit a smash pairs players by skill, plans the courts, keeps live scores and standings, and lets Claude or ChatGPT run it all for you. Free and open source.";
 
 export const FEATURES: Feature[] = [
   {
@@ -165,6 +172,26 @@ export const MCP = {
     },
   ],
 };
+
+/** `coffee` adds the "Buy me a coffee" button under the answer. */
+export const FAQ: { question: string; answer: string; coffee?: boolean }[] = [
+  {
+    question: "Is this software free to use?",
+    answer:
+      "Yes. Hit a smash is free badminton tournament software, free to use and open source (MIT). It covers singles, doubles and team tournaments: skill-balanced pairs, a group stage that feeds a knockout bracket, court planning, and live scoring from a phone. Hosting and maintaining it costs time and money, so if it helps your club, I'd appreciate it if you'd buy me a coffee.",
+    coffee: true,
+  },
+  {
+    question: "What is the best badminton scoring app for tournaments?",
+    answer:
+      "That depends on your club, but a good one should do more than keep score. Hit a smash scores point by point from the court, checks every final score against badminton rules (21 points, win by 2, capped at 30), and updates the standings and bracket as results come in.",
+  },
+  {
+    question: "Can I self-host it?",
+    answer:
+      "Yes. The source is on GitHub under the MIT licence. It is a Next.js app with a Postgres database (SQLite for local development), so you can run it for your club on your own server.",
+  },
+];
 
 /** Illustrative transcript for the MCP mock-up (names from the demo club). */
 export const MCP_CHAT = {

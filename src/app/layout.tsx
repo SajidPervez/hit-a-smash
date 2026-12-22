@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Bungee, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import {
+  Bungee,
+  Cookie,
+  Inter,
+  JetBrains_Mono,
+  Space_Grotesk,
+} from "next/font/google";
 
 import "./globals.css";
 import { APP_NAME, APP_TAGLINE, LIVE_APP_URL } from "@/lib/brand";
@@ -23,6 +29,15 @@ const bungee = Bungee({
   subsets: ["latin"],
   weight: "400",
   variable: "--font-wordmark",
+});
+
+// Script face for the landing page's "Buy me a coffee" button. Not preloaded:
+// only the landing page uses it, so other pages never download it.
+const cookie = Cookie({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-cookie",
+  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -75,6 +90,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         jetbrainsMono.variable,
         spaceGrotesk.variable,
         bungee.variable,
+        cookie.variable,
         "font-sans",
         inter.variable,
       )}

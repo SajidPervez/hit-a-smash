@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { APP_TAGLINE, GITHUB_URL } from "@/lib/brand";
 import BrandMark from "@/components/BrandMark";
+import BuyMeCoffeeButton from "./BuyMeCoffeeButton";
 import { buttonVariants } from "@/components/ui/button";
 import {
   CtaLinks,
@@ -13,6 +14,7 @@ import {
 } from "./LandingParts";
 import {
   COURT_SCHEDULE_SHOT,
+  FAQ,
   FEATURES,
   HEADLINE,
   MCP,
@@ -188,6 +190,25 @@ export default function LandingPage() {
             <McpChat />
             <ShotFrame shot={COURT_SCHEDULE_SHOT} />
           </div>
+        </div>
+      </section>
+
+      {/* FAQ: answers the questions people search for, as plain text. */}
+      <section className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6">
+        <Eyebrow>FAQ</Eyebrow>
+        <h2 className="mt-2 font-heading text-2xl font-semibold sm:text-4xl">
+          Frequently asked questions
+        </h2>
+        <div className="mt-8 space-y-6">
+          {FAQ.map((item) => (
+            <div key={item.question}>
+              <h3 className="font-heading text-lg font-semibold">
+                {item.question}
+              </h3>
+              <p className="mt-1.5 text-muted-foreground">{item.answer}</p>
+              {item.coffee && <BuyMeCoffeeButton className="mt-4" />}
+            </div>
+          ))}
         </div>
       </section>
 
