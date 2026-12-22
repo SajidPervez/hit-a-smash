@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import Home from "./page";
+import Home, { generateMetadata } from "./page";
 
 const mocks = vi.hoisted(() => ({
   getCurrentUserFromCookies: vi.fn(),
@@ -43,6 +43,23 @@ vi.mock("@/server/leaderboard/leaderboardService", () => ({
 vi.mock("@/server/activity/activityService", () => ({
   getClubActivitySummary: mocks.getClubActivitySummary,
 }));
+describe("Home metadata", () => {
+  it("targets badminton tournament software for signed-out visitors", async () => {
+    getCurrentUserFromCookies.mockResolvedValue(null);
+    const meta = await generateMetadata();
+    expect(meta.title).toBe(
+      "Free Badminton Tournament Software for Clubs | HITASMASH",
+    );
+    expect(String(meta.title).length).toBeLessThanOrEqual(60);
+    expect(String(meta.description).length).toBeLessThanOrEqual(160);
+  });
+
+  it("leaves the app-wide defaults for signed-in people", async () => {
+    getCurrentUserFromCookies.mockResolvedValue({ id: "u1" });
+    expect(await generateMetadata()).toEqual({});
+  });
+});
+
 describe("Home for signed-out visitors", () => {
   it("shows the landing page with links to sign in and to the source", async () => {
     getCurrentUserFromCookies.mockResolvedValue(null);
@@ -52,7 +69,7 @@ describe("Home for signed-out visitors", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Run your club's badminton tournaments, fairly.",
+        name: "Free badminton tournament software for clubs",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(

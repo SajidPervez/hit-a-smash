@@ -105,7 +105,7 @@ export default function ForgotPasswordForm({
       <Card className="w-full max-w-[420px]">
         <CardHeader className="panel-header -my-5 mb-0 rounded-t-xl px-5 py-6">
           <BrandMark className="text-sm" iconClassName="size-4" />
-          <CardTitle as="h2" className="text-2xl">
+          <CardTitle as="h1" className="text-2xl">
             Reset your password
           </CardTitle>
           <p className="text-sm text-muted-foreground">

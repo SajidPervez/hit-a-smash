@@ -10,6 +10,9 @@ export const APP_NAME = "Hit a smash";
 /** All-caps wordmark rendered in the brand font (font-brand / Bungee). */
 export const APP_WORDMARK = "HIT A SMASH";
 
+/** Wordmark as written in search-result titles ("<page> | HITASMASH"). */
+export const APP_SEO_NAME = "HITASMASH";
+
 /** Brand tagline — the three pillars the visual identity is built on. */
 export const APP_TAGLINE = "Play. Compete. Connect.";
 
