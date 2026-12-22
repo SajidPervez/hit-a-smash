@@ -28,12 +28,31 @@ export const EXAMPLE_TEXT = [
   "Kai / Lena #1",
 ].join("\n");
 
+export const FORMATS = ["knockout", "groups"] as const;
+export type DrawFormat = (typeof FORMATS)[number];
+
+/** Games per match: a single game, or best of 3. */
+export type BestOf = 1 | 3;
+export const MAX_GROUP_COUNT = 8;
+export const ADVANCE_OPTIONS = [1, 2] as const;
+
 export type DrawState = {
   title: string;
   text: string;
   mode: SeedingMode;
   /** PRNG seed for the shuffle, kept in the link so a shared draw is identical. */
   seed: number;
+  /** Straight knockout, or a group stage that feeds a knockout. */
+  format: DrawFormat;
+  /** Number of groups; null lets the tool suggest one. Groups format only. */
+  groupCount: number | null;
+  /** Entries that go through from each group. Groups format only. */
+  advance: number;
+  groupBestOf: BestOf;
+  /** Knockout rounds before the semifinals. */
+  earlyBestOf: BestOf;
+  /** Semifinals and final. */
+  lateBestOf: BestOf;
 };
 
 export const DEFAULT_STATE: DrawState = {
@@ -41,6 +60,12 @@ export const DEFAULT_STATE: DrawState = {
   text: EXAMPLE_TEXT,
   mode: "listed",
   seed: 1,
+  format: "knockout",
+  groupCount: null,
+  advance: 2,
+  groupBestOf: 1,
+  earlyBestOf: 1,
+  lateBestOf: 1,
 };
 
 // ---------------------------------------------------------------- parsing --
@@ -209,6 +234,11 @@ export function parseShareParams(params: Params): DrawState {
   const text = first(params.n);
   const mode = first(params.m);
   const seed = first(params.s);
+  const format = first(params.f);
+  const groupCount = first(params.g);
+  const advance = first(params.a);
+  const bestOf = (value: string | undefined, fallback: BestOf): BestOf =>
+    value === "1" ? 1 : value === "3" ? 3 : fallback;
   return {
     title:
       title !== undefined && title.length <= MAX_TITLE_LENGTH
@@ -225,6 +255,23 @@ export function parseShareParams(params: Params): DrawState {
       seed !== undefined && /^\d{1,9}$/.test(seed)
         ? Number(seed)
         : DEFAULT_STATE.seed,
+    format: (FORMATS as readonly string[]).includes(format ?? "")
+      ? (format as DrawFormat)
+      : DEFAULT_STATE.format,
+    groupCount:
+      groupCount !== undefined &&
+      /^\d$/.test(groupCount) &&
+      Number(groupCount) >= 2 &&
+      Number(groupCount) <= MAX_GROUP_COUNT
+        ? Number(groupCount)
+        : DEFAULT_STATE.groupCount,
+    advance:
+      advance !== undefined && (ADVANCE_OPTIONS as readonly number[]).includes(Number(advance))
+        ? Number(advance)
+        : DEFAULT_STATE.advance,
+    groupBestOf: bestOf(first(params.gb), DEFAULT_STATE.groupBestOf),
+    earlyBestOf: bestOf(first(params.kb), DEFAULT_STATE.earlyBestOf),
+    lateBestOf: bestOf(first(params.sb), DEFAULT_STATE.lateBestOf),
   };
 }
 
@@ -235,5 +282,13 @@ export function buildShareQuery(state: DrawState): string {
   q.set("n", state.text);
   q.set("m", state.mode);
   if (state.mode !== "listed") q.set("s", String(state.seed));
+  q.set("f", state.format);
+  if (state.format === "groups") {
+    if (state.groupCount !== null) q.set("g", String(state.groupCount));
+    q.set("a", String(state.advance));
+    q.set("gb", String(state.groupBestOf));
+  }
+  q.set("kb", String(state.earlyBestOf));
+  q.set("sb", String(state.lateBestOf));
   return q.toString();
 }

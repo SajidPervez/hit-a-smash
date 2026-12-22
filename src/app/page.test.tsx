@@ -76,6 +76,16 @@ describe("Home for signed-out visitors", () => {
       "href",
       "/login",
     );
+    // The free bracket generator leads each set of calls to action, just
+    // before "Open the live app".
+    const generatorLinks = screen.getAllByRole("link", {
+      name: "Free bracket generator",
+    });
+    expect(generatorLinks.length).toBeGreaterThan(0);
+    for (const link of generatorLinks) {
+      expect(link).toHaveAttribute("href", "/badminton-bracket-generator");
+      expect(link.nextElementSibling).toHaveTextContent("Open the live app");
+    }
     for (const link of screen.getAllByRole("link", {
       name: /Open the live app/,
     })) {

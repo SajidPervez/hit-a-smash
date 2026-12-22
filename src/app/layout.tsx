@@ -109,7 +109,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </NavErrorBoundary>
         )}
         <div className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter userEmail={user?.email ?? null} />
+        {/* The public bracket generator link is for visitors; signed-in people are
+            already in the app. */}
+        <SiteFooter userEmail={user?.email ?? null} showBracketLink={!user} />
         {/* Reserve space for the fixed mobile bottom nav so the footer is
             never hidden behind it (bar is hidden at md+). */}
         {user && (

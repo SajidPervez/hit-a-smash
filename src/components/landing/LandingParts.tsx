@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { ArrowRightIcon, WrenchIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowRightIcon, NetworkIcon, WrenchIcon } from "lucide-react";
 
 import { GITHUB_URL, LIVE_APP_URL } from "@/lib/brand";
 import { buttonVariants } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export function GithubIcon({ className }: { className?: string }) {
   );
 }
 
-/** The landing page's primary pair of calls to action. */
+/** The landing page's calls to action: the free tool, the live app, the source. */
 export function CtaLinks({
   className,
   size = "lg",
@@ -30,6 +31,13 @@ export function CtaLinks({
 }) {
   return (
     <div className={cn("flex flex-wrap items-center gap-3", className)}>
+      <Link
+        href="/badminton-bracket-generator"
+        className={buttonVariants({ size, variant: "outline" })}
+      >
+        <NetworkIcon />
+        Free bracket generator
+      </Link>
       {/* Straight to sign-in: the bare domain is this landing page itself
           for anyone signed out. */}
       <a href={`${LIVE_APP_URL}/login`} className={buttonVariants({ size })}>

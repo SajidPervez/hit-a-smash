@@ -135,6 +135,12 @@ describe("share links", () => {
       text: "Ana / Ben #4\nCy / Di",
       mode: "shuffle" as const,
       seed: 4242,
+      format: "groups" as const,
+      groupCount: 3,
+      advance: 1,
+      groupBestOf: 3 as const,
+      earlyBestOf: 1 as const,
+      lateBestOf: 3 as const,
     };
     const q = new URLSearchParams(buildShareQuery(state));
     const back = parseShareParams(Object.fromEntries(q));
@@ -149,6 +155,22 @@ describe("share links", () => {
       s: "-1",
     });
     expect(back).toEqual(DEFAULT_STATE);
+  });
+
+  it("keeps group settings out of a knockout link", () => {
+    const q = buildShareQuery({ ...DEFAULT_STATE, groupCount: 4, groupBestOf: 3 });
+    expect(q).not.toMatch(/(^|&)(g|a|gb)=/);
+    expect(q).toContain("f=knockout");
+  });
+
+  it("rejects out-of-range group settings", () => {
+    const back = parseShareParams({ f: "groups", g: "9", a: "3", gb: "2", kb: "x", sb: "3" });
+    expect(back.format).toBe("groups");
+    expect(back.groupCount).toBeNull();
+    expect(back.advance).toBe(DEFAULT_STATE.advance);
+    expect(back.groupBestOf).toBe(1);
+    expect(back.earlyBestOf).toBe(1);
+    expect(back.lateBestOf).toBe(3);
   });
 
   it("omits the shuffle seed when the order is listed", () => {
