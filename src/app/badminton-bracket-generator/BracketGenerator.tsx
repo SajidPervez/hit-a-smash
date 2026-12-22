@@ -494,9 +494,9 @@ function DrawSheet({
             ))}
           </div>
           <p className="text-xs text-neutral-600">
-            Rank each group by wins. If entries are level on wins, use the
-            head-to-head result, then points scored divided by points
-            conceded, then a coin toss.
+            Rank each group by wins. If two entries are level, the
+            head-to-head result decides. If three or more are level, use
+            points scored divided by points conceded, then a coin toss.
           </p>
         </section>
       )}
