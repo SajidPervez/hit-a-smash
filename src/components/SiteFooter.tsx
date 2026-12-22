@@ -6,12 +6,12 @@ import FeedbackDialog from "@/components/FeedbackDialog";
 
 export default function SiteFooter({
   userEmail,
-  showBracketLink = false,
+  showPublicLinks = false,
 }: {
   /** Signed-in email; feedback submissions attach it when present. */
   userEmail?: string | null;
-  /** The public bracket generator link, for visitors who are not signed in. */
-  showBracketLink?: boolean;
+  /** Links to the public tool and guide, for visitors who are not signed in. */
+  showPublicLinks?: boolean;
 }) {
   return (
     <footer className="flex flex-col items-center gap-2 py-4 text-sm text-muted-foreground print:hidden">
@@ -26,13 +26,24 @@ export default function SiteFooter({
         />
         <span>badminton</span>
       </div>
-      {showBracketLink && (
-        <Link
-          href="/badminton-bracket-generator"
-          className="text-xs text-muted-foreground/85 underline-offset-4 hover:text-foreground hover:underline"
+      {showPublicLinks && (
+        <nav
+          aria-label="Free tools and guides"
+          className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs"
         >
-          Free badminton bracket generator
-        </Link>
+          <Link
+            href="/badminton-bracket-generator"
+            className="text-muted-foreground/85 underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Free badminton bracket generator
+          </Link>
+          <Link
+            href="/how-to-run-a-badminton-tournament"
+            className="text-muted-foreground/85 underline-offset-4 hover:text-foreground hover:underline"
+          >
+            How to run a badminton tournament
+          </Link>
+        </nav>
       )}
       {/* Deliberately quiet — feedback stays discoverable without shouting.
           /85 keeps the quiet look while holding 4.5:1 WCAG AA contrast. */}

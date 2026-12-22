@@ -147,7 +147,7 @@ export default async function BracketGeneratorPage({
         <p className="max-w-3xl text-muted-foreground">
           This tool draws the bracket. {APP_SEO_NAME} runs the whole tournament:
           skill-balanced pairs, a group stage that feeds a knockout, court
-          planning, live scoring from a phone, and standings that update as
+          planning, scoring from a phone, and standings that update as
           results come in. It is free and open source.
         </p>
         <div className="flex flex-wrap gap-2">
