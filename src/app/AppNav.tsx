@@ -164,7 +164,7 @@ export default function AppNav({
     <>
       <nav
         aria-label="Main"
-        className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md"
+        className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md print:hidden"
       >
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
           {/* Brand mark on every breakpoint: icon-only on mobile, wordmark from sm up. */}
@@ -289,7 +289,7 @@ export default function AppNav({
       {/* Mobile bottom tab bar — thumb-reachable primary destinations. */}
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-md md:hidden print:hidden"
       >
         <div className="mx-auto flex w-full max-w-6xl items-stretch justify-around gap-1 px-2 pb-[env(safe-area-inset-bottom)]">
           {mobileTabs.map((tab) => (

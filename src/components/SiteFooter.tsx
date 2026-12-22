@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { HeartIcon } from "lucide-react";
 
 import { APP_TAGLINE } from "@/lib/brand";
@@ -10,7 +11,7 @@ export default function SiteFooter({
   userEmail?: string | null;
 }) {
   return (
-    <footer className="flex flex-col items-center gap-2 py-4 text-sm text-muted-foreground">
+    <footer className="flex flex-col items-center gap-2 py-4 text-sm text-muted-foreground print:hidden">
       {/* Brand tagline, kept deliberately quiet to match the footer. */}
       <p className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.3em] text-muted-foreground/70">
         {APP_TAGLINE}
@@ -22,6 +23,12 @@ export default function SiteFooter({
         />
         <span>badminton</span>
       </div>
+      <Link
+        href="/badminton-bracket-generator"
+        className="text-xs text-muted-foreground/85 underline-offset-4 hover:text-foreground hover:underline"
+      >
+        Free badminton bracket generator
+      </Link>
       {/* Deliberately quiet — feedback stays discoverable without shouting.
           /85 keeps the quiet look while holding 4.5:1 WCAG AA contrast. */}
       <div className="text-xs text-muted-foreground/85">
