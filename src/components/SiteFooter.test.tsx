@@ -11,6 +11,14 @@ describe("SiteFooter", () => {
     expect(footer?.querySelector("svg")).not.toBeNull();
   });
 
+  it("links to the free bracket generator", () => {
+    render(<SiteFooter />);
+
+    expect(
+      screen.getByRole("link", { name: "Free badminton bracket generator" }),
+    ).toHaveAttribute("href", "/badminton-bracket-generator");
+  });
+
   it("keeps a quiet feedback trigger below the wordmark", () => {
     render(<SiteFooter userEmail={null} />);
 

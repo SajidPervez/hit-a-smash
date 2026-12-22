@@ -7,5 +7,8 @@ import { LIVE_APP_URL } from "@/lib/brand";
  * signed-in routes must never appear.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: `${LIVE_APP_URL}/` }];
+  return [
+    { url: `${LIVE_APP_URL}/` },
+    { url: `${LIVE_APP_URL}/badminton-bracket-generator` },
+  ];
 }
