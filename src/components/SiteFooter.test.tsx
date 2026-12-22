@@ -11,16 +11,22 @@ describe("SiteFooter", () => {
     expect(footer?.querySelector("svg")).not.toBeNull();
   });
 
-  it("links to the free bracket generator only when asked to (signed-out visitors)", () => {
+  it("links to the free tool and the guide only when asked to (signed-out visitors)", () => {
     const { rerender } = render(<SiteFooter />);
     expect(
       screen.queryByRole("link", { name: "Free badminton bracket generator" }),
     ).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "How to run a badminton tournament" }),
+    ).toBeNull();
 
-    rerender(<SiteFooter showBracketLink />);
+    rerender(<SiteFooter showPublicLinks />);
     expect(
       screen.getByRole("link", { name: "Free badminton bracket generator" }),
     ).toHaveAttribute("href", "/badminton-bracket-generator");
+    expect(
+      screen.getByRole("link", { name: "How to run a badminton tournament" }),
+    ).toHaveAttribute("href", "/how-to-run-a-badminton-tournament");
   });
 
   it("keeps a quiet feedback trigger below the wordmark", () => {

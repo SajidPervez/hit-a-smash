@@ -184,13 +184,13 @@ export const FAQ: { question: string; answer: string; coffee?: boolean }[] = [
   {
     question: "Is this software free to use?",
     answer:
-      "Yes. Hit a smash is free badminton tournament software, free to use and open source (MIT). It covers singles, doubles and team tournaments: skill-balanced pairs, a group stage that feeds a knockout bracket, court planning, and live scoring from a phone. Hosting and maintaining it costs time and money, so if it helps your club, I'd appreciate it if you'd buy me a coffee.",
+      "Yes. Hit a smash is free badminton tournament software, free to use and open source (MIT). It covers singles, doubles and team tournaments: skill-balanced pairs, a group stage that feeds a knockout bracket, court planning, and scoring from a phone. Hosting and maintaining it costs time and money, so if it helps your club, I'd appreciate it if you'd buy me a coffee.",
     coffee: true,
   },
   {
     question: "What is the best badminton scoring app for tournaments?",
     answer:
-      "That depends on your club, but a good one should do more than keep score. Hit a smash scores point by point from the court, checks every final score against badminton rules (21 points, win by 2, capped at 30), and updates the standings and bracket as results come in.",
+      "That depends on your club, but a good one should do more than keep score. Hit a smash lets players score from the court on their phone (point by point in a straight knockout), checks every final score against badminton rules (21 points, win by 2, capped at 30), and updates the standings and bracket as results come in.",
   },
   {
     question: "Can I self-host it?",
