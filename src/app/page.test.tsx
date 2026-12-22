@@ -96,17 +96,18 @@ describe("Home for signed-out visitors", () => {
     expect(listClubsForUser).not.toHaveBeenCalled();
   });
 
-  it("answers whether it is free once, with a buy-me-a-coffee link", async () => {
+  it("answers whether it is free once, with a buy-me-a-coffee button", async () => {
     getCurrentUserFromCookies.mockResolvedValue(null);
 
     render(await Home());
 
     expect(
-      screen.getAllByRole("heading", { level: 3, name: /free badminton tournament software\?/i }),
+      screen.getAllByRole("heading", { level: 3, name: "Is this software free to use?" }),
     ).toHaveLength(1);
     expect(screen.queryByText(/How much does tournament software cost/)).toBeNull();
-    const coffee = screen.getByRole("link", { name: "buy me a coffee" });
+    const coffee = screen.getByRole("link", { name: "Buy me a coffee" });
     expect(coffee).toHaveAttribute("href", "https://buymeacoffee.com/sajidp");
+    expect(coffee).toHaveAttribute("target", "_blank");
     expect(coffee).toHaveAttribute("rel", expect.stringContaining("noreferrer"));
   });
 });

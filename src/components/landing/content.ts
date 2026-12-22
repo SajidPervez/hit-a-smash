@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { APP_SEO_NAME, BUY_ME_A_COFFEE_URL } from "@/lib/brand";
+import { APP_SEO_NAME } from "@/lib/brand";
 
 /** Copy and media for the public landing page (see LandingPage.tsx). */
 
@@ -173,20 +173,13 @@ export const MCP = {
   ],
 };
 
-/**
- * `link`, when set, is rendered after the answer text and ends the sentence
- * (the answer should end mid-sentence, e.g. "...if you could").
- */
-export const FAQ: {
-  question: string;
-  answer: string;
-  link?: { label: string; href: string };
-}[] = [
+/** `coffee` adds the "Buy me a coffee" button under the answer. */
+export const FAQ: { question: string; answer: string; coffee?: boolean }[] = [
   {
-    question: "Is there free badminton tournament software?",
+    question: "Is this software free to use?",
     answer:
-      "Yes. Hit a smash is free to use and open source (MIT). It covers singles, doubles and team tournaments: skill-balanced pairs, a group stage that feeds a knockout bracket, court planning, and live scoring from a phone. Hosting and maintaining it costs time and money, so if it helps your club, I'd appreciate it if you could",
-    link: { label: "buy me a coffee", href: BUY_ME_A_COFFEE_URL },
+      "Yes. Hit a smash is free badminton tournament software, free to use and open source (MIT). It covers singles, doubles and team tournaments: skill-balanced pairs, a group stage that feeds a knockout bracket, court planning, and live scoring from a phone. Hosting and maintaining it costs time and money, so if it helps your club, I'd appreciate it if you'd buy me a coffee.",
+    coffee: true,
   },
   {
     question: "What is the best badminton scoring app for tournaments?",
