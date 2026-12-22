@@ -6,9 +6,12 @@ import FeedbackDialog from "@/components/FeedbackDialog";
 
 export default function SiteFooter({
   userEmail,
+  showBracketLink = false,
 }: {
   /** Signed-in email; feedback submissions attach it when present. */
   userEmail?: string | null;
+  /** The public bracket generator link, for visitors who are not signed in. */
+  showBracketLink?: boolean;
 }) {
   return (
     <footer className="flex flex-col items-center gap-2 py-4 text-sm text-muted-foreground print:hidden">
@@ -23,12 +26,14 @@ export default function SiteFooter({
         />
         <span>badminton</span>
       </div>
-      <Link
-        href="/badminton-bracket-generator"
-        className="text-xs text-muted-foreground/85 underline-offset-4 hover:text-foreground hover:underline"
-      >
-        Free badminton bracket generator
-      </Link>
+      {showBracketLink && (
+        <Link
+          href="/badminton-bracket-generator"
+          className="text-xs text-muted-foreground/85 underline-offset-4 hover:text-foreground hover:underline"
+        >
+          Free badminton bracket generator
+        </Link>
+      )}
       {/* Deliberately quiet — feedback stays discoverable without shouting.
           /85 keeps the quiet look while holding 4.5:1 WCAG AA contrast. */}
       <div className="text-xs text-muted-foreground/85">

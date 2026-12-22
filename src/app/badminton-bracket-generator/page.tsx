@@ -8,7 +8,7 @@ import { SKILL_LEVELS } from "@/lib/skillLevels";
 import BracketGenerator from "./BracketGenerator";
 
 const TITLE = `Free Badminton Bracket Generator | ${APP_SEO_NAME}`;
-const DESCRIPTION = `Make a badminton tournament bracket or draw in seconds. Seeded knockout with byes, print or share it, then run it live in ${APP_SEO_NAME}.`;
+const DESCRIPTION = `Make a badminton tournament bracket or draw in seconds. Knockout, or group stage plus knockout. Print or share it, then run it live in ${APP_SEO_NAME}.`;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -51,7 +51,8 @@ export default async function BracketGeneratorPage({
         </h1>
         <p className="max-w-2xl text-pretty text-muted-foreground sm:text-lg">
           Enter your players or pairs, choose how to seed them, and get a
-          knockout draw to print or share. No sign-in needed.
+          knockout draw, or a group stage that feeds a knockout, to print or
+          share. No sign-in needed.
         </p>
       </header>
 
@@ -87,6 +88,35 @@ export default async function BracketGeneratorPage({
               entries without a level go last.
             </li>
           </ul>
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-heading text-2xl font-semibold">
+            Group stage, then knockout
+          </h2>
+          <p className="text-muted-foreground">
+            Pick &ldquo;Group stage, then knockout&rdquo; and the entries are
+            dealt into groups in a snake order by seed, so every group has
+            strong and weaker entries. Each group plays a round robin: everyone
+            meets everyone else in their group once. You need at least 6
+            entries, with 3 or more in each group, and up to 8 groups.
+          </p>
+          <p className="text-muted-foreground">
+            The winner of each group, or the top two, go through to a knockout.
+            With two going through, each group winner plays the runner-up of a
+            different group in the first round. The knockout is printed with
+            places like &ldquo;Winner Group A&rdquo; for you to fill in once
+            the groups are played.
+          </p>
+          <h2 className="mt-4 font-heading text-2xl font-semibold">
+            Single game or best of 3
+          </h2>
+          <p className="text-muted-foreground">
+            Choose single game or best of 3 separately for the group matches,
+            the knockout rounds before the semifinals, and the semifinals and
+            final. The printed sheet has one score box per game: one for a
+            single game, three for best of 3.
+          </p>
         </section>
 
         <section className="flex flex-col gap-3">
