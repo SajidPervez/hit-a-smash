@@ -95,6 +95,20 @@ describe("Home for signed-out visitors", () => {
     // No club data is loaded for an anonymous visitor.
     expect(listClubsForUser).not.toHaveBeenCalled();
   });
+
+  it("answers whether it is free once, with a buy-me-a-coffee link", async () => {
+    getCurrentUserFromCookies.mockResolvedValue(null);
+
+    render(await Home());
+
+    expect(
+      screen.getAllByRole("heading", { level: 3, name: /free badminton tournament software\?/i }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/How much does tournament software cost/)).toBeNull();
+    const coffee = screen.getByRole("link", { name: "buy me a coffee" });
+    expect(coffee).toHaveAttribute("href", "https://buymeacoffee.com/sajidp");
+    expect(coffee).toHaveAttribute("rel", expect.stringContaining("noreferrer"));
+  });
 });
 
 describe("Home dashboard", () => {

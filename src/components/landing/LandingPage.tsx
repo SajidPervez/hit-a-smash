@@ -204,7 +204,23 @@ export default function LandingPage() {
               <h3 className="font-heading text-lg font-semibold">
                 {item.question}
               </h3>
-              <p className="mt-1.5 text-muted-foreground">{item.answer}</p>
+              <p className="mt-1.5 text-muted-foreground">
+                {item.answer}
+                {item.link && (
+                  <>
+                    {" "}
+                    <a
+                      href={item.link.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+                    >
+                      {item.link.label}
+                    </a>
+                    .
+                  </>
+                )}
+              </p>
             </div>
           ))}
         </div>

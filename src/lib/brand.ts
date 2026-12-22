@@ -19,5 +19,8 @@ export const APP_TAGLINE = "Play. Compete. Connect.";
 /** Public source repository, linked from the landing page. */
 export const GITHUB_URL = "https://github.com/SajidPervez/hit-a-smash";
 
+/** Where people can chip in towards hosting and maintenance. */
+export const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/sajidp";
+
 /** The hosted app, linked from the landing page and used as metadataBase. */
 export const LIVE_APP_URL = "https://hitasmash.com";
