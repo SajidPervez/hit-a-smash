@@ -106,6 +106,16 @@ describe("Home for signed-out visitors", () => {
     expect(listClubsForUser).not.toHaveBeenCalled();
   });
 
+  it("links the formats feature to the round robin plus knockout page", async () => {
+    getCurrentUserFromCookies.mockResolvedValue(null);
+
+    render(await Home());
+
+    expect(
+      screen.getByRole("link", { name: /How round robin plus knockout works/ }),
+    ).toHaveAttribute("href", "/round-robin-knockout");
+  });
+
   it("answers whether it is free once, with a buy-me-a-coffee button", async () => {
     getCurrentUserFromCookies.mockResolvedValue(null);
 

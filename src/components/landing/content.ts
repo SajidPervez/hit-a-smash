@@ -21,6 +21,8 @@ export type Feature = {
   title: string;
   blurb: string;
   points: string[];
+  /** Optional deeper page for this feature. */
+  link?: { href: string; label: string };
 };
 
 /** Native size of the captured screenshots, for next/image. */
@@ -66,6 +68,10 @@ export const FEATURES: Feature[] = [
       "Best of 3 set separately for the group stage and the knockout",
       "Forfeits, corrections that cascade, and a champion card when it's over",
     ],
+    link: {
+      href: "/round-robin-knockout",
+      label: "How round robin plus knockout works",
+    },
   },
   {
     id: "fair-draws",

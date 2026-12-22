@@ -10,5 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${LIVE_APP_URL}/` },
     { url: `${LIVE_APP_URL}/badminton-bracket-generator` },
+    { url: `${LIVE_APP_URL}/round-robin-knockout` },
   ];
 }

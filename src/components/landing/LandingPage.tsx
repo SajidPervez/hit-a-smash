@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRightIcon } from "lucide-react";
 
 import { APP_TAGLINE, GITHUB_URL } from "@/lib/brand";
 import BrandMark from "@/components/BrandMark";
@@ -158,6 +159,15 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
+              {f.link && (
+                <Link
+                  href={f.link.href}
+                  className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {f.link.label}
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                </Link>
+              )}
             </article>
           ))}
         </div>
