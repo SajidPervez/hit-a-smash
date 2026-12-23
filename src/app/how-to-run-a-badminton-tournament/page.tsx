@@ -88,6 +88,11 @@ const FAQ = [
     answer:
       "Count the matches, divide by your courts, and multiply by the minutes per match. For example, 16 players in doubles make 8 pairs: a round robin plus a top-4 knockout is 31 matches, which fills 9 slots on 4 courts. At 25 minutes a slot, that is about 3 hours 45 minutes.",
   },
+  {
+    question: "Is this an alternative to tournamentsoftware.com?",
+    answer:
+      "For club nights, it can be. tournamentsoftware.com, from Visual Reality, is a general tournament planner that several national badminton federations use to register players, sanction events and publish results. Hit a smash is built for club nights instead: it balances pairs by skill, plans your courts and start times, and takes scores from a phone, with nothing to install. It is free and open source. If your event has to be sanctioned by a federation or counts towards its rankings, use the platform your federation requires: Hit a smash is not a sanctioning or ranking system.",
+  },
 ];
 
 const link =

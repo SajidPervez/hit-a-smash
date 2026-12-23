@@ -80,4 +80,17 @@ describe("/how-to-run-a-badminton-tournament", () => {
       screen.getByRole("link", { name: "Create a free account" }),
     ).toHaveAttribute("href", "/signup");
   });
+
+  it("answers whether it is an alternative to tournamentsoftware.com, and when to stay with it", () => {
+    render(<HowToRunABadmintonTournamentPage />);
+
+    const question = screen.getByRole("heading", {
+      level: 3,
+      name: "Is this an alternative to tournamentsoftware.com?",
+    });
+    const answer = question.nextElementSibling!;
+    expect(answer).toHaveTextContent(/club nights/);
+    expect(answer).toHaveTextContent(/sanctioned by a federation/);
+    expect(answer).toHaveTextContent(/not a sanctioning or ranking system/);
+  });
 });
