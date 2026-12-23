@@ -211,4 +211,38 @@ describe("BracketGenerator", () => {
     expect(screen.getByRole("region", { name: "Your draw" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("explains when only one player in a pair has a level", () => {
+    render(
+      <BracketGenerator
+        initial={{ ...DEFAULT_STATE, text: "Ana / Ben #4\nCy #3 / Di #2" }}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Give every player a level, or none/,
+    );
+    expect(screen.queryByRole("region", { name: "Your draw" })).toBeNull();
+  });
+
+  it("seeds pairs by the average of their players' levels", async () => {
+    const user = userEvent.setup();
+    render(
+      <BracketGenerator
+        initial={{
+          ...DEFAULT_STATE,
+          text: "Star #5 / Novice #1\nSteady #3 / Steady2 #3\nLow #1 / Low2 #2\nMid #2 / Mid2 #3",
+        }}
+      />,
+    );
+
+    await user.click(screen.getByRole("radio", { name: /By skill/ }));
+
+    const draw = screen.getByRole("region", { name: "Your draw" });
+    expect(within(draw).getByText(/a pair by the average of its players/)).toBeInTheDocument();
+    // Averages 3, 3, 1.5 and 2.5: "Low / Low2" is seed 4 and meets seed 1.
+    const lowMatch = within(draw).getByText("Low / Low2").closest("li")!;
+    expect(lowMatch).toHaveTextContent(/Star \/ Novice|Steady \/ Steady2/);
+    expect(lowMatch).not.toHaveTextContent("Mid / Mid2");
+  });
 });

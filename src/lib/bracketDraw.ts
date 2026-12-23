@@ -17,15 +17,16 @@ export const MAX_TEXT_LENGTH = 6000;
 export const SEEDING_MODES = ["listed", "shuffle", "skill"] as const;
 export type SeedingMode = (typeof SEEDING_MODES)[number];
 
+/** `skill` is the average of the entry's players' levels (1 to 5), or null if unrated. */
 export type Entry = { name: string; skill: number | null };
 
 export const EXAMPLE_TEXT = [
-  "Ana / Ben #4",
-  "Chloe / Dev #3",
-  "Ella / Finn #5",
-  "Grace / Hugo #2",
-  "Iris / Jon #3",
-  "Kai / Lena #1",
+  "Ana #4 / Ben #3",
+  "Chloe #3 / Dev #2",
+  "Ella #5 / Finn #4",
+  "Grace #2 / Hugo #2",
+  "Iris #3 / Jon #3",
+  "Kai #1 / Lena #2",
 ].join("\n");
 
 export const FORMATS = ["knockout", "groups"] as const;
@@ -75,26 +76,50 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
 export type ParseResult = { entries: Entry[]; error: string | null };
 
 /**
- * One entry per line. A trailing "#1".."#5" sets that entry's skill level,
- * e.g. "Ana / Ben #4". A "#" followed by any other number is just part of the
- * name ("Court #10"). Other invalid input is reported, never silently repaired.
+ * One entry per line. A pair or team is written with "/" between its players,
+ * and each player can carry their own skill level, a "#1" to "#5" after the
+ * name: "Ana #2 / Ben #4". The entry's skill is the average of its players'
+ * levels (how the app records an entrant's skill). Give every player on a line
+ * a level, or none. A "#" followed by any other number is just part of the name
+ * ("Court #10"). Other invalid input is reported, never silently repaired.
  */
 export function parseEntries(text: string): ParseResult {
   const entries: Entry[] = [];
   for (const rawLine of text.split(/\r\n|\r|\n/)) {
     const line = rawLine.replace(CONTROL_CHARS, " ").trim();
     if (line === "") continue;
-    const match = /^(.*?)\s*#\s*([1-5])\s*$/.exec(line);
-    let name = line;
-    let skill: number | null = null;
-    if (match) {
-      skill = Number(match[2]);
-      name = match[1].trim();
+
+    const names: string[] = [];
+    const levels: (number | null)[] = [];
+    for (const part of line.split("/")) {
+      const piece = part.trim();
+      const match = /^(.*?)\s*#\s*([1-5])\s*$/.exec(piece);
+      const name = (match ? match[1] : piece).trim().replace(/\s+/g, " ");
+      if (name === "") {
+        return {
+          entries: [],
+          error: match
+            ? `Add a name before the skill level ("${line}").`
+            : `Add a name on both sides of "/" ("${line}").`,
+        };
+      }
+      names.push(name);
+      levels.push(match ? Number(match[2]) : null);
     }
-    name = name.replace(/\s+/g, " ");
-    if (name === "") {
-      return { entries: [], error: `Add a name before the skill level ("${line}").` };
+
+    const rated = levels.filter((l): l is number => l !== null);
+    if (rated.length > 0 && rated.length < levels.length) {
+      return {
+        entries: [],
+        error: `Give every player a level, or none ("${line}"). For a pair, write "Ana #2 / Ben #4".`,
+      };
     }
+    const skill =
+      rated.length === 0
+        ? null
+        : rated.reduce((sum, l) => sum + l, 0) / rated.length;
+
+    const name = names.join(" / ");
     if (name.length > MAX_NAME_LENGTH) {
       return {
         entries: [],
@@ -140,7 +165,8 @@ function shuffled<T>(items: T[], seed: number): T[] {
  * Returns the entries in seed order (index 0 is seed 1).
  * - listed: the order typed.
  * - shuffle: a random order, reproducible from `seed`.
- * - skill: highest skill first, ties in random order; unrated entries last.
+ * - skill: highest skill first (a pair by the average of its players), ties in
+ *   random order; unrated entries last.
  */
 export function seedEntries(
   entries: Entry[],
