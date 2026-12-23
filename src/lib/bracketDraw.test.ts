@@ -14,14 +14,31 @@ const names = (n: number): Entry[] =>
   Array.from({ length: n }, (_, i) => ({ name: `P${i + 1}`, skill: null }));
 
 describe("parseEntries", () => {
-  it("reads one entry per line, skipping blanks, with optional skill", () => {
-    const { entries, error } = parseEntries("Ana / Ben #4\n\n  Cy  \r\nDi #1");
+  it("reads one entry per line, skipping blanks, with an optional level per player", () => {
+    const { entries, error } = parseEntries(
+      "Ana #2 / Ben #4\n\n  Cy  \r\nDi #1\nEd / Flo",
+    );
     expect(error).toBeNull();
     expect(entries).toEqual([
-      { name: "Ana / Ben", skill: 4 },
+      { name: "Ana / Ben", skill: 3 },
       { name: "Cy", skill: null },
       { name: "Di", skill: 1 },
+      { name: "Ed / Flo", skill: null },
     ]);
+  });
+
+  it("averages every player's level, for pairs and for teams", () => {
+    expect(parseEntries("Ana #2 / Ben #5").entries[0].skill).toBe(3.5);
+    expect(parseEntries("Ana #5 / Ben #1 / Cy #3").entries[0]).toEqual({
+      name: "Ana / Ben / Cy",
+      skill: 3,
+    });
+  });
+
+  it("asks for a level on every player, or none", () => {
+    for (const line of ["Ana / Ben #4", "Ana #4 / Ben", "Ana #2 / Ben #4 / Cy"]) {
+      expect(parseEntries(line).error, line).toMatch(/Give every player a level, or none/);
+    }
   });
 
   it("keeps a # number outside 1-5 as part of the name", () => {
@@ -30,15 +47,14 @@ describe("parseEntries", () => {
       { name: "Team #7", skill: null },
       { name: "Ana #0", skill: null },
     ]);
+    expect(parseEntries("Court #10 / Court #11").entries).toEqual([
+      { name: "Court #10 / Court #11", skill: null },
+    ]);
   });
 
-  it("only reads a skill at the end of the line", () => {
-    expect(parseEntries("Ana #4 / Ben #3").entries).toEqual([
-      { name: "Ana #4 / Ben", skill: 3 },
-    ]);
-    expect(parseEntries("Ana #4 / Ben").entries).toEqual([
-      { name: "Ana #4 / Ben", skill: null },
-    ]);
+  it("rejects an empty side of a slash", () => {
+    expect(parseEntries("Ana /").error).toMatch(/both sides/);
+    expect(parseEntries("/ Ben").error).toMatch(/both sides/);
   });
 
   it("rejects a skill with no name, an over-long name and too many entries", () => {
@@ -67,6 +83,14 @@ describe("seedEntries", () => {
     expect(seedEntries(entries, "shuffle", 7).map((e) => e.name)).toEqual(a);
     expect(seedEntries(entries, "shuffle", 8).map((e) => e.name)).not.toEqual(a);
     expect([...a].sort()).toEqual(entries.map((e) => e.name).sort());
+  });
+
+  it("seeds a pair by the average of its players, not by its best player", () => {
+    const { entries } = parseEntries("Star #5 / Novice #1\nSteady #3 / Steady2 #3\nLow #1 / Low2 #2");
+    const out = seedEntries(entries, "skill", 9).map((e) => e.name);
+    // averages: 3, 3 and 1.5; the pair with a 5 does not outrank a steady 3 / 3
+    expect(out[2]).toBe("Low / Low2");
+    expect(out.slice(0, 2).sort()).toEqual(["Star / Novice", "Steady / Steady2"]);
   });
 
   it("seeds by skill, highest first, unrated last, ties shuffled", () => {
@@ -144,7 +168,7 @@ describe("share links", () => {
   it("round-trips a draw through the query string", () => {
     const state = {
       title: "Club night",
-      text: "Ana / Ben #4\nCy / Di",
+      text: "Ana #2 / Ben #4\nCy / Di",
       mode: "shuffle" as const,
       seed: 4242,
       format: "groups" as const,

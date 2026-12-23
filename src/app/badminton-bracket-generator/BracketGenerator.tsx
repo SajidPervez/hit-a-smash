@@ -192,9 +192,10 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
               className="text-xs text-muted-foreground"
             >
               {MIN_ENTRIES} to {MAX_ENTRIES} entries. Write a pair as
-              &ldquo;Ana / Ben&rdquo;. Add a skill from 1 (beginner) to 5
-              (competitive) at the end of the line after #, like &ldquo;Ana /
-              Ben #4&rdquo;, to seed by skill. A pair has one level.
+              &ldquo;Ana / Ben&rdquo;. To seed by skill, give each player a
+              level from 1 (beginner) to 5 (competitive) after their name, like
+              &ldquo;Ana #2 / Ben #4&rdquo;. A pair counts as the average of
+              its players.
             </p>
             {problem && (
               <p role="alert" className="text-sm font-medium text-destructive">
@@ -493,7 +494,7 @@ function DrawSheet({
                   ? `, ${bracket.byes} ${bracket.byes === 1 ? "bye" : "byes"} for the top ${bracket.byes === 1 ? "seed" : "seeds"}`
                   : ""
               }`}
-          {showSkillNote ? ". Seeded by skill level." : ""}
+          {showSkillNote ? ". Seeded by skill level, a pair by the average of its players." : ""}
         </p>
       </div>
 

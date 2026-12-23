@@ -82,10 +82,12 @@ export default async function BracketGeneratorPage({
             </li>
             <li>
               <strong className="font-semibold text-foreground">By skill:</strong>{" "}
-              add a level after # (
+              give each player a level after their name, like
+              &ldquo;Ana #2 / Ben #4&rdquo; (
               {SKILL_LEVELS.map((l) => `${l.value} ${l.label.toLowerCase()}`).join(", ")}
-              ). The highest levels take the top seeds, ties are shuffled, and
-              entries without a level go last.
+              ). A pair counts as the average of its players. The highest
+              averages take the top seeds, ties are shuffled, and entries
+              without levels go last.
             </li>
           </ul>
         </section>
@@ -126,8 +128,8 @@ export default async function BracketGeneratorPage({
           <p className="text-muted-foreground">
             Each line is one entry, so the same tool draws all three. Type a
             single player for singles, a pair like &ldquo;Ana / Ben&rdquo; for
-            doubles, or a team name. For doubles with a skill level, give the
-            pair one level.
+            doubles, or a team name. To seed doubles by skill, give each
+            player their own level.
           </p>
           <h2 className="mt-4 font-heading text-2xl font-semibold">
             Printing and sharing
