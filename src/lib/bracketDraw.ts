@@ -1,5 +1,5 @@
 import { roundLabel } from "@/lib/rounds";
-import { seedOrder } from "@/server/tournaments/knockoutSeeding";
+import { seedOrder } from "@/lib/seedOrder";
 
 /**
  * Pure logic for the public bracket generator (/badminton-bracket-generator).
@@ -75,25 +75,20 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
 export type ParseResult = { entries: Entry[]; error: string | null };
 
 /**
- * One entry per line. A trailing "#1".."#5" sets a skill level, e.g.
- * "Ana / Ben #4". Invalid input is reported, never silently repaired.
+ * One entry per line. A trailing "#1".."#5" sets that entry's skill level,
+ * e.g. "Ana / Ben #4". A "#" followed by any other number is just part of the
+ * name ("Court #10"). Other invalid input is reported, never silently repaired.
  */
 export function parseEntries(text: string): ParseResult {
   const entries: Entry[] = [];
   for (const rawLine of text.split(/\r\n|\r|\n/)) {
     const line = rawLine.replace(CONTROL_CHARS, " ").trim();
     if (line === "") continue;
-    const match = /^(.*?)\s*#\s*(\d+)\s*$/.exec(line);
+    const match = /^(.*?)\s*#\s*([1-5])\s*$/.exec(line);
     let name = line;
     let skill: number | null = null;
     if (match) {
       skill = Number(match[2]);
-      if (skill < 1 || skill > 5) {
-        return {
-          entries: [],
-          error: `Skill after # must be 1 to 5 (see "${line}").`,
-        };
-      }
       name = match[1].trim();
     }
     name = name.replace(/\s+/g, " ");

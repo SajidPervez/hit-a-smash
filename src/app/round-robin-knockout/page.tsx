@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { COURT_SCHEDULE_SHOT } from "@/components/landing/content";
 import { ShotFrame } from "@/components/landing/LandingParts";
 import { APP_NAME, APP_SEO_NAME } from "@/lib/brand";
-import { generateRoundRobinSchedule } from "@/server/tournaments/roundRobinSchedule";
+import { generateRoundRobinSchedule } from "@/lib/roundRobinSchedule";
 
 const TITLE = `Round Robin + Knockout Badminton Tournaments | ${APP_SEO_NAME}`;
 const DESCRIPTION =
