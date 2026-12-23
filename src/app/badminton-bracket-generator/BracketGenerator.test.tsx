@@ -36,10 +36,16 @@ describe("BracketGenerator", () => {
     expect(within(bracket).getByText("Ben")).toBeInTheDocument();
   });
 
-  it("reports an invalid skill instead of drawing", () => {
-    render(<BracketGenerator initial={{ ...DEFAULT_STATE, text: "Ana #9\nBen" }} />);
+  it("treats #9 as part of the name, and reports a skill with no name", () => {
+    const { unmount } = render(
+      <BracketGenerator initial={{ ...DEFAULT_STATE, text: "Court #9\nBen" }} />,
+    );
+    const draw = screen.getByRole("region", { name: "Your draw" });
+    expect(within(draw).getByText("Court #9")).toBeInTheDocument();
+    unmount();
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/1 to 5/);
+    render(<BracketGenerator initial={{ ...DEFAULT_STATE, text: "#3\nBen" }} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/name before the skill/);
     expect(screen.queryByRole("region", { name: "Your draw" })).toBeNull();
     expect(screen.getByRole("button", { name: /Print/ })).toBeDisabled();
   });
@@ -163,5 +169,46 @@ describe("BracketGenerator", () => {
     expect(url.searchParams.get("a")).toBe("1");
     expect(url.searchParams.get("gb")).toBe("3");
     expect(url.searchParams.get("sb")).toBe("3");
+  });
+
+  it("hides a copied link as soon as the draw changes", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    render(<BracketGenerator initial={DEFAULT_STATE} />);
+
+    await user.click(screen.getByRole("button", { name: /Copy share link/ }));
+    expect(await screen.findByText("Link copied")).toBeInTheDocument();
+    expect(screen.getByLabelText("Share link")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Tournament name/), "Club night");
+
+    expect(screen.queryByText("Link copied")).toBeNull();
+    expect(screen.queryByLabelText("Share link")).toBeNull();
+  });
+
+  it("falls back to Auto when the chosen group count no longer fits", async () => {
+    const user = userEvent.setup();
+    const twenty = Array.from({ length: 20 }, (_, i) => `P${i + 1}`).join("\n");
+    render(
+      <BracketGenerator
+        initial={{ ...DEFAULT_STATE, text: twenty, format: "groups", groupCount: 5 }}
+      />,
+    );
+    expect(screen.getByLabelText("Number of groups")).toHaveValue("5");
+
+    const entries = screen.getByLabelText(/Players or pairs/);
+    await user.clear(entries);
+    await user.type(
+      entries,
+      Array.from({ length: 12 }, (_, i) => `P${i + 1}`).join("{enter}"),
+    );
+
+    expect(screen.getByLabelText("Number of groups")).toHaveValue("auto");
+    expect(screen.getByRole("region", { name: "Your draw" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

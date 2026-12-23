@@ -12,15 +12,21 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
+      // "$" anchors a path so "/matches" does not also block a future public
+      // page such as "/matches-explained"; "/x/" covers everything below it.
       disallow: [
         "/api/",
         "/oauth/",
-        "/mcp",
+        "/mcp$",
+        "/mcp/",
         "/clubs/",
-        "/matches",
-        "/profile",
+        "/matches$",
+        "/matches/",
+        "/profile$",
+        "/profile/",
         "/onboarding/",
-        "/reset-password",
+        "/reset-password$",
+        "/reset-password/",
       ],
     },
     sitemap: `${LIVE_APP_URL}/sitemap.xml`,

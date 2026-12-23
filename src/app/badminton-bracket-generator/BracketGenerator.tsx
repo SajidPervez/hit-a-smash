@@ -66,21 +66,36 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
   const [groupBestOf, setGroupBestOf] = useState<BestOf>(initial.groupBestOf);
   const [earlyBestOf, setEarlyBestOf] = useState<BestOf>(initial.earlyBestOf);
   const [lateBestOf, setLateBestOf] = useState<BestOf>(initial.lateBestOf);
-  const [shareStatus, setShareStatus] = useState<string>("");
-  const [shareUrl, setShareUrl] = useState<string>("");
+  // The last copied link, tied to the draw it was made for: it is shown only
+  // while the draw is unchanged, so an old link never sits under a new bracket.
+  const [shared, setShared] = useState<{
+    query: string;
+    url: string;
+    status: string;
+  } | null>(null);
 
-  const { draw, problem, entryCount } = useMemo((): {
+  // How many groups the current entries can fill. A group count chosen
+  // earlier (or read from a link) that no longer fits falls back to Auto.
+  const entryTotal = useMemo(() => parseEntries(text).entries.length, [text]);
+  const groupChoices = Array.from(
+    { length: Math.max(0, maxGroups(entryTotal) - 1) },
+    (_, i) => i + 2,
+  );
+  const effectiveGroupCount =
+    groupCount !== null && groupChoices.includes(groupCount)
+      ? groupCount
+      : null;
+
+  const { draw, problem } = useMemo((): {
     draw: Draw | null;
     problem: string | null;
-    entryCount: number;
   } => {
     const { entries, error } = parseEntries(text);
-    if (error) return { draw: null, problem: error, entryCount: 0 };
+    if (error) return { draw: null, problem: error };
     if (entries.length < MIN_ENTRIES) {
       return {
         draw: null,
         problem: `Add at least ${MIN_ENTRIES} entries, one per line.`,
-        entryCount: entries.length,
       };
     }
     const seeded = seedEntries(entries, mode, seed);
@@ -88,13 +103,12 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
       return {
         draw: { kind: "knockout", bracket: buildBracket(seeded) },
         problem: null,
-        entryCount: entries.length,
       };
     }
-    const count = groupCount ?? suggestGroupCount(entries.length) ?? 0;
+    const count = effectiveGroupCount ?? suggestGroupCount(entries.length) ?? 0;
     const countProblem = groupCountError(entries.length, count);
     if (countProblem) {
-      return { draw: null, problem: countProblem, entryCount: entries.length };
+      return { draw: null, problem: countProblem };
     }
     return {
       draw: {
@@ -104,16 +118,26 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
         bracket: buildGroupKnockout(count, advance),
       },
       problem: null,
-      entryCount: entries.length,
     };
-  }, [text, mode, seed, format, groupCount, advance]);
+  }, [text, mode, seed, format, effectiveGroupCount, advance]);
 
   const bracket = draw?.bracket ?? null;
-  const suggested = suggestGroupCount(entryCount);
-  const groupChoices = Array.from(
-    { length: Math.max(0, maxGroups(entryCount) - 1) },
-    (_, i) => i + 2,
-  );
+  const suggested = suggestGroupCount(entryTotal);
+
+  const currentState: DrawState = {
+    title,
+    text,
+    mode,
+    seed,
+    format,
+    groupCount: effectiveGroupCount,
+    advance,
+    groupBestOf,
+    earlyBestOf,
+    lateBestOf,
+  };
+  const currentQuery = buildShareQuery(currentState);
+  const shownShare = shared?.query === currentQuery ? shared : null;
 
   function chooseMode(next: SeedingMode) {
     setMode(next);
@@ -121,26 +145,16 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
   }
 
   async function copyLink() {
-    const state: DrawState = {
-      title,
-      text,
-      mode,
-      seed,
-      format,
-      groupCount,
-      advance,
-      groupBestOf,
-      earlyBestOf,
-      lateBestOf,
-    };
-    const url = `${window.location.origin}${window.location.pathname}?${buildShareQuery(state)}`;
-    setShareUrl(url);
+    const query = currentQuery;
+    const url = `${window.location.origin}${window.location.pathname}?${query}`;
+    // Show the link first, so it is there to copy by hand if the clipboard is
+    // blocked (insecure context, permissions).
+    setShared({ query, url, status: "Copy the link below" });
     try {
       await navigator.clipboard.writeText(url);
-      setShareStatus("Link copied");
+      setShared({ query, url, status: "Link copied" });
     } catch {
-      // Clipboard blocked (insecure context, permissions): show the link instead.
-      setShareStatus("Copy the link below");
+      // Keep the "Copy the link below" status.
     }
   }
 
@@ -179,8 +193,8 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
             >
               {MIN_ENTRIES} to {MAX_ENTRIES} entries. Write a pair as
               &ldquo;Ana / Ben&rdquo;. Add a skill from 1 (beginner) to 5
-              (competitive) after #, like &ldquo;Ana / Ben #4&rdquo;, to seed by
-              skill.
+              (competitive) at the end of the line after #, like &ldquo;Ana /
+              Ben #4&rdquo;, to seed by skill. A pair has one level.
             </p>
             {problem && (
               <p role="alert" className="text-sm font-medium text-destructive">
@@ -228,7 +242,7 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
               </Button>
             )}
             <Button type="button" variant="outline" onClick={copyLink}>
-              {shareStatus === "Link copied" ? (
+              {shownShare?.status === "Link copied" ? (
                 <CheckIcon aria-hidden="true" />
               ) : (
                 <LinkIcon aria-hidden="true" />
@@ -245,13 +259,13 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
             </Button>
           </div>
           <div role="status" aria-live="polite" className="min-h-5 text-xs text-muted-foreground">
-            {shareStatus}
+            {shownShare?.status ?? ""}
           </div>
-          {shareUrl && (
+          {shownShare && (
             <Input
               readOnly
               aria-label="Share link"
-              value={shareUrl}
+              value={shownShare.url}
               onFocus={(e) => e.currentTarget.select()}
               className="text-xs"
             />
@@ -303,7 +317,7 @@ export default function BracketGenerator({ initial }: { initial: DrawState }) {
                 <SelectField
                   id="group-count"
                   label="Number of groups"
-                  value={groupCount === null ? "auto" : String(groupCount)}
+                  value={effectiveGroupCount === null ? "auto" : String(effectiveGroupCount)}
                   onChange={(v) => setGroupCount(v === "auto" ? null : Number(v))}
                 >
                   <option value="auto">

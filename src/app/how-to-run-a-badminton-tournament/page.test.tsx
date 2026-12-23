@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import HowToRunABadmintonTournamentPage, { metadata } from "./page";
-import { generateRoundRobinSchedule } from "@/server/tournaments/roundRobinSchedule";
+import { generateRoundRobinSchedule } from "@/lib/roundRobinSchedule";
 
 describe("/how-to-run-a-badminton-tournament", () => {
   it("has search-ready metadata within the length limits", () => {

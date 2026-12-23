@@ -4,7 +4,7 @@ import {
   type Bracket,
   type Entry,
 } from "@/lib/bracketDraw";
-import { generateRoundRobinSchedule } from "@/server/tournaments/roundRobinSchedule";
+import { generateRoundRobinSchedule } from "@/lib/roundRobinSchedule";
 
 /**
  * Group stage plus knockout for the public bracket generator. Entries are

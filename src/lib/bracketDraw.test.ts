@@ -24,9 +24,21 @@ describe("parseEntries", () => {
     ]);
   });
 
-  it("rejects a skill outside 1-5 instead of fixing it", () => {
-    expect(parseEntries("Ana #9").error).toMatch(/1 to 5/);
-    expect(parseEntries("Ana #0").error).toMatch(/1 to 5/);
+  it("keeps a # number outside 1-5 as part of the name", () => {
+    expect(parseEntries("Court #10\nTeam #7\nAna #0").entries).toEqual([
+      { name: "Court #10", skill: null },
+      { name: "Team #7", skill: null },
+      { name: "Ana #0", skill: null },
+    ]);
+  });
+
+  it("only reads a skill at the end of the line", () => {
+    expect(parseEntries("Ana #4 / Ben #3").entries).toEqual([
+      { name: "Ana #4 / Ben", skill: 3 },
+    ]);
+    expect(parseEntries("Ana #4 / Ben").entries).toEqual([
+      { name: "Ana #4 / Ben", skill: null },
+    ]);
   });
 
   it("rejects a skill with no name, an over-long name and too many entries", () => {
